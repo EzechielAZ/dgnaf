@@ -1,0 +1,4404 @@
+﻿// ========== E:\fondation-ecommerce\src\features\admin\components\ContentManager.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\components\ProductManager.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\components\SettingsManager.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\components\UserManagement.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\components\VideoManager.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\hooks\useAdmin.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\pages\AdminDashboard.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\pages\AdminProducts.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\pages\AdminSettings.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\pages\AdminVideos.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\services\adminService.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\admin\index.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\hooks\useAuth.js ==========
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authService } from '../services/authService'
+import { supabase } from '../../../shared/lib/supabase'
+
+export const useAuth = () => {
+  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const navigate = useNavigate()
+  const subscriptionRef = useRef(null)
+  const profileLoadingRef = useRef(false)
+
+  const loadUserProfile = useCallback(async (userId) => {
+    if (profileLoadingRef.current) return
+    profileLoadingRef.current = true
+    try {
+      const { data, error } = await authService.getUserProfile(userId)
+      if (!error && data) setProfile(data)
+    } finally {
+      profileLoadingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    // Un seul listener, jamais deux
+    if (subscriptionRef.current) return
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log('[useAuth] event:', event)
+
+        if (event === 'TOKEN_REFRESHED') {
+          console.log('[useAuth] âœ… Token rafraÃ®chi automatiquement')
+        }
+
+        if (session?.user) {
+          setUser(session.user)
+          await loadUserProfile(session.user.id)
+        } else {
+          setUser(null)
+          setProfile(null)
+        }
+
+        setLoading(false)
+      }
+    )
+
+    subscriptionRef.current = authListener
+
+    return () => {
+      authListener?.subscription.unsubscribe()
+      subscriptionRef.current = null
+    }
+  }, [loadUserProfile])
+
+  const login = async (credentials) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error } = await authService.signIn(credentials)
+      if (error) { setError(error.message); return { success: false, error } }
+      if (data?.user) {
+        navigate('/dashboard')
+        return { success: true, data }
+      }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const register = async (userData) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error } = await authService.signUp(userData)
+      if (error) { setError(error.message); return { success: false, error } }
+      navigate('/login?registered=true')
+      return { success: true, data }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const logout = async () => {
+    setLoading(true)
+    try {
+      await authService.signOut()
+      setUser(null)
+      setProfile(null)
+      navigate('/login')
+    } catch (err) {
+      console.error('Erreur logout:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const updateProfile = async (updates) => {
+    if (!user) return { success: false, error: 'Non authentifiÃ©' }
+    setLoading(true)
+    try {
+      const { data, error } = await authService.updateProfile(user.id, updates)
+      if (error) { setError(error.message); return { success: false, error } }
+      setProfile(data)
+      return { success: true, data }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return {
+    user, profile, loading, error,
+    login, register, logout, updateProfile,
+    isAuthenticated: !!user,
+    isAdmin: profile?.role === 'admin'
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\pages\Login.jsx ==========
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'  // âœ… contexte partagÃ©
+
+export default function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [formError, setFormError] = useState('')
+  
+  const { login, loading, isAuthenticated } = useAuthContext()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard')
+    }
+  }, [isAuthenticated, navigate])
+
+  const registered = new URLSearchParams(location.search).get('registered')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setFormError('')
+
+    if (!email || !password) {
+      setFormError('Veuillez remplir tous les champs')
+      return
+    }
+
+    const result = await login({ email, password })
+    if (!result.success) {
+      setFormError(result.error?.message || 'Erreur de connexion')
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            Connexion Ã  votre compte
+          </h2>
+          <p className="mt-2 text-center text-sm text-gray-600">
+            Ou{' '}
+            <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
+              crÃ©ez un compte gratuitement
+            </Link>
+          </p>
+        </div>
+
+        {registered && (
+          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+            Inscription rÃ©ussie ! Vous pouvez maintenant vous connecter.
+          </div>
+        )}
+
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="rounded-md shadow-sm -space-y-px">
+            <div>
+              <label htmlFor="email" className="sr-only">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                placeholder="Adresse email"
+                disabled={loading}
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="sr-only">Mot de passe</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                placeholder="Mot de passe"
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          {formError && (
+            <div className="text-red-500 text-sm text-center">{formError}</div>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Connexion en cours...' : 'Se connecter'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\pages\Logout.jsx ==========
+import { useEffect } from 'react'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+
+export default function Logout() {
+  const { logout } = useAuthContext()
+
+  useEffect(() => {
+    logout()
+  }, [logout])
+
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <p>DÃ©connexion en cours...</p>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\pages\Register.jsx ==========
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+import { referralService } from '../../referral/services/referralService'
+
+export default function Register() {
+  const [formData, setFormData] = useState({
+    nom: '', email: '', telephone: '', password: '', confirmPassword: ''
+  })
+  const [formError, setFormError] = useState('')
+  const [referralInfo, setReferralInfo] = useState(null)
+
+  const { register, loading, isAuthenticated } = useAuthContext()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const pendingReferral = sessionStorage.getItem('pendingReferral')
+    if (pendingReferral) setReferralInfo(JSON.parse(pendingReferral))
+  }, [])
+
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard')
+  }, [isAuthenticated, navigate])
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setFormError('')
+
+    if (!formData.nom || !formData.email || !formData.telephone || !formData.password) {
+      setFormError('Tous les champs sont obligatoires')
+      return
+    }
+    if (formData.password !== formData.confirmPassword) {
+      setFormError('Les mots de passe ne correspondent pas')
+      return
+    }
+    if (formData.password.length < 6) {
+      setFormError('Le mot de passe doit contenir au moins 6 caractÃ¨res')
+      return
+    }
+
+    const result = await register({
+      email: formData.email,
+      password: formData.password,
+      nom: formData.nom,
+      telephone: formData.telephone
+    })
+
+    if (!result.success) {
+      setFormError(result.error?.message || "Erreur lors de l'inscription")
+      return
+    }
+
+    if (result.success && referralInfo && result.data?.user) {
+      await referralService.processReferralSignup(referralInfo.code, result.data.user.id, referralInfo.module)
+      sessionStorage.removeItem('pendingReferral')
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">CrÃ©er un compte</h2>
+          {referralInfo && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <p className="text-sm text-green-800 text-center">
+                ðŸŽ‰ Vous allez Ãªtre parrainÃ© par <span className="font-bold">{referralInfo.sponsorName}</span>
+              </p>
+            </div>
+          )}
+          <p className="mt-2 text-center text-sm text-gray-600">
+            Ou{' '}
+            <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
+              connectez-vous Ã  votre compte existant
+            </Link>
+          </p>
+        </div>
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            {[
+              { id: 'nom', label: 'Nom complet', type: 'text', placeholder: 'Jean Dupont' },
+              { id: 'email', label: 'Email', type: 'email', placeholder: 'email@exemple.com' },
+              { id: 'telephone', label: 'TÃ©lÃ©phone', type: 'tel', placeholder: '+221 77 123 45 67' },
+              { id: 'password', label: 'Mot de passe', type: 'password', placeholder: 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
+              { id: 'confirmPassword', label: 'Confirmer le mot de passe', type: 'password', placeholder: 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
+            ].map(field => (
+              <div key={field.id}>
+                <label htmlFor={field.id} className="block text-sm font-medium text-gray-700">{field.label}</label>
+                <input
+                  id={field.id} name={field.id} type={field.type}
+                  required value={formData[field.id]} onChange={handleChange}
+                  placeholder={field.placeholder} disabled={loading}
+                  className="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                />
+              </div>
+            ))}
+          </div>
+          {formError && <div className="text-red-500 text-sm text-center">{formError}</div>}
+          <button
+            type="submit" disabled={loading}
+            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? "Inscription en cours..." : "S'inscrire"}
+          </button>
+          <div className="text-xs text-gray-500 text-center">
+            En crÃ©ant un compte, vous acceptez de recevoir des points de parrainage et de permettre Ã  votre parrain d'en gagner Ã©galement.
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\services\authService.js ==========
+import { supabase } from '../../../shared/lib/supabase'
+
+// Fonction utilitaire pour gÃ©nÃ©rer des codes d'affiliation
+function generateRefCode(prefix) {
+  return prefix + '_' + Math.random().toString(36).substring(2, 10).toUpperCase()
+}
+
+export const authService = {
+  // Inscription
+  async signUp({ email, password, nom, telephone }) {
+    console.log('ðŸ”µ [signUp] DÃ‰MARRAGE', { email, nom, telephone })
+    
+    try {
+      // 1. CrÃ©er l'utilisateur dans Auth
+      console.log('ðŸ”µ [signUp] Appel supabase.auth.signUp...')
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            nom_complet: nom,
+            telephone
+          }
+        }
+      })
+
+      if (error) {
+        console.error('âŒ [signUp] ERREUR AUTH:', error)
+        return { data: null, error }
+      }
+
+      console.log('âœ… [signUp] AUTH SUCCÃˆS:', { 
+        userId: data.user?.id, 
+        email: data.user?.email 
+      })
+
+      // 2. Si rÃ©ussi, crÃ©er l'entrÃ©e dans la table users
+      if (data.user) {
+        const userData = {
+          id: data.user.id,
+          nom_complet: nom,
+          email,
+          telephone,
+          mot_de_passe: 'gÃ©rÃ© par supabase auth',
+          ref_code_fondation: generateRefCode('FOND'),
+          ref_code_ecommerce: generateRefCode('ECO'),
+          role: 'user',
+          date_inscription: new Date().toISOString()
+        }
+        
+        console.log('ðŸ”µ [signUp] Insertion dans table users:', userData)
+        
+        const { error: insertError } = await supabase
+          .from('users')
+          .insert(userData)
+
+        if (insertError) {
+          console.error('âŒ [signUp] ERREUR INSERTION:', insertError)
+          console.log('ðŸ”µ [signUp] Tentative de suppression utilisateur Auth...')
+          await supabase.auth.admin.deleteUser(data.user.id)
+          return { data: null, error: insertError }
+        }
+        
+        console.log('âœ… [signUp] INSERTION SUCCÃˆS')
+        
+        // VÃ©rification immÃ©diate
+        console.log('ðŸ”µ [signUp] VÃ©rification insertion...')
+        const { data: checkData } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', data.user.id)
+          .maybeSingle()
+        
+        console.log('ðŸ“Š [signUp] VÃ©rification:', checkData ? 'TROUVÃ‰' : 'NON TROUVÃ‰', checkData)
+      }
+
+      return { data, error: null }
+    } catch (err) {
+      console.error('âŒ [signUp] EXCEPTION:', err)
+      return { data: null, error: err }
+    }
+  },
+
+  // Connexion
+  async signIn({ email, password }) {
+    console.log('ðŸ”µ [signIn] DÃ‰MARRAGE', { email })
+    
+    try {
+      console.log('ðŸ”µ [signIn] Appel supabase.auth.signInWithPassword...')
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      })
+      
+      if (error) {
+        console.error('âŒ [signIn] ERREUR:', error)
+        return { data: null, error }
+      }
+      
+      console.log('âœ… [signIn] SUCCÃˆS:', { 
+        userId: data.user?.id, 
+        email: data.user?.email 
+      })
+      
+      return { data, error: null }
+    } catch (err) {
+      console.error('âŒ [signIn] EXCEPTION:', err)
+      return { data: null, error: err }
+    }
+  },
+
+  // DÃ©connexion
+  async signOut() {
+    console.log('ðŸ”µ [signOut] DÃ‰MARRAGE')
+    
+    try {
+      const { error } = await supabase.auth.signOut()
+      
+      if (error) {
+        console.error('âŒ [signOut] ERREUR:', error)
+        return { error }
+      }
+      
+      console.log('âœ… [signOut] SUCCÃˆS')
+      return { error: null }
+    } catch (err) {
+      console.error('âŒ [signOut] EXCEPTION:', err)
+      return { error: err }
+    }
+  },
+
+  // RÃ©cupÃ©rer l'utilisateur courant
+  async getCurrentUser() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      console.log('ðŸ”µ [getCurrentUser]:', user?.id || 'aucun')
+      return user
+    } catch (err) {
+      console.error('âŒ [getCurrentUser] ERREUR:', err)
+      return null
+    }
+  },
+
+  // RÃ©cupÃ©rer la session
+  async getSession() {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      console.log('ðŸ”µ [getSession]:', session?.user?.id || 'aucune')
+      return session
+    } catch (err) {
+      console.error('âŒ [getSession] ERREUR:', err)
+      return null
+    }
+  },
+
+  // RÃ©cupÃ©rer le profil complet depuis la table users (VERSION ULTRA DÃ‰BOGUÃ‰E)
+  async getUserProfile(userId) {
+    console.log('ðŸ”µ [getUserProfile] DÃ‰MARRAGE', { userId })
+    console.log('ðŸ”µ [getUserProfile] Timestamp:', new Date().toISOString())
+    
+    if (!userId) {
+      console.error('âŒ [getUserProfile] userId MANQUANT')
+      return { data: null, error: new Error('userId manquant') }
+    }
+    
+    try {
+      console.log('ðŸ”µ [getUserProfile] ExÃ©cution requÃªte Supabase...')
+      console.log('ðŸ”µ [getUserProfile] Table: users, Filter: id =', userId)
+      
+      const startTime = Date.now()
+      const { data, error, status, statusText } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle()
+      
+      const duration = Date.now() - startTime
+      
+      console.log('ðŸ“Š [getUserProfile] RÃ‰PONSE:', { 
+        status, 
+        statusText,
+        duration: `${duration}ms`,
+        hasData: !!data,
+        hasError: !!error,
+        dataKeys: data ? Object.keys(data) : [],
+        errorMessage: error?.message || null
+      })
+      
+      if (error) {
+        console.error('âŒ [getUserProfile] ERREUR DÃ‰TAILLÃ‰E:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        })
+        return { data: null, error }
+      }
+      
+      if (!data) {
+        console.log('âš ï¸ [getUserProfile] AUCUN PROFIL TROUVÃ‰ pour', userId)
+        
+        // Tentative de rÃ©cupÃ©ration automatique
+        console.log('ðŸ”µ [getUserProfile] Tentative de rÃ©cupÃ©ration depuis auth.users...')
+        const { data: { user } } = await supabase.auth.getUser()
+        
+        if (user && user.id === userId) {
+          console.log('ðŸ”µ [getUserProfile] CrÃ©ation automatique du profil...')
+          
+          const newProfile = {
+            id: userId,
+            nom_complet: user.user_metadata?.nom_complet || 'Utilisateur',
+            email: user.email,
+            telephone: user.user_metadata?.telephone || 'Non renseignÃ©',
+            mot_de_passe: 'gÃ©rÃ© par supabase auth',
+            ref_code_fondation: generateRefCode('FOND'),
+            ref_code_ecommerce: generateRefCode('ECO'),
+            role: 'user',
+            date_inscription: new Date().toISOString()
+          }
+          
+          const { error: insertError } = await supabase
+            .from('users')
+            .insert(newProfile)
+          
+          if (insertError) {
+            console.error('âŒ [getUserProfile] Ã‰CHEC CRÃ‰ATION AUTO:', insertError)
+          } else {
+            console.log('âœ… [getUserProfile] CRÃ‰ATION AUTO RÃ‰USSIE')
+            
+            // RÃ©cupÃ©rer le profil fraÃ®chement crÃ©Ã©
+            const { data: newData } = await supabase
+              .from('users')
+              .select('*')
+              .eq('id', userId)
+              .maybeSingle()
+            
+            if (newData) {
+              console.log('âœ… [getUserProfile] PROFIL RÃ‰CUPÃ‰RÃ‰ APRÃˆS CRÃ‰ATION:', newData)
+              return { data: newData, error: null }
+            }
+          }
+        }
+        
+        return { data: null, error: new Error('Profil non trouvÃ©') }
+      }
+      
+      console.log('âœ… [getUserProfile] SUCCÃˆS:', {
+        id: data.id,
+        nom: data.nom_complet,
+        email: data.email,
+        role: data.role
+      })
+      
+      return { data, error: null }
+    } catch (err) {
+      console.error('âŒ [getUserProfile] EXCEPTION:', err)
+      return { data: null, error: err }
+    }
+  },
+
+  // Mettre Ã  jour le profil
+  async updateProfile(userId, updates) {
+    console.log('ðŸ”µ [updateProfile] DÃ‰MARRAGE', { userId, updates })
+    
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .update(updates)
+        .eq('id', userId)
+        .select()
+        .maybeSingle()
+      
+      if (error) {
+        console.error('âŒ [updateProfile] ERREUR:', error)
+        return { data: null, error }
+      }
+      
+      console.log('âœ… [updateProfile] SUCCÃˆS:', data)
+      return { data, error: null }
+    } catch (err) {
+      console.error('âŒ [updateProfile] EXCEPTION:', err)
+      return { data: null, error: err }
+    }
+  },
+
+  // NOUVELLE FONCTION: VÃ©rifier l'existence d'un profil
+  async checkProfileExists(userId) {
+    console.log('ðŸ”µ [checkProfileExists] VÃ©rification pour', userId)
+    
+    try {
+      const { count, error } = await supabase
+        .from('users')
+        .select('*', { count: 'exact', head: true })
+        .eq('id', userId)
+      
+      const exists = !error && count && count > 0
+      console.log('ðŸ“Š [checkProfileExists]', { exists, count, error: error?.message })
+      
+      return { exists, error }
+    } catch (err) {
+      console.error('âŒ [checkProfileExists] ERREUR:', err)
+      return { exists: false, error: err }
+    }
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\auth\index.js ==========
+// Pages
+export { default as Login } from './pages/Login'
+export { default as Register } from './pages/Register'
+export { default as Logout } from './pages/Logout'
+
+// Hooks
+export { useAuth } from './hooks/useAuth'
+
+// Services
+export { authService } from './services/authService'
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\components\AffiliationLinks.jsx ==========
+import React, { useState } from 'react'
+
+export default function AffiliationLinks({ profile }) {
+  const [copied, setCopied] = useState(null)
+
+  const baseUrl = window.location.origin
+  const links = [
+    {
+      id: 'fondation',
+      label: 'Lien Fondation',
+      url: `${baseUrl}/ref/fondation/${profile?.ref_code_fondation}`,
+      icon: 'ðŸ›ï¸'
+    },
+    {
+      id: 'ecommerce',
+      label: 'Lien E-commerce',
+      url: `${baseUrl}/ref/ecommerce/${profile?.ref_code_ecommerce}`,
+      icon: 'ðŸ›’'
+    }
+  ]
+
+  if (profile?.ref_code_ambassadeur) {
+    links.push({
+      id: 'ambassadeur',
+      label: 'Lien Ambassadeur',
+      url: `${baseUrl}/ref/ambassadeur/${profile.ref_code_ambassadeur}`,
+      icon: 'â­'
+    })
+  }
+
+  const copyToClipboard = (id, url) => {
+    navigator.clipboard.writeText(url)
+    setCopied(id)
+    setTimeout(() => setCopied(null), 2000)
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Mes liens d'affiliation</h2>
+      
+      <div className="space-y-4">
+        {links.map((link) => (
+          <div key={link.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center space-x-3">
+              <span className="text-2xl">{link.icon}</span>
+              <div>
+                <p className="font-medium">{link.label}</p>
+                <p className="text-sm text-gray-500 truncate max-w-xs">{link.url}</p>
+              </div>
+            </div>
+            
+            <button
+              onClick={() => copyToClipboard(link.id, link.url)}
+              className={`px-3 py-1 rounded text-sm ${
+                copied === link.id
+                  ? 'bg-green-500 text-white'
+                  : 'bg-blue-500 text-white hover:bg-blue-600'
+              }`}
+            >
+              {copied === link.id ? 'CopiÃ© !' : 'Copier'}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-4 text-sm text-gray-500">
+        Partagez ces liens pour gagner des points quand vos filleuls regardent des vidÃ©os !
+      </p>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\components\PointsSummary.jsx ==========
+import React from 'react'
+
+export default function PointsSummary({ points }) {
+  const categories = [
+    { key: 'personnel', label: 'Points personnels', color: 'blue' },
+    { key: 'direct', label: 'Parrainage direct', color: 'green' },
+    { key: 'indirect', label: 'RÃ©seau Ã©largi', color: 'purple' },
+    { key: 'total', label: 'Total des points', color: 'gold' }
+  ]
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Mes points</h2>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {categories.map((cat) => (
+          <div
+            key={cat.key}
+            className={`p-4 rounded-lg border-l-4 ${
+              cat.color === 'blue' ? 'border-blue-500 bg-blue-50' :
+              cat.color === 'green' ? 'border-green-500 bg-green-50' :
+              cat.color === 'purple' ? 'border-purple-500 bg-purple-50' :
+              'border-yellow-500 bg-yellow-50'
+            }`}
+          >
+            <p className="text-sm text-gray-600">{cat.label}</p>
+            <p className={`text-2xl font-bold ${
+              cat.color === 'blue' ? 'text-blue-700' :
+              cat.color === 'green' ? 'text-green-700' :
+              cat.color === 'purple' ? 'text-purple-700' :
+              'text-yellow-700'
+            }`}>
+              {points[cat.key]?.toLocaleString() || 0}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\components\RecentActivity.jsx ==========
+import React from 'react'
+import { formatDistanceToNow } from 'date-fns'
+import { fr } from 'date-fns/locale'
+
+export default function RecentActivity({ watches, history }) {
+  const activities = [
+    ...(watches?.map(w => ({
+      id: w.id,
+      type: 'watch',
+      title: w.video?.titre || 'VidÃ©o',
+      points: w.points_gagnes,
+      date: w.date_visionnage,
+      icon: 'ðŸŽ¥'
+    })) || []),
+    ...(history?.filter(h => h.source_type !== 'video').map(h => ({
+      id: h.id,
+      type: h.source_type,
+      title: h.source_type === 'achat' ? 'Achat' : 'Autre',
+      points: h.montant,
+      date: h.date,
+      icon: h.source_type === 'achat' ? 'ðŸ’°' : 'ðŸ“Œ'
+    })) || [])
+  ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
+
+  if (activities.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold mb-4">ActivitÃ© rÃ©cente</h2>
+        <p className="text-gray-500 text-center py-4">
+          Aucune activitÃ© rÃ©cente. Commencez par regarder des vidÃ©os !
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">ActivitÃ© rÃ©cente</h2>
+      
+      <div className="space-y-3">
+        {activities.map((activity) => (
+          <div key={activity.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center space-x-3">
+              <span className="text-2xl">{activity.icon}</span>
+              <div>
+                <p className="font-medium">{activity.title}</p>
+                <p className="text-xs text-gray-500">
+                  {formatDistanceToNow(new Date(activity.date), { addSuffix: true, locale: fr })}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="font-bold text-green-600">+{activity.points}</p>
+              <p className="text-xs text-gray-500">points</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\components\WeeklyVideoPreview.jsx ==========
+import React from 'react'
+import { Link } from 'react-router-dom'
+
+export default function WeeklyVideoPreview({ video }) {
+  if (!video) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold mb-4">VidÃ©o de la semaine</h2>
+        <p className="text-gray-500 text-center py-4">
+          Aucune vidÃ©o disponible cette semaine.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">VidÃ©o de la semaine</h2>
+      
+      <div className="aspect-w-16 aspect-h-9 mb-4">
+        <div className="bg-gray-200 rounded-lg flex items-center justify-center">
+          <span className="text-gray-500">AperÃ§u vidÃ©o</span>
+          {/* Ici, tu pourras mettre un player vidÃ©o plus tard */}
+        </div>
+      </div>
+      
+      <h3 className="font-medium mb-2">{video.titre}</h3>
+      <p className="text-sm text-gray-600 mb-4 line-clamp-2">{video.description}</p>
+      
+      <div className="flex justify-between items-center">
+        <p className="text-sm text-gray-500">
+          Disponible jusqu'au {new Date(video.date_expiration).toLocaleDateString()}
+        </p>
+        <Link
+          to={`/videos/${video.id}`}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+        >
+          Regarder
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\hooks\useDashboard.js ==========
+import { useState, useEffect, useCallback } from 'react'
+import { dashboardService } from '../services/dashboardService'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+
+export const useDashboard = () => {
+  const [points, setPoints] = useState({ personnel: 0, direct: 0, indirect: 0, total: 0 })
+  const [pointsHistory, setPointsHistory] = useState([])
+  const [referralStats, setReferralStats] = useState({ direct: 0, indirect: 0 })
+  const [recentWatches, setRecentWatches] = useState([])
+  const [weeklyVideo, setWeeklyVideo] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const { user, profile, loading: authLoading } = useAuthContext()
+
+  console.log('[useDashboard] render â€” user:', user?.id, '| authLoading:', authLoading, '| loading:', loading)
+
+  const loadDashboardData = useCallback(async () => {
+    console.log('[loadDashboardData] appelÃ© â€” user:', user?.id)
+
+    if (!user) {
+      console.warn('[loadDashboardData] pas de user, on arrÃªte')
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    console.log('[loadDashboardData] dÃ©but du chargement pour user:', user.id)
+
+    try {
+      console.log('[loadDashboardData] lancement Promise.all...')
+
+      const [
+        pointsResult,
+        historyResult,
+        referralResult,
+        watchesResult,
+        weeklyResult
+      ] = await Promise.all([
+        dashboardService.getUserPoints(user.id).then(r => { console.log('[getUserPoints]', r); return r }),
+        dashboardService.getPointsHistory(user.id).then(r => { console.log('[getPointsHistory]', r); return r }),
+        dashboardService.getReferralStats(user.id).then(r => { console.log('[getReferralStats]', r); return r }),
+        dashboardService.getRecentWatches(user.id).then(r => { console.log('[getRecentWatches]', r); return r }),
+        dashboardService.getAvailableWeeklyVideo().then(r => { console.log('[getAvailableWeeklyVideo]', r); return r }),
+      ])
+
+      console.log('[loadDashboardData] Promise.all terminÃ©')
+
+      if (pointsResult.error) { console.error('[pointsResult error]', pointsResult.error); throw pointsResult.error }
+      if (historyResult.error) { console.error('[historyResult error]', historyResult.error); throw historyResult.error }
+      if (referralResult.error) { console.error('[referralResult error]', referralResult.error); throw referralResult.error }
+      if (watchesResult.error) { console.error('[watchesResult error]', watchesResult.error); throw watchesResult.error }
+      if (weeklyResult.error) { console.error('[weeklyResult error]', weeklyResult.error); throw weeklyResult.error }
+
+      setPoints(pointsResult.data)
+      setPointsHistory(historyResult.data || [])
+      setReferralStats(referralResult.data)
+      setRecentWatches(watchesResult.data || [])
+      setWeeklyVideo(weeklyResult.data)
+
+      console.log('[loadDashboardData] âœ… donnÃ©es chargÃ©es avec succÃ¨s')
+
+    } catch (err) {
+      console.error('[loadDashboardData] âŒ erreur:', err)
+      setError(err.message)
+    } finally {
+      console.log('[loadDashboardData] finally â€” setLoading(false)')
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    console.log('[useEffect] dÃ©clenchÃ© â€” authLoading:', authLoading, '| user:', user?.id)
+
+    // Attendre que l'auth soit prÃªte avant de charger
+    if (authLoading) {
+      console.log('[useEffect] auth encore en cours, on attend...')
+      return
+    }
+
+    loadDashboardData()
+  }, [loadDashboardData, authLoading])
+
+  return {
+    points,
+    pointsHistory,
+    referralStats,
+    recentWatches,
+    weeklyVideo,
+    loading: loading || authLoading,
+    error,
+    refresh: loadDashboardData,
+    userProfile: profile
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\pages\Dashboard.jsx ==========
+import React, { useEffect } from 'react'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+import { useDashboard } from '../hooks/useDashboard'
+import PointsSummary from '../components/PointsSummary'
+import AffiliationLinks from '../components/AffiliationLinks'
+import RecentActivity from '../components/RecentActivity'
+import WeeklyVideoPreview from '../components/WeeklyVideoPreview'
+
+export default function Dashboard() {
+  const auth = useAuthContext()
+  const dashboard = useDashboard()
+
+  // ðŸ”µ Log Ã  chaque render
+  console.log('[Dashboard] ===== RENDER =====')
+  console.log('[Dashboard] auth.user:', auth.user?.id || 'null')
+  console.log('[Dashboard] auth.profile:', auth.profile?.nom_complet || 'null')
+  console.log('[Dashboard] auth.loading:', auth.loading)
+  console.log('[Dashboard] dashboard.loading:', dashboard.loading)
+  console.log('[Dashboard] dashboard.error:', dashboard.error)
+  console.log('[Dashboard] dashboard.points:', dashboard.points)
+  console.log('[Dashboard] dashboard.referralStats:', dashboard.referralStats)
+  console.log('[Dashboard] ====================')
+
+  useEffect(() => {
+    console.log('[Dashboard useEffect] montÃ©')
+    return () => console.log('[Dashboard useEffect] dÃ©montÃ©')
+  }, [])
+
+  useEffect(() => {
+    console.log('[Dashboard useEffect auth] auth.loading changÃ©:', auth.loading)
+  }, [auth.loading])
+
+  useEffect(() => {
+    console.log('[Dashboard useEffect dashboard] dashboard.loading changÃ©:', dashboard.loading)
+  }, [dashboard.loading])
+
+  // Cas 1 : auth encore en cours
+  if (auth.loading) {
+    console.log('[Dashboard] â³ AUTH en cours de chargement...')
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-500 mx-auto"></div>
+          <p className="mt-4 text-yellow-600 font-bold">â³ Auth en cours...</p>
+          <p className="text-xs text-gray-400 mt-2">auth.loading = true</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Cas 2 : pas de user aprÃ¨s auth
+  if (!auth.user) {
+    console.log('[Dashboard] âŒ Pas de user aprÃ¨s auth')
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 font-bold">âŒ Aucun utilisateur connectÃ©</p>
+          <p className="text-xs text-gray-400 mt-2">auth.user = null</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Cas 3 : dashboard en cours de chargement
+  if (dashboard.loading) {
+    console.log('[Dashboard] â³ DASHBOARD en cours de chargement...')
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="mt-4 text-blue-600 font-bold">â³ Dashboard en cours...</p>
+          <p className="text-xs text-gray-400 mt-2">dashboard.loading = true</p>
+          <p className="text-xs text-gray-400">user: {auth.user?.id}</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Cas 4 : erreur dashboard
+  if (dashboard.error) {
+    console.log('[Dashboard] âŒ Erreur dashboard:', dashboard.error)
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 font-bold mb-2">âŒ Erreur dashboard</p>
+          <p className="text-red-400 text-sm mb-4">{dashboard.error}</p>
+          <button
+            onClick={dashboard.refresh}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            RÃ©essayer
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // Cas 5 : tout est OK
+  console.log('[Dashboard] âœ… Rendu normal')
+  return (
+    <div className="min-h-screen bg-gray-100">
+      {/* Bandeau debug */}
+      <div className="bg-green-100 border-b border-green-300 px-4 py-2 text-xs text-green-800">
+        âœ… DEBUG â€” user: {auth.user?.id} | profile: {auth.profile?.nom_complet} | points: {dashboard.points?.total}
+      </div>
+
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900">Tableau de bord</h1>
+          <div className="flex items-center space-x-4">
+            <p className="text-gray-600">
+              Bienvenue, <span className="font-semibold">{auth.profile?.nom_complet}</span>
+            </p>
+            <button onClick={dashboard.refresh} className="p-2 text-gray-500 hover:text-gray-700" title="RafraÃ®chir">
+              ðŸ”„
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="space-y-6">
+          <PointsSummary points={dashboard.points} />
+
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-semibold mb-4">Statistiques de parrainage</h2>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                <p className="text-3xl font-bold text-blue-600">{dashboard.referralStats.direct}</p>
+                <p className="text-sm text-gray-600">Filleuls directs</p>
+              </div>
+              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                <p className="text-3xl font-bold text-purple-600">{dashboard.referralStats.indirect}</p>
+                <p className="text-sm text-gray-600">Filleuls indirects</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <AffiliationLinks profile={auth.profile} />
+            <WeeklyVideoPreview video={dashboard.weeklyVideo} />
+          </div>
+
+          <RecentActivity watches={dashboard.recentWatches} history={dashboard.pointsHistory} />
+        </div>
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\services\dashboardService.js ==========
+import { supabase } from '../../../shared/lib/supabase'
+
+export const dashboardService = {
+  // RÃ©cupÃ©rer les points de l'utilisateur
+  async getUserPoints(userId) {
+    // RÃ©cupÃ©rer les totaux par catÃ©gorie
+    const { data, error } = await supabase
+      .from('point_transactions')
+      .select('categorie, montant')
+      .eq('user_id', userId)
+
+    if (error) return { data: null, error }
+
+    // Calculer les totaux
+    const totals = {
+      personnel: 0,
+      direct: 0,
+      indirect: 0,
+      total: 0
+    }
+
+    data.forEach(transaction => {
+      totals[transaction.categorie] += Number(transaction.montant)
+      totals.total += Number(transaction.montant)
+    })
+
+    return { data: totals, error: null }
+  },
+
+  // RÃ©cupÃ©rer l'historique des points (VERSION CORRIGÃ‰E)
+  async getPointsHistory(userId, limit = 10) {
+    // D'abord, rÃ©cupÃ©rer les transactions de points
+    const { data: transactions, error } = await supabase
+      .from('point_transactions')
+      .select(`
+        id,
+        montant,
+        categorie,
+        source_type,
+        source_id,
+        date
+      `)
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .limit(limit)
+
+    if (error) return { data: null, error }
+
+    // Ensuite, pour les transactions de type 'video', rÃ©cupÃ©rer les infos des vidÃ©os
+    const transactionsWithDetails = await Promise.all(
+      transactions.map(async (transaction) => {
+        if (transaction.source_type === 'video' && transaction.source_id) {
+          // RÃ©cupÃ©rer les dÃ©tails du visionnage avec la vidÃ©o associÃ©e
+          const { data: watch, error: watchError } = await supabase
+            .from('video_watches')
+            .select(`
+              id,
+              temps_regarde,
+              points_gagnes,
+              date_visionnage,
+              video:video_id (
+                id,
+                titre,
+                type,
+                module
+              )
+            `)
+            .eq('id', transaction.source_id)
+            .single()
+
+          if (!watchError && watch) {
+            return {
+              ...transaction,
+              video_watches: watch
+            }
+          }
+        }
+        return transaction
+      })
+    )
+
+    return { data: transactionsWithDetails, error: null }
+  },
+
+  // RÃ©cupÃ©rer les statistiques de parrainage
+  async getReferralStats(userId) {
+    // Nombre de filleuls directs
+    const { count: directCount, error: directError } = await supabase
+      .from('referrals')
+      .select('*', { count: 'exact', head: true })
+      .eq('parrain_id', userId)
+
+    if (directError) return { data: null, error: directError }
+
+    // Nombre de filleuls indirects (niveau 2)
+    const { data: indirectData, error: indirectError } = await supabase
+      .from('referral_paths')
+      .select('descendant_id', { count: 'exact' })
+      .eq('ancestor_id', userId)
+      .eq('depth', 2)
+
+    if (indirectError) return { data: null, error: indirectError }
+
+    return {
+      data: {
+        direct: directCount || 0,
+        indirect: indirectData?.length || 0
+      },
+      error: null
+    }
+  },
+
+  // RÃ©cupÃ©rer les derniÃ¨res vidÃ©os regardÃ©es
+  async getRecentWatches(userId, limit = 5) {
+    const { data, error } = await supabase
+      .from('video_watches')
+      .select(`
+        id,
+        points_gagnes,
+        date_visionnage,
+        video:video_id (
+          id,
+          titre,
+          type,
+          module
+        )
+      `)
+      .eq('user_id', userId)
+      .order('date_visionnage', { ascending: false })
+      .limit(limit)
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // RÃ©cupÃ©rer la vidÃ©o hebdomadaire disponible
+  async getAvailableWeeklyVideo() {
+    const today = new Date().toISOString()
+    
+    const { data, error } = await supabase
+      .from('videos')
+      .select('*')
+      .eq('type', 'hebdomadaire')
+      .eq('statut', 'publie')
+      .gte('date_expiration', today)
+      .lte('date_publication', today)
+      .order('date_publication', { ascending: false })
+      .limit(1)
+
+    if (error) return { data: null, error }
+    return { data: data[0] || null, error: null }
+  },
+
+  // RÃ©cupÃ©rer les vidÃ©os permanentes
+  async getPermanentVideos() {
+    const { data, error } = await supabase
+      .from('videos')
+      .select('*')
+      .eq('type', 'permanente')
+      .eq('statut', 'publie')
+      .order('date_publication', { ascending: false })
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // RÃ©cupÃ©rer le total des points (pour le header)
+  async getTotalPoints(userId) {
+    const { data, error } = await supabase
+      .from('point_transactions')
+      .select('montant')
+      .eq('user_id', userId)
+
+    if (error) return { data: 0, error }
+
+    const total = data.reduce((sum, t) => sum + Number(t.montant), 0)
+    return { data: total, error: null }
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\dashboard\index.js ==========
+// Pages
+export { default as Dashboard } from './pages/Dashboard'
+
+// Composants
+export { default as PointsSummary } from './components/PointsSummary'
+export { default as AffiliationLinks } from './components/AffiliationLinks'
+export { default as RecentActivity } from './components/RecentActivity'
+export { default as WeeklyVideoPreview } from './components/WeeklyVideoPreview'
+
+// Hooks
+export { useDashboard } from './hooks/useDashboard'
+
+// Services
+export { dashboardService } from './services/dashboardService'
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\components\CartSidebar.jsx ==========
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+
+export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onCheckout }) {
+  const navigate = useNavigate()
+  const total = cart.reduce((sum, item) => sum + (item.prix_unitaire * item.quantite), 0)
+
+  if (cart.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold mb-4">Mon panier</h2>
+        <p className="text-gray-500 text-center py-8">Votre panier est vide</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Mon panier ({cart.length} article(s))</h2>
+      
+      <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
+        {cart.map(item => (
+          <div key={item.product_id} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
+            {/* Miniature */}
+            <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
+              {item.product.image_principale ? (
+                <img src={item.product.image_principale} alt="" className="w-full h-full object-cover rounded" />
+              ) : (
+                <span className="text-xl">ðŸ“¦</span>
+              )}
+            </div>
+
+            {/* Infos */}
+            <div className="flex-1">
+              <p className="font-medium text-sm line-clamp-1">{item.product.nom}</p>
+              <p className="text-sm text-gray-600">
+                {item.prix_unitaire.toLocaleString()} FCFA x {item.quantite}
+              </p>
+            </div>
+
+            {/* QuantitÃ© */}
+            <div className="flex items-center">
+              <button
+                onClick={() => onUpdateQuantity(item.product_id, item.quantite - 1)}
+                className="w-6 h-6 bg-gray-200 rounded-l hover:bg-gray-300"
+              >
+                -
+              </button>
+              <span className="w-8 text-center text-sm">{item.quantite}</span>
+              <button
+                onClick={() => onUpdateQuantity(item.product_id, item.quantite + 1)}
+                className="w-6 h-6 bg-gray-200 rounded-r hover:bg-gray-300"
+              >
+                +
+              </button>
+            </div>
+
+            {/* Supprimer */}
+            <button
+              onClick={() => onRemove(item.product_id)}
+              className="text-red-500 hover:text-red-700"
+            >
+              âœ•
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Total */}
+      <div className="border-t pt-4 mb-4">
+        <div className="flex justify-between font-bold">
+          <span>Total :</span>
+          <span className="text-blue-600">{total.toLocaleString()} FCFA</span>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <button
+        onClick={onCheckout}
+        className="w-full py-2 bg-green-500 text-white rounded hover:bg-green-600 mb-2"
+      >
+        Passer la commande
+      </button>
+      <button
+        onClick={() => navigate('/boutique')}
+        className="w-full py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+      >
+        Continuer mes achats
+      </button>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\components\CommissionsSummary.jsx ==========
+import React from 'react'
+
+export default function CommissionsSummary({ commissions }) {
+  if (!commissions || !commissions.totals) return null
+
+  const { totals } = commissions
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Mes commissions</h2>
+      
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="p-4 bg-blue-50 rounded-lg">
+          <p className="text-sm text-gray-600">Commission niveau 1</p>
+          <p className="text-2xl font-bold text-blue-700">
+            {totals.niveau1.toLocaleString()} FCFA
+          </p>
+        </div>
+        
+        <div className="p-4 bg-green-50 rounded-lg">
+          <p className="text-sm text-gray-600">Commission niveau 2</p>
+          <p className="text-2xl font-bold text-green-700">
+            {totals.niveau2.toLocaleString()} FCFA
+          </p>
+        </div>
+        
+        <div className="p-4 bg-yellow-50 rounded-lg">
+          <p className="text-sm text-gray-600">Total</p>
+          <p className="text-2xl font-bold text-yellow-700">
+            {totals.total.toLocaleString()} FCFA
+          </p>
+        </div>
+      </div>
+
+      {/* Historique des commissions */}
+      {commissions.list && commissions.list.length > 0 && (
+        <div>
+          <h3 className="font-semibold mb-3">DerniÃ¨res commissions</h3>
+          <div className="space-y-2">
+            {commissions.list.slice(0, 5).map(comm => (
+              <div key={comm.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                <div className="flex items-center">
+                  <span className="text-xl mr-2">
+                    {comm.niveau === 1 ? 'ðŸ‘¤' : 'ðŸŒ³'}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium">
+                      {comm.niveau === 1 ? 'Direct' : 'Indirect'} - {comm.order_item?.product?.nom}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {new Date(comm.date_calcul).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <p className="font-bold text-green-600">+{comm.montant} FCFA</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\components\ProductCard.jsx ==========
+import React from 'react'
+import { Link } from 'react-router-dom'
+
+export default function ProductCard({ product, onAddToCart }) {
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden hover:shadow-lg transition-shadow">
+      {/* Image du produit */}
+      <div className="aspect-w-1 aspect-h-1 bg-gray-200">
+        {product.image_principale ? (
+          <img
+            src={product.image_principale}
+            alt={product.nom}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <span className="text-4xl text-gray-400">ðŸ“¦</span>
+          </div>
+        )}
+      </div>
+
+      {/* Infos produit */}
+      <div className="p-4">
+        <h3 className="font-semibold text-lg mb-2 line-clamp-2">{product.nom}</h3>
+        <p className="text-sm text-gray-600 mb-3 line-clamp-2">{product.description_courte}</p>
+        
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-2xl font-bold text-blue-600">
+            {product.prix_vente?.toLocaleString()} FCFA
+          </span>
+          <span className="text-sm text-gray-500">
+            Stock: {product.stock > 0 ? product.stock : 'Rupture'}
+          </span>
+        </div>
+
+        <div className="flex space-x-2">
+          <Link
+            to={`/produit/${product.id}`}
+            className="flex-1 text-center px-3 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+          >
+            DÃ©tails
+          </Link>
+          <button
+            onClick={() => onAddToCart(product)}
+            disabled={product.stock <= 0}
+            className={`flex-1 px-3 py-2 rounded ${
+              product.stock > 0
+                ? 'bg-blue-500 text-white hover:bg-blue-600'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            {product.stock > 0 ? 'Ajouter' : 'Rupture'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\components\ProductDetail.jsx ==========
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+export default function ProductDetail({ product, videos, onAddToCart }) {
+  const [quantity, setQuantity] = useState(1)
+  const [selectedVideo, setSelectedVideo] = useState(videos?.[0] || null)
+  const navigate = useNavigate()
+
+  const handleAddToCart = () => {
+    onAddToCart(product, quantity)
+    navigate('/boutique?added=true')
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow-lg p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Colonne gauche : Image et vidÃ©o */}
+        <div>
+          {/* Image principale */}
+          <div className="aspect-w-1 aspect-h-1 bg-gray-100 rounded-lg mb-4">
+            {product.image_principale ? (
+              <img
+                src={product.image_principale}
+                alt={product.nom}
+                className="w-full h-full object-cover rounded-lg"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <span className="text-6xl text-gray-400">ðŸ“¦</span>
+              </div>
+            )}
+          </div>
+
+          {/* VidÃ©os du produit */}
+          {videos && videos.length > 0 && (
+            <div>
+              <h3 className="font-semibold mb-2">VidÃ©os de prÃ©sentation</h3>
+              <div className="space-y-2">
+                {videos.map(video => (
+                  <button
+                    key={video.id}
+                    onClick={() => setSelectedVideo(video)}
+                    className={`w-full text-left p-3 rounded flex items-center space-x-3 ${
+                      selectedVideo?.id === video.id
+                        ? 'bg-blue-100 border-2 border-blue-500'
+                        : 'bg-gray-50 hover:bg-gray-100'
+                    }`}
+                  >
+                    <span className="text-2xl">ðŸŽ¥</span>
+                    <div>
+                      <p className="font-medium">{video.titre}</p>
+                      <p className="text-sm text-gray-500">Cliquez pour voir</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Lecteur vidÃ©o (simplifiÃ© pour l'instant) */}
+              {selectedVideo && (
+                <div className="mt-4 p-4 bg-gray-900 rounded-lg">
+                  <p className="text-white text-center py-8">
+                    ðŸŽ¬ Lecteur vidÃ©o - {selectedVideo.titre}
+                    <br />
+                    <span className="text-sm text-gray-400">
+                      (IntÃ©gration du lecteur Ã  venir)
+                    </span>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Colonne droite : Infos produit */}
+        <div>
+          <h1 className="text-3xl font-bold mb-2">{product.nom}</h1>
+          
+          <div className="flex items-center space-x-4 mb-4">
+            <span className="text-3xl font-bold text-blue-600">
+              {product.prix_vente?.toLocaleString()} FCFA
+            </span>
+            <span className={`px-3 py-1 rounded-full text-sm ${
+              product.stock > 0
+                ? 'bg-green-100 text-green-800'
+                : 'bg-red-100 text-red-800'
+            }`}>
+              {product.stock > 0 ? `En stock (${product.stock})` : 'Rupture de stock'}
+            </span>
+          </div>
+
+          {/* Description */}
+          <div className="mb-6">
+            <h3 className="font-semibold mb-2">Description</h3>
+            <p className="text-gray-700 whitespace-pre-line">
+              {product.description_detaillee || product.description_courte}
+            </p>
+          </div>
+
+          {/* QuantitÃ© et achat */}
+          {product.stock > 0 && (
+            <div className="border-t pt-6">
+              <div className="flex items-center space-x-4 mb-4">
+                <label className="font-medium">QuantitÃ© :</label>
+                <div className="flex items-center border rounded">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="px-3 py-1 bg-gray-100 hover:bg-gray-200"
+                  >
+                    -
+                  </button>
+                  <span className="px-4 py-1">{quantity}</span>
+                  <button
+                    onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                    className="px-3 py-1 bg-gray-100 hover:bg-gray-200"
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="text-sm text-gray-500">
+                  Max: {product.stock}
+                </span>
+              </div>
+
+              <button
+                onClick={handleAddToCart}
+                className="w-full py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-semibold"
+              >
+                Ajouter au panier
+              </button>
+            </div>
+          )}
+
+          {/* Points Ã  gagner */}
+          <div className="mt-6 p-4 bg-yellow-50 rounded-lg">
+            <p className="text-sm text-yellow-800">
+              ðŸ’¡ En regardant les vidÃ©os de prÃ©sentation de ce produit, vous gagnez des points !
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\components\ProductGrid.jsx ==========
+import React from 'react'
+import ProductCard from './ProductCard'
+
+export default function ProductGrid({ products, loading, error, onAddToCart }) {
+  if (loading) {
+    return (
+      <div className="flex justify-center py-12">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500">{error}</p>
+      </div>
+    )
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className="text-center py-12 bg-gray-50 rounded-lg">
+        <p className="text-gray-500">Aucun produit disponible pour le moment.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {products.map(product => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          onAddToCart={onAddToCart}
+        />
+      ))}
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\hooks\useProducts.js ==========
+import { useState, useEffect, useCallback } from 'react'
+import { productService } from '../services/productService'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+
+export const useProducts = () => {
+  const [products, setProducts] = useState([])
+  const [currentProduct, setCurrentProduct] = useState(null)
+  const [productVideos, setProductVideos] = useState([])
+  const [orders, setOrders] = useState([])
+  const [commissions, setCommissions] = useState({ list: [], totals: { niveau1: 0, niveau2: 0, total: 0 } })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [cart, setCart] = useState([])
+
+  const { user } = useAuthContext()
+
+  const loadProducts = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error } = await productService.getProducts()
+      if (error) throw error
+      setProducts(data || [])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadProduct = useCallback(async (productId) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [productResult, videosResult] = await Promise.all([
+        productService.getProductById(productId),
+        productService.getProductVideos(productId)
+      ])
+      if (productResult.error) throw productResult.error
+      if (videosResult.error) throw videosResult.error
+      setCurrentProduct(productResult.data)
+      setProductVideos(videosResult.data || [])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadUserOrders = useCallback(async () => {
+    if (!user) return
+    try {
+      const { data, error } = await productService.getUserOrders(user.id)
+      if (error) throw error
+      setOrders(data || [])
+    } catch (err) {
+      console.error('Erreur chargement commandes:', err)
+    }
+  }, [user])
+
+  const loadUserCommissions = useCallback(async () => {
+    if (!user) return
+    try {
+      const { data, error } = await productService.getUserCommissions(user.id)
+      if (error) throw error
+      setCommissions(data)
+    } catch (err) {
+      console.error('Erreur chargement commissions:', err)
+    }
+  }, [user])
+
+  const addToCart = (product, quantite = 1) => {
+    setCart(prev => {
+      const existing = prev.find(item => item.product_id === product.id)
+      if (existing) {
+        return prev.map(item => item.product_id === product.id ? { ...item, quantite: item.quantite + quantite } : item)
+      }
+      return [...prev, { product_id: product.id, product, quantite, prix_unitaire: product.prix_vente, marge_unitaire: product.marge }]
+    })
+  }
+
+  const removeFromCart = (productId) => setCart(prev => prev.filter(item => item.product_id !== productId))
+
+  const updateQuantity = (productId, quantite) => {
+    if (quantite <= 0) { removeFromCart(productId); return }
+    setCart(prev => prev.map(item => item.product_id === productId ? { ...item, quantite } : item))
+  }
+
+  const clearCart = () => setCart([])
+  const getCartTotal = () => cart.reduce((sum, item) => sum + (item.prix_unitaire * item.quantite), 0)
+
+  const checkout = async () => {
+    if (!user || cart.length === 0) return { success: false, error: 'Panier vide' }
+    try {
+      const total = getCartTotal()
+      const { data, error } = await productService.createOrder(user.id, cart, total)
+      if (error) throw error
+      clearCart()
+      await loadUserOrders()
+      return { success: true, orderId: data.id }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  }
+
+  useEffect(() => {
+    loadProducts()
+    if (user) {
+      loadUserOrders()
+      loadUserCommissions()
+    }
+  }, [loadProducts, loadUserOrders, loadUserCommissions, user])
+
+  return {
+    products, currentProduct, productVideos, orders, commissions,
+    cart, loading, error, loadProducts, loadProduct, loadUserOrders,
+    loadUserCommissions, addToCart, removeFromCart, updateQuantity,
+    clearCart, getCartTotal, checkout
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\pages\CommissionsPage.jsx ==========
+import React from 'react'
+import { useProducts } from '../hooks/useProducts'
+import CommissionsSummary from '../components/CommissionsSummary'
+
+export default function CommissionsPage() {
+  const { commissions, loading, error, loadUserCommissions } = useProducts()
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Mes commissions
+          </h1>
+          <button
+            onClick={loadUserCommissions}
+            className="p-2 text-gray-500 hover:text-gray-700"
+            title="RafraÃ®chir"
+          >
+            ðŸ”„
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+          </div>
+        ) : error ? (
+          <div className="text-center py-12">
+            <p className="text-red-500">{error}</p>
+          </div>
+        ) : (
+          <CommissionsSummary commissions={commissions} />
+        )}
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\pages\ProductPage.jsx ==========
+import React, { useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { useProducts } from '../hooks/useProducts'
+import ProductDetail from '../components/ProductDetail'
+
+export default function ProductPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const {
+    currentProduct,
+    productVideos,
+    loading,
+    error,
+    loadProduct,
+    addToCart
+  } = useProducts()
+
+  useEffect(() => {
+    if (id) {
+      loadProduct(id)
+    }
+  }, [id, loadProduct])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error || !currentProduct) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error || 'Produit non trouvÃ©'}</p>
+          <button
+            onClick={() => navigate('/boutique')}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Retour Ã  la boutique
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+          <button
+            onClick={() => navigate('/boutique')}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            â† Retour Ã  la boutique
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <ProductDetail
+          product={currentProduct}
+          videos={productVideos}
+          onAddToCart={addToCart}
+        />
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\pages\ShopPage.jsx ==========
+import React, { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useProducts } from '../hooks/useProducts'
+import ProductGrid from '../components/ProductGrid'
+import CartSidebar from '../components/CartSidebar'
+
+export default function ShopPage() {
+  const [searchParams] = useSearchParams()
+  const [showCart, setShowCart] = useState(false)
+  const {
+    products,
+    cart,
+    loading,
+    error,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    getCartTotal,
+    checkout
+  } = useProducts()
+
+  const added = searchParams.get('added')
+
+  const handleCheckout = async () => {
+    const result = await checkout()
+    if (result.success) {
+      alert('Commande passÃ©e avec succÃ¨s !')
+    } else {
+      alert('Erreur: ' + result.error)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Boutique
+          </h1>
+          <button
+            onClick={() => setShowCart(!showCart)}
+            className="relative p-2 text-gray-500 hover:text-gray-700"
+          >
+            ðŸ›’
+            {cart.length > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {cart.length}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {added && (
+        <div className="max-w-7xl mx-auto mt-4 px-4">
+          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+            Produit ajoutÃ© au panier !
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Grille produits */}
+          <div className="lg:col-span-3">
+            <ProductGrid
+              products={products}
+              loading={loading}
+              error={error}
+              onAddToCart={addToCart}
+            />
+          </div>
+
+          {/* Panier (fixe sur desktop, toggle sur mobile) */}
+          <div className={`lg:col-span-1 ${showCart ? 'block' : 'hidden lg:block'}`}>
+            <CartSidebar
+              cart={cart}
+              onUpdateQuantity={updateQuantity}
+              onRemove={removeFromCart}
+              onCheckout={handleCheckout}
+            />
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\services\productService.js ==========
+import { supabase } from '../../../shared/lib/supabase'
+
+export const productService = {
+  // RÃ©cupÃ©rer tous les produits disponibles
+  async getProducts() {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('statut', 'actif')
+      .order('date_creation', { ascending: false })
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // RÃ©cupÃ©rer un produit par son ID
+  async getProductById(productId) {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', productId)
+      .eq('statut', 'actif')
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // RÃ©cupÃ©rer les vidÃ©os de prÃ©sentation d'un produit
+  async getProductVideos(productId) {
+    const { data, error } = await supabase
+      .from('videos')
+      .select('*')
+      .eq('produit_id', productId)
+      .eq('type', 'presentation_produit')
+      .eq('statut', 'publie')
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // CrÃ©er une commande
+  async createOrder(userId, items, total) {
+    // 1. CrÃ©er la commande
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .insert({
+        user_id: userId,
+        total: total,
+        statut: 'en_attente'
+      })
+      .select()
+      .single()
+
+    if (orderError) return { data: null, error: orderError }
+
+    // 2. CrÃ©er les lignes de commande
+    const orderItems = items.map(item => ({
+      order_id: order.id,
+      product_id: item.product_id,
+      quantite: item.quantite,
+      prix_unitaire: item.prix_unitaire,
+      marge_unitaire: item.marge_unitaire
+    }))
+
+    const { error: itemsError } = await supabase
+      .from('order_items')
+      .insert(orderItems)
+
+    if (itemsError) {
+      // Annuler la commande si erreur
+      await supabase.from('orders').delete().eq('id', order.id)
+      return { data: null, error: itemsError }
+    }
+
+    return { data: order, error: null }
+  },
+
+  // Valider une commande (aprÃ¨s paiement)
+  async confirmOrder(orderId) {
+    // 1. Mettre Ã  jour le statut
+    const { data: order, error: updateError } = await supabase
+      .from('orders')
+      .update({ statut: 'payee' })
+      .eq('id', orderId)
+      .select()
+      .single()
+
+    if (updateError) return { data: null, error: updateError }
+
+    // 2. RÃ©cupÃ©rer les dÃ©tails pour calculer les commissions
+    const { data: items, error: itemsError } = await supabase
+      .from('order_items')
+      .select(`
+        id,
+        product_id,
+        quantite,
+        prix_unitaire,
+        marge_unitaire,
+        product:product_id (
+          nom
+        )
+      `)
+      .eq('order_id', orderId)
+
+    if (itemsError) return { data: null, error: itemsError }
+
+    // 3. Distribuer les commissions
+    await this.distributeCommissions(order.user_id, items, orderId)
+
+    return { data: order, error: null }
+  },
+
+  // Distribuer les commissions aux affiliÃ©s
+  async distributeCommissions(buyerId, items, orderId) {
+    // RÃ©cupÃ©rer les paramÃ¨tres de commission
+    const { data: settings } = await supabase
+      .from('settings')
+      .select('*')
+      .in('cle', ['commission_niveau1_pourcent', 'commission_niveau2_pourcent'])
+
+    const settingsMap = {}
+    settings?.forEach(s => { settingsMap[s.cle] = Number(s.valeur) })
+
+    const pourcentN1 = settingsMap.commission_niveau1_pourcent || 10
+    const pourcentN2 = settingsMap.commission_niveau2_pourcent || 5
+
+    // RÃ©cupÃ©rer le parrain direct de l'acheteur
+    const { data: referral } = await supabase
+      .from('referrals')
+      .select('parrain_id')
+      .eq('filleul_id', buyerId)
+      .single()
+
+    if (!referral) return // Pas de parrain
+
+    const parrainDirectId = referral.parrain_id
+
+    // RÃ©cupÃ©rer le parrain indirect
+    const { data: referral2 } = await supabase
+      .from('referrals')
+      .select('parrain_id')
+      .eq('filleul_id', parrainDirectId)
+      .single()
+
+    // Pour chaque article, calculer et distribuer les commissions
+    for (const item of items) {
+      const margeTotale = item.marge_unitaire * item.quantite
+      
+      // Commission niveau 1
+      const commissionN1 = (margeTotale * pourcentN1) / 100
+      if (commissionN1 > 0) {
+        await supabase.from('commissions').insert({
+          user_id: parrainDirectId,
+          order_item_id: item.id,
+          niveau: 1,
+          montant: commissionN1
+        })
+      }
+
+      // Commission niveau 2
+      if (referral2) {
+        const commissionN2 = (margeTotale * pourcentN2) / 100
+        if (commissionN2 > 0) {
+          await supabase.from('commissions').insert({
+            user_id: referral2.parrain_id,
+            order_item_id: item.id,
+            niveau: 2,
+            montant: commissionN2
+          })
+        }
+      }
+    }
+  },
+
+  // RÃ©cupÃ©rer les commandes d'un utilisateur
+  async getUserOrders(userId) {
+    const { data, error } = await supabase
+      .from('orders')
+      .select(`
+        *,
+        order_items (
+          id,
+          quantite,
+          prix_unitaire,
+          product:product_id (
+            nom,
+            image_principale
+          )
+        )
+      `)
+      .eq('user_id', userId)
+      .order('date_commande', { ascending: false })
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // RÃ©cupÃ©rer les commissions d'un utilisateur
+  async getUserCommissions(userId) {
+    const { data, error } = await supabase
+      .from('commissions')
+      .select(`
+        *,
+        order_item:order_item_id (
+          product:product_id (
+            nom
+          )
+        )
+      `)
+      .eq('user_id', userId)
+      .order('date_calcul', { ascending: false })
+
+    if (error) return { data: null, error }
+
+    // Calculer les totaux
+    const totals = {
+      niveau1: 0,
+      niveau2: 0,
+      total: 0
+    }
+
+    data.forEach(comm => {
+      if (comm.niveau === 1) totals.niveau1 += Number(comm.montant)
+      if (comm.niveau === 2) totals.niveau2 += Number(comm.montant)
+      totals.total += Number(comm.montant)
+    })
+
+    return { data: { list: data, totals }, error: null }
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\ecommerce\index.js ==========
+// Pages
+export { default as ShopPage } from './pages/ShopPage'
+export { default as ProductPage } from './pages/ProductPage'
+export { default as CommissionsPage } from './pages/CommissionsPage'
+
+// Composants
+export { default as ProductCard } from './components/ProductCard'
+export { default as ProductGrid } from './components/ProductGrid'
+export { default as ProductDetail } from './components/ProductDetail'
+export { default as CartSidebar } from './components/CartSidebar'
+export { default as CommissionsSummary } from './components/CommissionsSummary'
+
+// Hooks
+export { useProducts } from './hooks/useProducts'
+
+// Services
+export { productService } from './services/productService'
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\components\ContentByNetwork.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\components\ContentByProduct.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\components\ContentLibrary.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\hooks\useMarketing.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\pages\MarketingHub.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\services\marketingService.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\marketing\index.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\points\components\PointsDisplay.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\points\components\PointsHistory.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\points\hooks\usePoints.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\points\services\pointsService.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\points\index.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\components\ReferralStats.jsx ==========
+import React from 'react'
+
+export default function ReferralStats({ stats }) {
+  if (!stats) return null
+
+  const statCards = [
+    { label: 'Filleuls directs', value: stats.counts.level1, icon: 'ðŸ‘¥', color: 'blue' },
+    { label: 'Filleuls indirects', value: stats.counts.level2, icon: 'ðŸŒ³', color: 'green' },
+    { label: 'Niveau 3+', value: stats.counts.level3, icon: 'ðŸŒ²', color: 'purple' },
+    { label: 'Total', value: stats.counts.total, icon: 'ðŸ“Š', color: 'gold' }
+  ]
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-6">Statistiques de parrainage</h2>
+      
+      {/* Cartes de statistiques */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {statCards.map((card, index) => (
+          <div
+            key={index}
+            className={`p-4 rounded-lg border-l-4 ${
+              card.color === 'blue' ? 'border-blue-500 bg-blue-50' :
+              card.color === 'green' ? 'border-green-500 bg-green-50' :
+              card.color === 'purple' ? 'border-purple-500 bg-purple-50' :
+              'border-yellow-500 bg-yellow-50'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">{card.label}</p>
+                <p className={`text-2xl font-bold ${
+                  card.color === 'blue' ? 'text-blue-700' :
+                  card.color === 'green' ? 'text-green-700' :
+                  card.color === 'purple' ? 'text-purple-700' :
+                  'text-yellow-700'
+                }`}>
+                  {card.value}
+                </p>
+              </div>
+              <span className="text-3xl">{card.icon}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Derniers points gagnÃ©s via parrainage */}
+      {stats.points && stats.points.length > 0 && (
+        <div className="mb-8">
+          <h3 className="font-semibold mb-3">Derniers points de parrainage</h3>
+          <div className="space-y-2">
+            {stats.points.slice(0, 5).map((point, index) => (
+              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                <div className="flex items-center">
+                  <span className="text-xl mr-2">
+                    {point.categorie === 'direct' ? 'ðŸ‘¤' : 'ðŸŒ³'}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium">
+                      {point.categorie === 'direct' ? 'Direct' : 'Indirect'}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {new Date(point.date).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <p className="font-bold text-green-600">+{point.montant}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Derniers filleuls inscrits */}
+      {stats.recent && stats.recent.length > 0 && (
+        <div>
+          <h3 className="font-semibold mb-3">Derniers filleuls inscrits</h3>
+          <div className="space-y-2">
+            {stats.recent.map((ref, index) => (
+              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                <div className="flex items-center">
+                  <span className="text-xl mr-2">ðŸŽ‰</span>
+                  <div>
+                    <p className="text-sm font-medium">{ref.filleul?.nom_complet}</p>
+                    <p className="text-xs text-gray-500">
+                      Inscrit le {new Date(ref.date_creation).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs text-gray-500">Nouveau</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\components\ReferralTree.jsx ==========
+import React, { useState } from 'react'
+
+const TreeNode = ({ node, level = 0 }) => {
+  const [expanded, setExpanded] = useState(level < 2) // Expand jusqu'au niveau 2 par dÃ©faut
+
+  if (!node) return null
+
+  const hasChildren = node.children && node.children.length > 0
+
+  return (
+    <div className="ml-4" style={{ marginLeft: level > 0 ? '2rem' : 0 }}>
+      <div className={`flex items-center p-2 ${level === 0 ? 'bg-blue-50 rounded-lg' : ''}`}>
+        {/* Indicateur d'expansion */}
+        {hasChildren && (
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="mr-2 w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-700"
+          >
+            {expanded ? 'â–¼' : 'â–¶'}
+          </button>
+        )}
+        {!hasChildren && <div className="w-6 mr-2" />}
+
+        {/* Avatar/icÃ´ne */}
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+          level === 0 ? 'bg-blue-500 text-white' :
+          level === 1 ? 'bg-green-500 text-white' :
+          'bg-gray-400 text-white'
+        }`}>
+          {level === 0 ? 'ðŸ‘‘' : 'ðŸ‘¤'}
+        </div>
+
+        {/* Infos */}
+        <div className="ml-3">
+          <p className="font-medium">{node.nom_complet || 'Membre'}</p>
+          <p className="text-xs text-gray-500">
+            {node.email || 'Email non disponible'} â€¢ Inscrit le {new Date(node.date_inscription).toLocaleDateString()}
+          </p>
+        </div>
+
+        {/* Badge niveau */}
+        {level > 0 && (
+          <span className="ml-3 px-2 py-1 text-xs bg-gray-200 rounded-full">
+            Niveau {level}
+          </span>
+        )}
+      </div>
+
+      {/* Enfants */}
+      {expanded && hasChildren && (
+        <div className="border-l-2 border-gray-200 ml-4 pl-4 mt-2">
+          {node.children.map(child => (
+            <TreeNode key={child.id} node={child} level={level + 1} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function ReferralTree({ tree, loading, error }) {
+  if (loading) {
+    return (
+      <div className="flex justify-center py-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        Erreur : {error}
+      </div>
+    )
+  }
+
+  if (!tree || (!tree.children || tree.children.length === 0)) {
+    return (
+      <div className="text-center py-12 bg-gray-50 rounded-lg">
+        <p className="text-gray-500">Vous n'avez pas encore de filleuls.</p>
+        <p className="text-sm text-gray-400 mt-2">
+          Partagez vos liens d'affiliation pour commencer Ã  en gagner !
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-6">Mon arbre de parrainage</h2>
+      <div className="overflow-x-auto">
+        <TreeNode node={tree} />
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\components\SponsorInfo.jsx ==========
+import React from 'react'
+
+export default function SponsorInfo({ sponsor }) {
+  if (!sponsor) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold mb-4">Mon parrain</h2>
+        <p className="text-gray-500">Vous n'avez pas encore de parrain.</p>
+        <p className="text-sm text-gray-400 mt-2">
+          Utilisez un lien de parrainage lors de l'inscription pour en avoir un !
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Mon parrain</h2>
+      
+      <div className="flex items-center space-x-4">
+        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+          <span className="text-3xl">ðŸ‘¤</span>
+        </div>
+        
+        <div>
+          <p className="font-bold text-lg">{sponsor.nom_complet}</p>
+          <p className="text-gray-600">{sponsor.email}</p>
+          <p className="text-sm text-gray-500 mt-1">
+            C'est grÃ¢ce Ã  lui que vous Ãªtes ici ! ðŸŽ‰
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+        <p className="text-sm text-blue-800">
+          ðŸ’¡ Chaque fois que vous gagnez des points, votre parrain gagne aussi des points grÃ¢ce Ã  vous !
+        </p>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\hooks\useReferral.js ==========
+import { useState, useEffect, useCallback } from 'react'
+import { referralService } from '../services/referralService'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+
+export const useReferral = () => {
+  const [tree, setTree] = useState(null)
+  const [stats, setStats] = useState(null)
+  const [sponsor, setSponsor] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const { user } = useAuthContext()
+
+  const loadReferralData = useCallback(async () => {
+    if (!user) return
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      const [treeResult, statsResult, sponsorResult] = await Promise.all([
+        referralService.getReferralTree(user.id),
+        referralService.getDetailedReferralStats(user.id),
+        referralService.getSponsor(user.id)
+      ])
+
+      if (treeResult.error) throw treeResult.error
+      if (statsResult.error) throw statsResult.error
+      if (sponsorResult.error) throw sponsorResult.error
+
+      setTree(treeResult.data)
+      setStats(statsResult.data)
+      setSponsor(sponsorResult.data)
+    } catch (err) {
+      console.error('Erreur chargement donnÃ©es parrainage:', err)
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  const validateCode = async (code, module) => {
+    try {
+      const result = await referralService.validateReferralCode(code, module)
+      return result
+    } catch (err) {
+      return { valid: false, user: null }
+    }
+  }
+
+  useEffect(() => {
+    loadReferralData()
+  }, [loadReferralData])
+
+  return { tree, stats, sponsor, loading, error, loadReferralData, validateCode }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\pages\ReferralPage.jsx ==========
+import React from 'react'
+import { useReferral } from '../hooks/useReferral'
+import ReferralTree from '../components/ReferralTree'
+import ReferralStats from '../components/ReferralStats'
+import SponsorInfo from '../components/SponsorInfo'
+
+export default function ReferralPage() {
+  const { tree, stats, sponsor, loading, error, loadReferralData } = useReferral()
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Mon rÃ©seau de parrainage
+          </h1>
+          <button
+            onClick={loadReferralData}
+            className="p-2 text-gray-500 hover:text-gray-700"
+            title="RafraÃ®chir"
+          >
+            ðŸ”„
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+          </div>
+        ) : error ? (
+          <div className="text-center py-12">
+            <p className="text-red-500 mb-4">Erreur : {error}</p>
+            <button
+              onClick={loadReferralData}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            >
+              RÃ©essayer
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Info parrain */}
+            <SponsorInfo sponsor={sponsor} />
+
+            {/* Statistiques */}
+            <ReferralStats stats={stats} />
+
+            {/* Arbre de parrainage */}
+            <ReferralTree tree={tree} />
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\services\referralService.js ==========
+import { supabase } from '../../../shared/lib/supabase'
+
+export const referralService = {
+  // Traiter une inscription via lien de parrainage
+  async processReferralSignup(parrainCode, nouveauUserId, module) {
+    console.log('ðŸ”µ [processReferralSignup] DÃ‰MARRAGE', { parrainCode, nouveauUserId, module })
+    
+    // 1. Trouver le parrain grÃ¢ce Ã  son code
+    const field = module === 'fondation' ? 'ref_code_fondation' : 'ref_code_ecommerce'
+    
+    const { data: parrain, error: parrainError } = await supabase
+      .from('users')
+      .select('id')
+      .eq(field, parrainCode)
+      .single()
+
+    if (parrainError || !parrain) {
+      console.error('âŒ [processReferralSignup] Code invalide:', parrainError)
+      return { success: false, error: 'Code de parrainage invalide' }
+    }
+
+    // 2. CrÃ©er la relation de parrainage direct
+    const { error: referralError } = await supabase
+      .from('referrals')
+      .insert({
+        parrain_id: parrain.id,
+        filleul_id: nouveauUserId
+      })
+
+    if (referralError) {
+      console.error('âŒ [processReferralSignup] Erreur crÃ©ation parrainage:', referralError)
+      return { success: false, error: referralError }
+    }
+
+    // 3. Mettre Ã  jour la table de closure
+    await this.updateReferralPaths(parrain.id, nouveauUserId)
+
+    return { success: true, parrainId: parrain.id }
+  },
+
+  // Mettre Ã  jour la table de closure referral_paths
+  async updateReferralPaths(parrainId, filleulId) {
+    console.log('ðŸ”µ [updateReferralPaths]', { parrainId, filleulId })
+    
+    // Ajouter la relation directe (depth 1)
+    await supabase
+      .from('referral_paths')
+      .insert({
+        ancestor_id: parrainId,
+        descendant_id: filleulId,
+        depth: 1
+      })
+
+    // Ajouter toutes les relations indirectes (ancÃªtres du parrain)
+    const { data: ancestors } = await supabase
+      .from('referral_paths')
+      .select('ancestor_id, depth')
+      .eq('descendant_id', parrainId)
+
+    if (ancestors) {
+      const indirectPaths = ancestors.map(a => ({
+        ancestor_id: a.ancestor_id,
+        descendant_id: filleulId,
+        depth: a.depth + 1
+      }))
+
+      if (indirectPaths.length > 0) {
+        await supabase.from('referral_paths').insert(indirectPaths)
+      }
+    }
+  },
+
+  // RÃ©cupÃ©rer l'arbre de parrainage complet d'un utilisateur
+  async getReferralTree(userId, maxDepth = 3) {
+    console.log('ðŸ”µ [getReferralTree]', { userId, maxDepth })
+    
+    const { data, error } = await supabase
+      .from('referral_paths')
+      .select(`
+        descendant_id,
+        depth,
+        descendant:descendant_id (
+          id,
+          nom_complet,
+          email,
+          date_inscription
+        )
+      `)
+      .eq('ancestor_id', userId)
+      .lte('depth', maxDepth)
+      .order('depth')
+      .order('descendant_id')
+
+    if (error) return { data: null, error }
+
+    // Organiser en arbre
+    const tree = {
+      id: userId,
+      children: []
+    }
+
+    const nodes = new Map()
+    nodes.set(userId, tree)
+
+    data.forEach(rel => {
+      if (!nodes.has(rel.descendant_id)) {
+        const node = {
+          id: rel.descendant_id,
+          ...rel.descendant,
+          depth: rel.depth,
+          children: []
+        }
+        nodes.set(rel.descendant_id, node)
+
+        // Trouver le parent (ancÃªtre de depth-1)
+        const parentPath = data.find(p => 
+          p.descendant_id === rel.descendant_id && p.depth === rel.depth - 1
+        )
+        
+        if (parentPath) {
+          const parent = nodes.get(parentPath.ancestor_id)
+          if (parent) {
+            parent.children.push(node)
+          }
+        }
+      }
+    })
+
+    return { data: tree, error: null }
+  },
+
+  // RÃ©cupÃ©rer les statistiques dÃ©taillÃ©es de parrainage (VERSION AVEC RPC)
+  async getDetailedReferralStats(userId) {
+    console.log('ðŸ”µ [getDetailedReferralStats] DÃ‰MARRAGE', { userId })
+    
+    try {
+      // Utiliser la fonction RPC crÃ©Ã©e dans Supabase
+      const { data: statsData, error: statsError } = await supabase
+        .rpc('get_referral_stats', { user_id: userId })
+
+      if (statsError) {
+        console.error('âŒ [getDetailedReferralStats] Erreur RPC:', statsError)
+        return { data: null, error: statsError }
+      }
+
+      console.log('ðŸ“Š [getDetailedReferralStats] Stats RPC:', statsData)
+
+      // RÃ©cupÃ©rer les points gÃ©nÃ©rÃ©s par les filleuls
+      const { data: pointsData, error: pointsError } = await supabase
+        .from('point_transactions')
+        .select(`
+          id,
+          montant,
+          categorie,
+          date,
+          user:user_id (
+            id,
+            nom_complet
+          )
+        `)
+        .eq('user_id', userId)
+        .in('categorie', ['direct', 'indirect'])
+        .order('date', { ascending: false })
+        .limit(50)
+
+      if (pointsError) {
+        console.error('âŒ [getDetailedReferralStats] Erreur points:', pointsError)
+      }
+
+      // RÃ©cupÃ©rer les derniers filleuls inscrits
+      const { data: recentReferrals, error: recentError } = await supabase
+        .from('referrals')
+        .select(`
+          filleul_id,
+          date_creation,
+          filleul:filleul_id (
+            nom_complet,
+            email
+          )
+        `)
+        .eq('parrain_id', userId)
+        .order('date_creation', { ascending: false })
+        .limit(10)
+
+      if (recentError) {
+        console.error('âŒ [getDetailedReferralStats] Erreur recent:', recentError)
+      }
+
+      // Combiner les rÃ©sultats
+      return {
+        data: {
+          counts: statsData?.counts || { level1: 0, level2: 0, level3: 0, total: 0 },
+          points: pointsData || [],
+          recent: recentReferrals || []
+        },
+        error: null
+      }
+
+    } catch (err) {
+      console.error('âŒ [getDetailedReferralStats] Exception:', err)
+      return { 
+        data: { 
+          counts: { level1: 0, level2: 0, level3: 0, total: 0 }, 
+          points: [], 
+          recent: [] 
+        }, 
+        error: err 
+      }
+    }
+  },
+
+  // VÃ©rifier si un code de parrainage est valide
+  async validateReferralCode(code, module) {
+    console.log('ðŸ”µ [validateReferralCode]', { code, module })
+    
+    const field = module === 'fondation' ? 'ref_code_fondation' : 'ref_code_ecommerce'
+    
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, nom_complet')
+      .eq(field, code)
+      .single()
+
+    if (error) return { valid: false, user: null }
+    return { valid: true, user: data }
+  },
+
+  // RÃ©cupÃ©rer le parrain d'un utilisateur
+  async getSponsor(userId) {
+    console.log('ðŸ”µ [getSponsor]', { userId })
+    
+    const { data, error } = await supabase
+      .from('referrals')
+      .select(`
+        parrain_id,
+        parrain:parrain_id (
+          id,
+          nom_complet,
+          email
+        )
+      `)
+      .eq('filleul_id', userId)
+      .single()
+
+    if (error) return { data: null, error }
+    return { data: data.parrain, error: null }
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\referral\index.js ==========
+// Pages
+export { default as ReferralPage } from './pages/ReferralPage'
+
+// Composants
+export { default as ReferralTree } from './components/ReferralTree'
+export { default as ReferralStats } from './components/ReferralStats'
+export { default as SponsorInfo } from './components/SponsorInfo'
+
+// Hooks
+export { useReferral } from './hooks/useReferral'
+
+// Services
+export { referralService } from './services/referralService'
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\components\VideoCard.jsx ==========
+import React from 'react'
+import { Link } from 'react-router-dom'
+
+export default function VideoCard({ video }) {
+  const getTypeLabel = (type) => {
+    switch (type) {
+      case 'permanente': return 'ðŸ“Œ Permanente'
+      case 'hebdomadaire': return 'â° Hebdomadaire'
+      case 'presentation_produit': return 'ðŸ›ï¸ Produit'
+      case 'marketing_affilie': return 'ðŸ“¢ Marketing'
+      default: return type
+    }
+  }
+
+  const getTypeColor = (type) => {
+    switch (type) {
+      case 'permanente': return 'bg-blue-100 text-blue-800'
+      case 'hebdomadaire': return 'bg-green-100 text-green-800'
+      case 'presentation_produit': return 'bg-purple-100 text-purple-800'
+      case 'marketing_affilie': return 'bg-orange-100 text-orange-800'
+      default: return 'bg-gray-100 text-gray-800'
+    }
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden hover:shadow-lg transition-shadow">
+      <div className="aspect-w-16 aspect-h-9 bg-gray-200">
+        {/* Miniature de la vidÃ©o - Ã  remplacer plus tard */}
+        <div className="flex items-center justify-center">
+          <span className="text-gray-400">ðŸŽ¥</span>
+        </div>
+      </div>
+      
+      <div className="p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className={`text-xs px-2 py-1 rounded-full ${getTypeColor(video.type)}`}>
+            {getTypeLabel(video.type)}
+          </span>
+          {video.alreadyWatched && (
+            <span className="text-xs text-green-600">âœ“ RegardÃ©e</span>
+          )}
+        </div>
+        
+        <h3 className="font-semibold mb-2 line-clamp-2">{video.titre}</h3>
+        <p className="text-sm text-gray-600 mb-4 line-clamp-2">{video.description}</p>
+        
+        {video.type === 'hebdomadaire' && video.date_expiration && (
+          <p className="text-xs text-gray-500 mb-3">
+            â³ Expire le {new Date(video.date_expiration).toLocaleDateString()}
+          </p>
+        )}
+        
+        <Link
+          to={`/videos/${video.id}`}
+          className={`block text-center px-4 py-2 rounded ${
+            video.alreadyWatched
+              ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
+              : 'bg-blue-500 text-white hover:bg-blue-600'
+          }`}
+          onClick={(e) => video.alreadyWatched && e.preventDefault()}
+        >
+          {video.alreadyWatched ? 'DÃ©jÃ  regardÃ©e' : 'Regarder'}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\components\VideoList.jsx ==========
+import React from 'react'
+import VideoCard from './VideoCard'
+
+export default function VideoList({ videos, loading, error }) {
+  if (loading) {
+    return (
+      <div className="flex justify-center py-12">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500">{error}</p>
+      </div>
+    )
+  }
+
+  if (videos.length === 0) {
+    return (
+      <div className="text-center py-12 bg-gray-50 rounded-lg">
+        <p className="text-gray-500">Aucune vidÃ©o disponible pour le moment.</p>
+      </div>
+    )
+  }
+
+  // SÃ©parer les vidÃ©os par type
+  const weeklyVideo = videos.find(v => v.type === 'hebdomadaire' && !v.alreadyWatched)
+  const permanentVideos = videos.filter(v => v.type === 'permanente')
+  const otherVideos = videos.filter(v => !['hebdomadaire', 'permanente'].includes(v.type))
+
+  return (
+    <div className="space-y-8">
+      {/* VidÃ©o de la semaine en Ã©vidence */}
+      {weeklyVideo && (
+        <div>
+          <h2 className="text-2xl font-bold mb-4">ðŸ“… VidÃ©o de la semaine</h2>
+          <div className="max-w-md">
+            <VideoCard video={weeklyVideo} />
+          </div>
+        </div>
+      )}
+
+      {/* VidÃ©os permanentes */}
+      {permanentVideos.length > 0 && (
+        <div>
+          <h2 className="text-2xl font-bold mb-4">ðŸ“š VidÃ©os permanentes</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {permanentVideos.map(video => (
+              <VideoCard key={video.id} video={video} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Autres vidÃ©os (prÃ©sentation produit, marketing) */}
+      {otherVideos.length > 0 && (
+        <div>
+          <h2 className="text-2xl font-bold mb-4">ðŸŽ¥ Autres vidÃ©os</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {otherVideos.map(video => (
+              <VideoCard key={video.id} video={video} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\components\VideoPlayer.jsx ==========
+import React, { useRef, useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+export default function VideoPlayer({ video, onFinish }) {
+  const videoRef = useRef(null)
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [timeWatched, setTimeWatched] = useState(0)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const videoElement = videoRef.current
+    if (!videoElement) return
+
+    const handleTimeUpdate = () => {
+      const currentTime = videoElement.currentTime
+      const duration = videoElement.duration
+      setProgress((currentTime / duration) * 100)
+      setTimeWatched(Math.floor(currentTime))
+    }
+
+    const handleEnded = () => {
+      setPlaying(false)
+      setShowConfirm(true)
+    }
+
+    videoElement.addEventListener('timeupdate', handleTimeUpdate)
+    videoElement.addEventListener('ended', handleEnded)
+
+    return () => {
+      videoElement.removeEventListener('timeupdate', handleTimeUpdate)
+      videoElement.removeEventListener('ended', handleEnded)
+    }
+  }, [])
+
+  const handlePlayPause = () => {
+    if (playing) {
+      videoRef.current.pause()
+    } else {
+      videoRef.current.play()
+    }
+    setPlaying(!playing)
+  }
+
+  const handleConfirmWatch = async () => {
+    await onFinish(timeWatched)
+    navigate('/videos')
+  }
+
+  const handleCancel = () => {
+    setShowConfirm(false)
+    navigate('/videos')
+  }
+
+  return (
+    <div className="bg-black rounded-lg overflow-hidden">
+      {/* Player vidÃ©o */}
+      <div className="relative">
+        <video
+          ref={videoRef}
+          src={video.url}
+          className="w-full"
+          controls={false}
+        />
+        
+        {/* Overlay play/pause */}
+        <button
+          onClick={handlePlayPause}
+          className="absolute inset-0 w-full h-full flex items-center justify-center bg-black bg-opacity-30 hover:bg-opacity-40 transition"
+        >
+          {!playing && (
+            <div className="w-20 h-20 bg-white bg-opacity-80 rounded-full flex items-center justify-center">
+              <span className="text-4xl">â–¶</span>
+            </div>
+          )}
+        </button>
+
+        {/* Barre de progression */}
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gray-600">
+          <div
+            className="h-full bg-blue-500 transition-all"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Modal de confirmation */}
+      {showConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md">
+            <h3 className="text-xl font-bold mb-4">FÃ©licitations !</h3>
+            <p className="mb-4">
+              Vous avez regardÃ© la vidÃ©o "{video.titre}". 
+              Vous avez gagnÃ© des points !
+            </p>
+            <div className="flex space-x-3">
+              <button
+                onClick={handleConfirmWatch}
+                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+              >
+                OK
+              </button>
+              <button
+                onClick={handleCancel}
+                className="flex-1 px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\components\WeeklyVideo.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\hooks\useVideos.js ==========
+import { useState, useEffect, useCallback } from 'react'
+import { videoService } from '../services/videoService'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
+
+export const useVideos = () => {
+  const [videos, setVideos] = useState([])
+  const [currentVideo, setCurrentVideo] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [watching, setWatching] = useState(false)
+  const [watchProgress, setWatchProgress] = useState(0)
+
+  const { user } = useAuthContext()
+
+  const loadVideos = useCallback(async () => {
+    if (!user) return
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      const { data, error } = await videoService.getAvailableVideos(user.id)
+      if (error) throw error
+      setVideos(data || [])
+    } catch (err) {
+      console.error('Erreur chargement vidÃ©os:', err)
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  const loadVideo = useCallback(async (videoId) => {
+    if (!user) return
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      const { canWatch, reason } = await videoService.canWatch(videoId, user.id)
+      if (!canWatch) {
+        setError(reason)
+        setLoading(false)
+        return
+      }
+
+      const { data, error } = await videoService.getVideoById(videoId, user.id)
+      if (error) throw error
+      setCurrentVideo(data)
+    } catch (err) {
+      console.error('Erreur chargement vidÃ©o:', err)
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  const startWatching = (video) => {
+    setCurrentVideo(video)
+    setWatching(true)
+    setWatchProgress(0)
+  }
+
+  const updateProgress = (progress) => setWatchProgress(progress)
+
+  const finishWatching = async (tempsRegarde) => {
+    if (!user || !currentVideo) return
+
+    try {
+      const { error } = await videoService.recordWatch(user.id, currentVideo.id, tempsRegarde)
+      if (error) throw error
+
+      await loadVideos()
+      setCurrentVideo(prev => ({ ...prev, alreadyWatched: true }))
+      setWatching(false)
+      return { success: true }
+    } catch (err) {
+      console.error('Erreur enregistrement visionnage:', err)
+      setError(err.message)
+      return { success: false, error: err }
+    }
+  }
+
+  useEffect(() => {
+    loadVideos()
+  }, [loadVideos])
+
+  return {
+    videos, currentVideo, loading, error, watching, watchProgress,
+    loadVideos, loadVideo, startWatching, updateProgress, finishWatching
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\pages\VideosPage.jsx ==========
+import React from 'react'
+import VideoList from '../components/VideoList'
+import { useVideos } from '../hooks/useVideos'
+
+export default function VideosPage() {
+  const { videos, loading, error, loadVideos } = useVideos()
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900">
+            VidÃ©os
+          </h1>
+          <button
+            onClick={loadVideos}
+            className="p-2 text-gray-500 hover:text-gray-700"
+            title="RafraÃ®chir"
+          >
+            ðŸ”„
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <VideoList videos={videos} loading={loading} error={error} />
+      </main>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\pages\VideoWatchPage.jsx ==========
+import React, { useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { useVideos } from '../hooks/useVideos'
+import VideoPlayer from '../components/VideoPlayer'
+
+export default function VideoWatchPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { currentVideo, loading, error, loadVideo, finishWatching } = useVideos()
+
+  useEffect(() => {
+    if (id) {
+      loadVideo(id)
+    }
+  }, [id, loadVideo])
+
+  const handleFinish = async (timeWatched) => {
+    const result = await finishWatching(timeWatched)
+    if (result.success) {
+      // Redirection aprÃ¨s visionnage
+      navigate('/videos?watched=true')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error || !currentVideo) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error || 'VidÃ©o non trouvÃ©e'}</p>
+          <button
+            onClick={() => navigate('/videos')}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Retour aux vidÃ©os
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (currentVideo.alreadyWatched) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-yellow-600 mb-4">Vous avez dÃ©jÃ  regardÃ© cette vidÃ©o</p>
+          <button
+            onClick={() => navigate('/videos')}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Voir d'autres vidÃ©os
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-900">
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <button
+          onClick={() => navigate('/videos')}
+          className="mb-4 text-white hover:text-gray-300"
+        >
+          â† Retour aux vidÃ©os
+        </button>
+        
+        <h1 className="text-2xl font-bold text-white mb-4">{currentVideo.titre}</h1>
+        
+        <VideoPlayer video={currentVideo} onFinish={handleFinish} />
+        
+        <div className="mt-4 text-gray-300">
+          <p>{currentVideo.description}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\services\videoService.js ==========
+import { supabase } from '../../../shared/lib/supabase'
+
+export const videoService = {
+  // RÃ©cupÃ©rer toutes les vidÃ©os disponibles pour l'utilisateur
+  async getAvailableVideos(userId) {
+    const today = new Date().toISOString()
+
+    // VidÃ©os permanentes + vidÃ©o hebdo si disponible
+    const { data, error } = await supabase
+      .from('videos')
+      .select('*')
+      .eq('statut', 'publie')
+      .or(`type.eq.permanente,and(type.eq.hebdomadaire,date_expiration.gt.${today},date_publication.lt.${today})`)
+      .order('date_publication', { ascending: false })
+
+    if (error) return { data: null, error }
+
+    // Marquer les vidÃ©os dÃ©jÃ  regardÃ©es par l'utilisateur
+    const { data: watches, error: watchesError } = await supabase
+      .from('video_watches')
+      .select('video_id')
+      .eq('user_id', userId)
+
+    if (watchesError) return { data: null, error: watchesError }
+
+    const watchedIds = new Set(watches.map(w => w.video_id))
+
+    const videosWithStatus = data.map(video => ({
+      ...video,
+      alreadyWatched: watchedIds.has(video.id)
+    }))
+
+    return { data: videosWithStatus, error: null }
+  },
+
+  // RÃ©cupÃ©rer une vidÃ©o spÃ©cifique
+  async getVideoById(videoId, userId) {
+    const { data: video, error } = await supabase
+      .from('videos')
+      .select('*')
+      .eq('id', videoId)
+      .eq('statut', 'publie')
+      .single()
+
+    if (error) return { data: null, error }
+
+    // VÃ©rifier si l'utilisateur a dÃ©jÃ  regardÃ©
+    const { data: watch, error: watchError } = await supabase
+      .from('video_watches')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('video_id', videoId)
+      .maybeSingle()
+
+    if (watchError) return { data: null, error: watchError }
+
+    return {
+      data: {
+        ...video,
+        alreadyWatched: !!watch,
+        watchData: watch
+      },
+      error: null
+    }
+  },
+
+  // RÃ©cupÃ©rer les paramÃ¨tres de points (depuis la table settings)
+  async getPointsSettings() {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('*')
+      .in('cle', ['points_par_minute', 'commission_niveau1_pourcent', 'commission_niveau2_pourcent'])
+
+    if (error) return { data: null, error }
+
+    const settings = {}
+    data.forEach(item => {
+      settings[item.cle] = item.valeur
+    })
+
+    return { data: settings, error: null }
+  },
+
+  // Enregistrer un visionnage et calculer les points
+  async recordWatch(userId, videoId, tempsRegarde) {
+    // 1. RÃ©cupÃ©rer les paramÃ¨tres
+    const { data: settings, error: settingsError } = await this.getPointsSettings()
+    if (settingsError) return { error: settingsError }
+
+    const pointsParMinute = Number(settings.points_par_minute) || 10
+    const pointsGagnes = (tempsRegarde / 60) * pointsParMinute
+
+    // 2. InsÃ©rer le visionnage
+    const { data: watch, error: watchError } = await supabase
+      .from('video_watches')
+      .insert({
+        user_id: userId,
+        video_id: videoId,
+        temps_regarde: tempsRegarde,
+        points_gagnes: pointsGagnes
+      })
+      .select()
+      .single()
+
+    if (watchError) return { error: watchError }
+
+    // 3. Ajouter les points personnels
+    const { error: pointsError } = await supabase
+      .from('point_transactions')
+      .insert({
+        user_id: userId,
+        montant: pointsGagnes,
+        categorie: 'personnel',
+        source_type: 'video',
+        source_id: watch.id
+      })
+
+    if (pointsError) return { error: pointsError }
+
+    // 4. Distribuer les points aux parrains (niveau 1 et 2)
+    await this.distributeReferralPoints(userId, pointsGagnes, watch.id)
+
+    return { data: watch, error: null }
+  },
+
+  // Distribuer les points aux parrains
+  async distributeReferralPoints(userId, pointsGagnes, watchId) {
+    // RÃ©cupÃ©rer le parrain direct
+    const { data: referral, error: refError } = await supabase
+      .from('referrals')
+      .select('parrain_id')
+      .eq('filleul_id', userId)
+      .single()
+
+    if (refError || !referral) return // Pas de parrain
+
+    const parrainDirectId = referral.parrain_id
+
+    // RÃ©cupÃ©rer les pourcentages
+    const { data: settings } = await this.getPointsSettings()
+    const pourcentN1 = Number(settings.commission_niveau1_pourcent) || 10
+    const pourcentN2 = Number(settings.commission_niveau2_pourcent) || 5
+
+    // Points pour le niveau 1
+    const pointsN1 = (pointsGagnes * pourcentN1) / 100
+
+    if (pointsN1 > 0) {
+      await supabase.from('point_transactions').insert({
+        user_id: parrainDirectId,
+        montant: pointsN1,
+        categorie: 'direct',
+        source_type: 'video',
+        source_id: watchId
+      })
+    }
+
+    // RÃ©cupÃ©rer le parrain indirect (parrain du parrain)
+    const { data: ref2, error: ref2Error } = await supabase
+      .from('referrals')
+      .select('parrain_id')
+      .eq('filleul_id', parrainDirectId)
+      .single()
+
+    if (!ref2Error && ref2) {
+      const pointsN2 = (pointsGagnes * pourcentN2) / 100
+      if (pointsN2 > 0) {
+        await supabase.from('point_transactions').insert({
+          user_id: ref2.parrain_id,
+          montant: pointsN2,
+          categorie: 'indirect',
+          source_type: 'video',
+          source_id: watchId
+        })
+      }
+    }
+  },
+
+  // VÃ©rifier si l'utilisateur peut regarder la vidÃ©o (pas dÃ©jÃ  regardÃ©e + pas expirÃ©e)
+  async canWatch(videoId, userId) {
+    const { data: video, error } = await supabase
+      .from('videos')
+      .select('type, date_expiration')
+      .eq('id', videoId)
+      .single()
+
+    if (error) return { canWatch: false, reason: 'VidÃ©o introuvable' }
+
+    // VÃ©rifier expiration pour vidÃ©o hebdo
+    if (video.type === 'hebdomadaire') {
+      const now = new Date()
+      const expiration = new Date(video.date_expiration)
+      if (now > expiration) {
+        return { canWatch: false, reason: 'Cette vidÃ©o a expirÃ©' }
+      }
+    }
+
+    // VÃ©rifier si dÃ©jÃ  regardÃ©e
+    const { count, error: countError } = await supabase
+      .from('video_watches')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('video_id', videoId)
+
+    if (!countError && count > 0) {
+      return { canWatch: false, reason: 'Vous avez dÃ©jÃ  regardÃ© cette vidÃ©o' }
+    }
+
+    return { canWatch: true, reason: null }
+  }
+}
+
+
+// ========== E:\fondation-ecommerce\src\features\videos\index.js ==========
+// Pages
+export { default as VideosPage } from './pages/VideosPage'
+export { default as VideoWatchPage } from './pages/VideoWatchPage'
+
+// Composants
+export { default as VideoCard } from './components/VideoCard'
+export { default as VideoList } from './components/VideoList'
+export { default as VideoPlayer } from './components/VideoPlayer'
+
+// Hooks
+export { useVideos } from './hooks/useVideos'
+
+// Services
+export { videoService } from './services/videoService'
+
+
+// ========== E:\fondation-ecommerce\src\pages\Accueil.jsx ==========
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { useAuthContext } from '../shared/contexts/AuthContext'
+
+export default function Accueil() {
+  const { isAuthenticated } = useAuthContext()
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="text-center">
+          <h1 className="text-5xl font-extrabold text-gray-900 mb-4">
+            Bienvenue sur <span className="text-blue-600">DGNAF</span>
+          </h1>
+          <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+            Rejoignez notre communautÃ© et gagnez des points en regardant des vidÃ©os,
+            parrainez vos amis et dÃ©couvrez nos produits exclusifs.
+          </p>
+
+          <div className="flex justify-center space-x-4">
+            {!isAuthenticated ? (
+              <>
+                <Link to="/register" className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                  Rejoindre gratuitement
+                </Link>
+                <Link to="/login" className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-semibold">
+                  Se connecter
+                </Link>
+              </>
+            ) : (
+              <Link to="/dashboard" className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                Aller au tableau de bord
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="bg-white p-6 rounded-lg shadow text-center">
+            <div className="text-4xl mb-4">ðŸŽ¥</div>
+            <h3 className="text-xl font-bold mb-2">Regardez des vidÃ©os</h3>
+            <p className="text-gray-600">Gagnez des points en regardant nos vidÃ©os hebdomadaires et permanentes.</p>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow text-center">
+            <div className="text-4xl mb-4">ðŸ‘¥</div>
+            <h3 className="text-xl font-bold mb-2">Parrainez vos amis</h3>
+            <p className="text-gray-600">Invitez vos proches et gagnez des points sur 2 niveaux.</p>
+          </div>
+          <div className="bg-white p-6 rounded-lg shadow text-center">
+            <div className="text-4xl mb-4">ðŸ›’</div>
+            <h3 className="text-xl font-bold mb-2">Achetez nos produits</h3>
+            <p className="text-gray-600">DÃ©couvrez notre boutique et gagnez des commissions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\pages\ReferralRedirect.jsx ==========
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { referralService } from '../features/referral/services/referralService'
+
+export default function ReferralRedirect() {
+  const { module, code } = useParams()
+  const [validating, setValidating] = useState(true)
+  const [error, setError] = useState(null)
+  const [sponsor, setSponsor] = useState(null)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const validateAndRedirect = async () => {
+      // Valider le code
+      const { valid, user } = await referralService.validateReferralCode(code, module)
+      
+      if (!valid) {
+        setError('Ce lien de parrainage n\'est pas valide.')
+        setValidating(false)
+        return
+      }
+
+      setSponsor(user)
+      
+      // Stocker le code dans sessionStorage pour l'utiliser lors de l'inscription
+      sessionStorage.setItem('pendingReferral', JSON.stringify({
+        code,
+        module,
+        sponsorName: user.nom_complet
+      }))
+
+      // Rediriger vers l'inscription aprÃ¨s 2 secondes
+      setTimeout(() => {
+        navigate('/register?ref=parrainage')
+      }, 2000)
+    }
+
+    validateAndRedirect()
+  }, [module, code, navigate])
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error}</p>
+          <button
+            onClick={() => navigate('/register')}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Inscription sans parrainage
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-center">
+        {validating ? (
+          <>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+            <p className="mt-4 text-gray-600">VÃ©rification du lien de parrainage...</p>
+          </>
+        ) : (
+          <>
+            <div className="text-6xl mb-4">ðŸŽ‰</div>
+            <h2 className="text-2xl font-bold mb-2">Lien valide !</h2>
+            <p className="text-gray-600 mb-4">
+              Vous allez Ãªtre parrainÃ© par <span className="font-bold">{sponsor?.nom_complet}</span>
+            </p>
+            <p className="text-sm text-gray-500">Redirection vers l'inscription...</p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\Layout\Footer.jsx ==========
+import React from 'react'
+import { Link } from 'react-router-dom'
+
+export default function Footer() {
+  return (
+    <footer className="bg-gray-800 text-white mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div>
+            <h3 className="text-lg font-bold mb-4">DGNAF</h3>
+            <p className="text-gray-300 text-sm">
+              Plateforme communautaire pour gagner des points et dÃ©couvrir nos produits.
+            </p>
+          </div>
+          
+          <div>
+            <h3 className="text-lg font-bold mb-4">Liens rapides</h3>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/" className="text-gray-300 hover:text-white">Accueil</Link></li>
+              <li><Link to="/videos" className="text-gray-300 hover:text-white">VidÃ©os</Link></li>
+              <li><Link to="/boutique" className="text-gray-300 hover:text-white">Boutique</Link></li>
+            </ul>
+          </div>
+          
+          <div>
+            <h3 className="text-lg font-bold mb-4">LÃ©gal</h3>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/mentions-legales" className="text-gray-300 hover:text-white">Mentions lÃ©gales</Link></li>
+              <li><Link to="/confidentialite" className="text-gray-300 hover:text-white">ConfidentialitÃ©</Link></li>
+            </ul>
+          </div>
+        </div>
+        
+        <div className="border-t border-gray-700 mt-8 pt-4 text-center text-sm text-gray-400">
+          &copy; {new Date().getFullYear()} DGNAF. Tous droits rÃ©servÃ©s.
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\Layout\Header.jsx ==========
+import React from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuthContext } from '../../contexts/AuthContext'
+
+export default function Header() {
+  const { isAuthenticated, user, logout } = useAuthContext()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/')
+  }
+
+  return (
+    <header className="bg-white shadow">
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex items-center space-x-8">
+            <Link to="/" className="text-xl font-bold text-blue-600">DGNAF</Link>
+            {isAuthenticated && (
+              <div className="hidden md:flex space-x-4">
+                <Link to="/dashboard" className="text-gray-700 hover:text-blue-600 px-3 py-2">Dashboard</Link>
+                <Link to="/videos" className="text-gray-700 hover:text-blue-600 px-3 py-2">VidÃ©os</Link>
+                <Link to="/parrainage" className="text-gray-700 hover:text-blue-600 px-3 py-2">Parrainage</Link>
+                <Link to="/boutique" className="text-gray-700 hover:text-blue-600 px-3 py-2">Boutique</Link>
+                <Link to="/commissions" className="text-gray-700 hover:text-blue-600 px-3 py-2">Commissions</Link>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center space-x-4">
+            {isAuthenticated ? (
+              <>
+                <span className="text-sm text-gray-600">
+                  {user?.user_metadata?.nom_complet || user?.email}
+                </span>
+                <button onClick={handleLogout} className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
+                  DÃ©connexion
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-gray-700 hover:text-blue-600">Connexion</Link>
+                <Link to="/register" className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">Inscription</Link>
+              </>
+            )}
+          </div>
+        </div>
+        {isAuthenticated && (
+          <div className="md:hidden py-2 border-t">
+            <div className="flex flex-wrap gap-2">
+              <Link to="/dashboard" className="text-sm bg-gray-100 px-3 py-1 rounded">Dashboard</Link>
+              <Link to="/videos" className="text-sm bg-gray-100 px-3 py-1 rounded">VidÃ©os</Link>
+              <Link to="/parrainage" className="text-sm bg-gray-100 px-3 py-1 rounded">Parrainage</Link>
+              <Link to="/boutique" className="text-sm bg-gray-100 px-3 py-1 rounded">Boutique</Link>
+              <Link to="/commissions" className="text-sm bg-gray-100 px-3 py-1 rounded">Commissions</Link>
+            </div>
+          </div>
+        )}
+      </nav>
+    </header>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\Layout\MainLayout.jsx ==========
+import React from 'react'
+import { Outlet } from 'react-router-dom'
+import Header from './Header'
+import Footer from './Footer'
+
+export default function MainLayout() {
+  return (
+    <div className="flex flex-col min-h-screen">
+      <Header />
+      <main className="flex-grow">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  )
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\Layout\Sidebar.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\UI\Button.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\UI\Card.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\UI\Input.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\UI\Modal.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\UI\Spinner.jsx ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\components\ProtectedRoute.jsx ==========
+import { Navigate, Outlet } from 'react-router-dom'
+import { useAuthContext } from '../contexts/AuthContext'  // âœ… contexte partagÃ©
+
+export default function ProtectedRoute({ requiredRole }) {
+  const { user, loading, isAuthenticated } = useAuthContext()
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (requiredRole && user?.user_metadata?.role !== requiredRole) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  return <Outlet />
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\constants\index.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\contexts\AuthContext.jsx ==========
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authService } from '../../features/auth'
+import { supabase } from '../lib/supabase'
+
+const AuthContext = createContext(null)
+
+// Singleton global â€” survit aux remontages de composants
+let globalSubscription = null
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const navigate = useNavigate()
+  const profileLoadingRef = useRef(false)
+  const mountedRef = useRef(true)
+
+  const loadUserProfile = useCallback(async (userId) => {
+    if (profileLoadingRef.current) return
+    profileLoadingRef.current = true
+    try {
+      const { data, error } = await authService.getUserProfile(userId)
+      if (!error && data && mountedRef.current) {
+        setProfile(data)
+      }
+    } finally {
+      profileLoadingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+
+    // Si un listener global existe dÃ©jÃ , on ne le recrÃ©e pas
+    if (!globalSubscription) {
+      const { data: authListener } = supabase.auth.onAuthStateChange(
+        async (event, session) => {
+          console.log('[AuthContext] event:', event)
+
+          if (session?.user) {
+            setUser(session.user)
+            await loadUserProfile(session.user.id)
+          } else {
+            setUser(null)
+            setProfile(null)
+          }
+          setLoading(false)
+        }
+      )
+      globalSubscription = authListener
+    }
+
+    return () => {
+      mountedRef.current = false
+      // On ne dÃ©truit PAS le listener global ici
+      // Il persistera tant que l'app tourne
+    }
+  }, [loadUserProfile])
+
+  const login = async (credentials) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error } = await authService.signIn(credentials)
+      if (error) { setError(error.message); return { success: false, error } }
+      if (data?.user) {
+        navigate('/dashboard')
+        return { success: true, data }
+      }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const register = async (userData) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error } = await authService.signUp(userData)
+      if (error) { setError(error.message); return { success: false, error } }
+      navigate('/login?registered=true')
+      return { success: true, data }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const logout = async () => {
+    setLoading(true)
+    try {
+      await authService.signOut()
+      setUser(null)
+      setProfile(null)
+      navigate('/login')
+    } catch (err) {
+      console.error('Erreur logout:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const updateProfile = async (updates) => {
+    if (!user) return { success: false, error: 'Non authentifiÃ©' }
+    setLoading(true)
+    try {
+      const { data, error } = await authService.updateProfile(user.id, updates)
+      if (error) { setError(error.message); return { success: false, error } }
+      setProfile(data)
+      return { success: true, data }
+    } catch (err) {
+      setError(err.message)
+      return { success: false, error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthContext.Provider value={{
+      user, profile, loading, error,
+      login, register, logout, updateProfile,
+      isAuthenticated: !!user,
+      isAdmin: profile?.role === 'admin'
+    }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export const useAuthContext = () => {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuthContext doit Ãªtre utilisÃ© dans AuthProvider')
+  return context
+}
+
+
+// ========== E:\fondation-ecommerce\src\shared\hooks\useLocalStorage.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\hooks\useSupabase.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\lib\supabase.js ==========
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables')
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    storageKey: 'sb-auth-token',  // clÃ© fixe pour Ã©viter les conflits
+  }
+})
+
+
+// ========== E:\fondation-ecommerce\src\shared\utils\dateUtils.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\utils\formatPoints.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\shared\utils\generateRefCode.js ==========
+
+
+
+// ========== E:\fondation-ecommerce\src\App.jsx ==========
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Suspense } from 'react'
+import { AuthProvider } from './shared/contexts/AuthContext'
+
+// Layout principal
+import MainLayout from './shared/components/Layout/MainLayout'
+import ProtectedRoute from './shared/components/ProtectedRoute'
+
+// Import direct des features dÃ©jÃ  dÃ©veloppÃ©es
+import { Login, Register, Logout } from './features/auth'
+import { Dashboard } from './features/dashboard'
+import { VideosPage, VideoWatchPage } from './features/videos'
+import { ReferralPage } from './features/referral'
+import { ShopPage, ProductPage, CommissionsPage } from './features/ecommerce'
+
+// Page d'accueil publique
+import Accueil from './pages/Accueil'
+
+// Page de redirection pour les liens de parrainage
+import ReferralRedirect from './pages/ReferralRedirect'
+
+const LoadingSpinner = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+  </div>
+)
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>  {/* âœ… Ici : dans BrowserRouter, donc useNavigate fonctionne */}
+        <Suspense fallback={<LoadingSpinner />}>
+          <Routes>
+            {/* Routes avec layout principal */}
+            <Route element={<MainLayout />}>
+              {/* Routes publiques */}
+              <Route path="/" element={<Accueil />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/logout" element={<Logout />} />
+
+              {/* Route de redirection pour les liens de parrainage */}
+              <Route path="/ref/:module/:code" element={<ReferralRedirect />} />
+
+              {/* Routes protÃ©gÃ©es (utilisateur connectÃ©) */}
+              <Route element={<ProtectedRoute />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/videos" element={<VideosPage />} />
+                <Route path="/videos/:id" element={<VideoWatchPage />} />
+                <Route path="/parrainage" element={<ReferralPage />} />
+                <Route path="/boutique" element={<ShopPage />} />
+                <Route path="/produit/:id" element={<ProductPage />} />
+                <Route path="/commissions" element={<CommissionsPage />} />
+              </Route>
+
+              {/* Routes admin (Ã  venir) */}
+              <Route element={<ProtectedRoute requiredRole="admin" />}>
+              </Route>
+            </Route>
+          </Routes>
+        </Suspense>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
+
+export default App
+
+
+// ========== E:\fondation-ecommerce\src\main.jsx ==========
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+
+// StrictMode supprimÃ© car il cause des doubles initialisations
+// qui empÃªchent le rafraÃ®chissement automatique du token Supabase
+createRoot(document.getElementById('root')).render(<App />)
+
+
