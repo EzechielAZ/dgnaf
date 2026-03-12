@@ -124,6 +124,8 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 640px) {
-    .vp-main { padding: 18px 14px; }
-  }
+  .vp-main  { padding: 16px 12px; }
+  .vp-title { font-size: 20px; }
+  .vp-top   { margin-bottom: 20px; }
+}
 `

@@ -14,16 +14,24 @@ const SK = ({ children }) => (
 function VideoCardSkeleton() {
   return (
     <div style={{ border:'1px solid rgba(255,255,255,0.07)', borderRadius:14, overflow:'hidden', background:'#0C0918' }}>
-      <Skeleton height={0} style={{ paddingTop:'56.25%' }} borderRadius={0} />
-      <div style={{ padding:'16px 16px 18px', display:'flex', flexDirection:'column', gap:8 }}>
-        <div style={{ display:'flex', justifyContent:'space-between' }}>
+      {/* Thumbnail */}
+      <Skeleton height={0} style={{ paddingTop:'50%' }} borderRadius={0} />
+      {/* Body */}
+      <div style={{ padding:'10px 12px 12px', display:'flex', flexDirection:'column', gap:6 }}>
+        {/* Badge + vue — desktop only */}
+        <div className="vl-sk-meta">
           <Skeleton width={72} height={18} borderRadius={4} />
           <Skeleton width={32} height={10} />
         </div>
+        {/* Titre */}
         <Skeleton width="85%" height={13} />
-        <Skeleton width="60%" height={10} />
-        <Skeleton width="40%" height={10} />
-        <Skeleton width={88} height={28} borderRadius={7} style={{ marginTop:6 }} />
+        <Skeleton width="60%" height={13} />
+        {/* Description — 1 ligne sur mobile */}
+        <Skeleton width="75%" height={10} />
+        {/* Bouton — desktop only */}
+        <div className="vl-sk-cta">
+          <Skeleton width={88} height={28} borderRadius={7} style={{ marginTop:6 }} />
+        </div>
       </div>
     </div>
   )
@@ -222,8 +230,13 @@ const LIST_CSS = `
     .vl-grid { grid-template-columns: repeat(2, 1fr); }
   }
 
-  @media (max-width: 640px) {
-    .vl-grid { grid-template-columns: 1fr; }
-    .vl-weekly { max-width: 100%; }
-  }
+
+  /* Skeleton mobile — masque badge + bouton comme la vraie card */
+@media (max-width: 640px) {   
+  .vl-sk-meta { display: none; }
+  .vl-sk-cta  { display: none; }
+  .vl-grid    { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .vl-weekly  { max-width: 100%; }
+  .vl-root    { gap: 24px; }
+}
 `

@@ -179,11 +179,7 @@ const CARD_CSS = `
 
   .vc-thumb-overlay {
     position: absolute; inset: 0;
-    background: linear-gradient(
-      to bottom,
-      rgba(8,6,16,0.15) 0%,
-      rgba(8,6,16,0.5) 100%
-    );
+    background: linear-gradient(to bottom, rgba(8,6,16,0.15) 0%, rgba(8,6,16,0.5) 100%);
     pointer-events: none;
     z-index: 1;
   }
@@ -324,5 +320,16 @@ const CARD_CSS = `
     border: 1px solid rgba(255,255,255,0.07);
     color: rgba(255,255,255,0.25);
     cursor: not-allowed;
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 640px) {
+    .vc-thumb        { aspect-ratio: 16/8; }
+    .vc-body         { padding: 10px 12px 12px; gap: 5px; }
+    .vc-title        { font-size: 12px; -webkit-line-clamp: 2; }
+    .vc-desc         { font-size: 10.5px; -webkit-line-clamp: 1; }
+    .vc-meta-row     { display: none; }  /* badge + vue masqués */
+    .vc-cta          { display: none; }  /* bouton masqué */
+    .vc-watched-overlay { display: none; } /* check overlay masqué */
   }
 `

@@ -1,6 +1,7 @@
 // ========== BLOC 8 — CART SIDEBAR ==========
 // Charte: Violet #6C3FC8 · Bleu #2B6FE8 · Orange #F97316 · Blanc #FFFFFF
 
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const EmptyCart = () => (
@@ -33,7 +34,21 @@ const EmptyCart = () => (
 )
 
 const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
+  const [updating, setUpdating] = useState(false)
   const subtotal = item.prix_unitaire * item.quantite
+
+  const handleUpdate = async (newQuantity) => {
+    if (newQuantity === item.quantite || updating) return
+    setUpdating(true)
+    await onUpdateQuantity(item.product_id, newQuantity)
+    setUpdating(false)
+  }
+
+  const handleRemove = async () => {
+    setUpdating(true)
+    await onRemove(item.product_id)
+    setUpdating(false)
+  }
 
   return (
     <div style={{
@@ -41,6 +56,8 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
       padding: '14px 0',
       borderBottom: '1px solid rgba(255,255,255,0.05)',
       animation: 'fadeIn 0.3s ease',
+      opacity: updating ? 0.5 : 1,
+      pointerEvents: updating ? 'none' : 'auto',
     }}>
       {/* Image / placeholder */}
       <div style={{
@@ -51,7 +68,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
         overflow: 'hidden',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        {item.product.image_principale ? (
+        {item.product?.image_principale ? (
           <img
             src={item.product.image_principale}
             alt={item.product.nom}
@@ -74,28 +91,29 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           marginBottom: 3,
         }}>
-          {item.product.nom}
+          {item.product?.nom || 'Produit'}
         </p>
         <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: 'DM Mono, monospace' }}>
-          {item.prix_unitaire.toLocaleString()} FCFA
+          {item.prix_unitaire?.toLocaleString()} FCFA
         </p>
       </div>
 
       {/* Quantity stepper */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
         <button
-          onClick={() => onUpdateQuantity(item.product_id, item.quantite - 1)}
+          onClick={() => handleUpdate(item.quantite - 1)}
           style={{
             width: 28, height: 28,
             background: 'rgba(255,255,255,0.04)',
             border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: '8px 0 0 8px',
             color: 'rgba(255,255,255,0.5)',
-            cursor: 'pointer', display: 'flex',
+            cursor: item.quantite > 1 ? 'pointer' : 'not-allowed',
+            display: 'flex',
             alignItems: 'center', justifyContent: 'center',
             transition: 'all 0.15s', fontSize: 14, fontWeight: 300,
           }}
-          onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+          onMouseEnter={e => item.quantite > 1 && (e.currentTarget.style.background = 'rgba(255,255,255,0.08)')}
           onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
         >
           −
@@ -112,14 +130,15 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
           {item.quantite}
         </div>
         <button
-          onClick={() => onUpdateQuantity(item.product_id, item.quantite + 1)}
+          onClick={() => handleUpdate(item.quantite + 1)}
           style={{
             width: 28, height: 28,
             background: 'rgba(255,255,255,0.04)',
             border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: '0 8px 8px 0',
             color: 'rgba(255,255,255,0.5)',
-            cursor: 'pointer', display: 'flex',
+            cursor: 'pointer',
+            display: 'flex',
             alignItems: 'center', justifyContent: 'center',
             transition: 'all 0.15s', fontSize: 14, fontWeight: 300,
           }}
@@ -142,7 +161,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
 
       {/* Remove */}
       <button
-        onClick={() => onRemove(item.product_id)}
+        onClick={handleRemove}
         style={{
           width: 28, height: 28, flexShrink: 0,
           background: 'rgba(239,68,68,0.08)',
@@ -169,11 +188,135 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
   )
 }
 
-export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onCheckout }) {
+const CouponInput = ({ onApply, appliedCoupon, onRemove }) => {
+  const [code, setCode] = useState('')
+  const [applying, setApplying] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleApply = async () => {
+    if (!code.trim() || applying) return
+    setApplying(true)
+    setError('')
+    
+    const result = await onApply(code)
+    if (result?.success === false) {
+      setError(result.error || 'Code invalide')
+    } else {
+      setCode('')
+    }
+    setApplying(false)
+  }
+
+  if (appliedCoupon) {
+    return (
+      <div style={{
+        display: 'flex', alignItems: 'center',
+        background: 'rgba(74,222,128,0.08)',
+        border: '1px solid rgba(74,222,128,0.15)',
+        borderRadius: 10,
+        padding: '8px 12px',
+        margin: '8px 22px 0',
+      }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+        <span style={{ marginLeft: 8, fontSize: 13, color: '#4ADE80' }}>
+          Code {appliedCoupon.coupon?.code} appliqué
+        </span>
+        <span style={{ marginLeft: 'auto', fontSize: 13, color: '#4ADE80' }}>
+          -{appliedCoupon.discount_amount?.toLocaleString()} FCFA
+        </span>
+        <button
+          onClick={onRemove}
+          style={{
+            marginLeft: 8,
+            background: 'none',
+            border: 'none',
+            color: 'rgba(255,255,255,0.3)',
+            cursor: 'pointer',
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ margin: '8px 22px 0' }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="Code promo"
+          style={{
+            flex: 1,
+            background: 'rgba(255,255,255,0.04)',
+            border: `1px solid ${error ? 'rgba(239,68,68,0.3)' : 'rgba(255,255,255,0.07)'}`,
+            borderRadius: 8,
+            padding: '8px 12px',
+            fontSize: 12,
+            color: '#fff',
+            outline: 'none',
+          }}
+          onKeyPress={(e) => e.key === 'Enter' && handleApply()}
+        />
+        <button
+          onClick={handleApply}
+          disabled={!code.trim() || applying}
+          style={{
+            padding: '8px 16px',
+            background: 'rgba(108,63,200,0.15)',
+            border: '1px solid rgba(108,63,200,0.3)',
+            borderRadius: 8,
+            color: '#A78BFA',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: code.trim() && !applying ? 'pointer' : 'not-allowed',
+            opacity: code.trim() && !applying ? 1 : 0.5,
+          }}
+        >
+          {applying ? '...' : 'Appliquer'}
+        </button>
+      </div>
+      {error && (
+        <p style={{ fontSize: 10, color: '#ef4444', marginTop: 4, marginLeft: 4 }}>
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default function CartSidebar({ 
+  cart, 
+  onUpdateQuantity, 
+  onRemove, 
+  onCheckout,
+  onApplyCoupon,
+  onRemoveCoupon,
+  appliedCoupon,
+  cartLoading = false,
+  subtotal,
+  totalWithDiscount,
+  totalItems
+}) {
   const navigate = useNavigate()
-  const total = cart.reduce((sum, item) => sum + (item.prix_unitaire * item.quantite), 0)
-  const totalItems = cart.reduce((sum, item) => sum + item.quantite, 0)
+  const [checkoutLoading, setCheckoutLoading] = useState(false)
+
+  const total = totalWithDiscount || cart.reduce((sum, item) => sum + (item.prix_unitaire * item.quantite), 0)
+  const itemsCount = totalItems || cart.reduce((sum, item) => sum + item.quantite, 0)
   const totalMarge = cart.reduce((sum, item) => sum + ((item.marge_unitaire || 0) * item.quantite), 0)
+
+  const handleCheckout = async () => {
+    if (checkoutLoading || cart.length === 0) return
+    setCheckoutLoading(true)
+    await onCheckout()
+    setCheckoutLoading(false)
+  }
 
   return (
     <>
@@ -189,6 +332,9 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
           overflow: hidden;
           display: flex;
           flex-direction: column;
+          opacity: ${cartLoading ? 0.5 : 1};
+          transition: opacity 0.3s;
+          pointer-events: ${cartLoading ? 'none' : 'auto'};
         }
 
         .cart-header {
@@ -238,6 +384,20 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
         @keyframes fadeIn {
           from { opacity: 0; transform: translateX(8px); }
           to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Loading overlay */
+        .cart-loading {
+          position: relative;
+        }
+
+        .cart-loading::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: rgba(8,6,16,0.5);
+          backdrop-filter: blur(2px);
+          z-index: 10;
         }
 
         /* Summary box */
@@ -291,6 +451,11 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
           font-family: 'DM Sans', sans-serif;
           margin-left: 3px;
           font-weight: 400;
+        }
+
+        .summary-discount {
+          color: #4ADE80;
+          font-size: 12px;
         }
 
         /* Marge indicator */
@@ -361,6 +526,12 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
           box-shadow: 0 10px 32px rgba(108,63,200,0.4);
         }
 
+        .btn-checkout:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          transform: none;
+        }
+
         .btn-continue {
           width: 100%;
           height: 40px;
@@ -383,6 +554,20 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
           background: rgba(255,255,255,0.07);
           color: rgba(255,255,255,0.7);
         }
+
+        /* Spinner */
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid rgba(255,255,255,0.3);
+          border-top-color: #fff;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
       `}</style>
 
       <div className="cart-root">
@@ -391,7 +576,7 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
           <div className="cart-title-group">
             <span className="cart-title">Mon panier</span>
             {cart.length > 0 && (
-              <span className="cart-count">{totalItems}</span>
+              <span className="cart-count">{itemsCount}</span>
             )}
           </div>
           {cart.length > 0 && (
@@ -417,6 +602,15 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
               ))}
             </div>
 
+            {/* Coupon input */}
+            {onApplyCoupon && (
+              <CouponInput
+                onApply={onApplyCoupon}
+                onRemove={onRemoveCoupon}
+                appliedCoupon={appliedCoupon}
+              />
+            )}
+
             {/* Marge tag */}
             {totalMarge > 0 && (
               <div className="marge-tag">
@@ -431,9 +625,17 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
             {/* Summary */}
             <div className="cart-summary">
               <div className="summary-row">
-                <span className="summary-label">Sous-total ({totalItems} art.)</span>
-                <span className="summary-val">{total.toLocaleString()} FCFA</span>
+                <span className="summary-label">Sous-total ({itemsCount} art.)</span>
+                <span className="summary-val">{subtotal?.toLocaleString() || total.toLocaleString()} FCFA</span>
               </div>
+              {appliedCoupon && (
+                <div className="summary-row">
+                  <span className="summary-label">Remise</span>
+                  <span className="summary-discount">
+                    -{appliedCoupon.discount_amount?.toLocaleString()} FCFA
+                  </span>
+                </div>
+              )}
               <div className="summary-row">
                 <span className="summary-label">Livraison</span>
                 <span style={{ fontSize: 11, color: '#22C55E', fontWeight: 500 }}>À calculer</span>
@@ -449,11 +651,21 @@ export default function CartSidebar({ cart, onUpdateQuantity, onRemove, onChecko
 
             {/* Actions */}
             <div className="cart-actions">
-              <button className="btn-checkout" onClick={onCheckout}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
-                </svg>
-                Passer la commande
+              <button 
+                className="btn-checkout" 
+                onClick={handleCheckout}
+                disabled={checkoutLoading || cart.length === 0}
+              >
+                {checkoutLoading ? (
+                  <span className="spinner" />
+                ) : (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                    </svg>
+                    Passer la commande
+                  </>
+                )}
               </button>
               <button className="btn-continue" onClick={() => navigate('/boutique')}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

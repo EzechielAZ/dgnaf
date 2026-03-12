@@ -1,0 +1,5 @@
+export { default as MarketingHub } from './pages/MarketingHub'
+export { default as ContentLibrary } from './components/ContentLibrary'
+export { default as ContentCard } from './components/ContentCard'
+export { useMarketing } from './hooks/useMarketing'
+export { marketingService } from './services/marketingService'
