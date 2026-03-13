@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useProducts } from '../hooks/useProducts'
 import ProductGrid from '../components/ProductGrid'
 import CartSidebar from '../components/CartSidebar'
@@ -33,9 +33,13 @@ const IconError = () => (
   </svg>
 )
 
+// ─── HELPER ───────────────────────────────────────────────────────────────────
+const isMobile = () => window.innerWidth <= 640
+
 // ─── SHOP PAGE ────────────────────────────────────────────────────────────────
 export default function ShopPage() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [showCart, setShowCart] = useState(false)
   const [checkoutMessage, setCheckoutMessage] = useState(null)
   
@@ -62,23 +66,23 @@ export default function ShopPage() {
   const subtotal = getCartSubtotal?.() || getCartTotal()
   const totalWithDiscount = getCartTotalWithDiscount?.() || getCartTotal()
 
-  const handleCheckout = async () => {
-    const result = await checkout()
-    setCheckoutMessage(result)
-    
-    if (result.success) {
-      setShowCart(false)
-      // Optionnel : rediriger vers une page de confirmation
+  // Sur mobile → page dédiée / Sur tablette+desktop → sidebar
+  const handleCartOpen = () => {
+    if (isMobile()) {
+      navigate('/panier')
+    } else {
+      setShowCart(v => !v)
     }
   }
 
-  const handleApplyCoupon = async (code) => {
-    return await applyCoupon(code)
+  const handleCheckout = async () => {
+    const result = await checkout()
+    setCheckoutMessage(result)
+    if (result.success) setShowCart(false)
   }
 
-  const handleRemoveCoupon = async () => {
-    await removeCoupon()
-  }
+  const handleApplyCoupon  = async (code) => await applyCoupon(code)
+  const handleRemoveCoupon = async () => await removeCoupon()
 
   return (
     <>
@@ -105,7 +109,7 @@ export default function ShopPage() {
               )}
               <button
                 className={`sp-cart-btn ${cartCount > 0 ? 'sp-cart-has' : ''}`}
-                onClick={() => setShowCart(v => !v)}
+                onClick={handleCartOpen}
                 title="Panier"
                 aria-label="Ouvrir le panier"
               >
@@ -150,7 +154,7 @@ export default function ShopPage() {
               />
             </div>
 
-            {/* Sidebar panier — desktop */}
+            {/* Sidebar panier — tablette / desktop uniquement */}
             <aside className={`sp-cart-col ${showCart ? 'sp-cart-visible' : ''}`}>
               <div className="sp-cart-inner">
                 <div className="sp-cart-head">
@@ -185,7 +189,7 @@ export default function ShopPage() {
           </div>
         </main>
 
-        {/* ── Drawer mobile ── */}
+        {/* ── Drawer — tablette / desktop seulement (jamais mobile) ── */}
         {showCart && (
           <>
             <div className="sp-overlay" onClick={() => setShowCart(false)} />
@@ -224,12 +228,12 @@ export default function ShopPage() {
           </>
         )}
 
-        {/* ── FAB mobile ── */}
+        {/* ── FAB mobile → navigue vers /panier ── */}
         {cartCount > 0 && (
           <button
             className="sp-fab"
-            onClick={() => setShowCart(v => !v)}
-            aria-label="Ouvrir le panier"
+            onClick={() => navigate('/panier')}
+            aria-label="Voir le panier"
           >
             <IconCart />
             <span className="sp-fab-count">{cartCount > 99 ? '99+' : cartCount}</span>
@@ -240,7 +244,7 @@ export default function ShopPage() {
   )
 }
 
-// ─── CSS (complété avec les nouvelles classes) ─────────────────────────────────
+// ─── CSS ───────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
 
@@ -561,7 +565,7 @@ const CSS = `
 
   /* ── Responsive ───────────────────────────────────────────── */
 
-  /* Tablette : sidebar apparaît quand ouverte */
+  /* Tablette : sidebar + drawer actifs, FAB désactivé */
   @media (min-width: 641px) and (max-width: 1023px) {
     .sp-layout-open {
       grid-template-columns: 1fr 280px;
@@ -569,8 +573,8 @@ const CSS = `
     .sp-layout-open .sp-cart-col {
       display: block;
     }
-    .sp-overlay,
-    .sp-drawer,
+    .sp-overlay { display: block; }
+    .sp-drawer  { display: flex; flex-direction: column; }
     .sp-fab { display: none !important; }
   }
 
@@ -586,15 +590,16 @@ const CSS = `
     .sp-fab { display: none !important; }
   }
 
-  /* Mobile : drawer + FAB uniquement */
+  /* Mobile : FAB uniquement, pas de drawer */
   @media (max-width: 640px) {
     .sp-main { padding: 18px 14px 100px; }
     .sp-title { font-size: 20px; }
     .sp-top { margin-bottom: 12px; }
     .sp-actions { padding-top: 14px; }
 
-    .sp-overlay { display: block; }
-    .sp-drawer  { display: flex; flex-direction: column; }
+    /* Overlay et drawer désactivés sur mobile (navigation page dédiée) */
+    .sp-overlay { display: none !important; }
+    .sp-drawer  { display: none !important; }
     .sp-fab { display: flex; }
     .sp-cart-col { display: none !important; }
   }

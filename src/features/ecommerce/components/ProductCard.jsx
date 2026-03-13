@@ -127,7 +127,7 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
               )}
             </div>
 
-            {/* Quick view overlay */}
+            {/* Quick view overlay — desktop only */}
             <div className={`pc-overlay ${hovered ? 'pc-overlay-show' : ''}`}>
               <Link to={`/produit/${product.id}`} className="pc-quickview">
                 <IconEye />
@@ -521,5 +521,134 @@ const CSS = `
   .pc-btn-cart:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     MOBILE : Layout horizontal style Alibaba (≤ 640px)
+  ══════════════════════════════════════════════════════════ */
+  @media (max-width: 640px) {
+
+    .pc-wrap {
+      border-radius: 10px;
+      animation-delay: 0ms !important;
+    }
+
+    /* Carte horizontale */
+    .pc-inner {
+      flex-direction: row;
+      align-items: stretch;
+      min-height: 112px;
+    }
+
+    /* ── Miniature carrée fixe à gauche ── */
+    .pc-thumb {
+      width: 112px;
+      min-width: 112px;
+      aspect-ratio: unset;
+      height: auto;
+      align-self: stretch;
+      border-radius: 0;
+      flex-shrink: 0;
+      /* Séparateur subtil */
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Zoom plus discret sur mobile */
+    .pc-img-zoom { transform: scale(1.04); }
+
+    /* ── Badges repositionnés pour la miniature ── */
+    .pc-badges {
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .pc-badge-stock {
+      font-size: 7.5px;
+      padding: 2px 5px;
+      gap: 3px;
+    }
+
+    /* Badge marge masqué sur thumb → réaffiché dans pc-marge-inline dans le body */
+    .pc-badge-marge { display: none; }
+
+    /* Quick-view désactivé sur mobile (tap = navigation) */
+    .pc-overlay { display: none !important; }
+
+    /* ── Body : colonne droite dense ── */
+    .pc-body {
+      padding: 9px 12px 10px;
+      gap: 4px;
+      justify-content: space-between;
+      flex: 1;
+      min-width: 0; /* empêche le dépassement du texte */
+    }
+
+    .pc-category {
+      font-size: 8px;
+      letter-spacing: 0.07em;
+    }
+
+    .pc-name {
+      font-size: 12.5px;
+      -webkit-line-clamp: 2;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    /* Description masquée sur mobile : trop peu de place */
+    .pc-desc { display: none; }
+
+    .pc-divider { margin: 1px 0; }
+
+    /* Prix + marge compacts */
+    .pc-price-row {
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pc-price {
+      font-size: 13.5px;
+    }
+
+    .pc-currency {
+      font-size: 8.5px;
+    }
+
+    .pc-marge-inline {
+      display: inline-flex;
+      font-size: 8px;
+      padding: 2px 5px;
+    }
+
+    /* ── CTA compact ── */
+    .pc-cta {
+      gap: 5px;
+      padding-top: 3px;
+      margin-top: 0;
+    }
+
+    /* Bouton détail masqué sur mobile */
+    .pc-btn-detail { display: none; }
+
+    .pc-btn-cart {
+      height: 29px;
+      font-size: 11px;
+      border-radius: 7px;
+      gap: 5px;
+    }
+
+    .pc-spinner {
+      width: 10px; height: 10px;
+    }
+
+    .pc-error {
+      font-size: 9px;
+      padding: 3px 6px;
+    }
   }
 `
