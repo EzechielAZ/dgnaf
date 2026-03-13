@@ -78,70 +78,6 @@ export default function Accueil() {
         .ac-inner { position: relative; z-index: 1; }
 
         /* ══════════════════════════════
-           NAV
-        ══════════════════════════════ */
-        .ac-nav {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 22px 56px;
-          border-bottom: 1px solid var(--border);
-        }
-
-        .nav-logo {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 22px;
-          font-weight: 600;
-          letter-spacing: 0.06em;
-          color: var(--text);
-          text-decoration: none;
-        }
-
-        .nav-logo span {
-          background: linear-gradient(125deg, #C084FC 0%, #F97316 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        }
-
-        .nav-links {
-          display: flex;
-          gap: 28px;
-          align-items: center;
-        }
-
-        .nav-link {
-          font-size: 12px;
-          font-weight: 500;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: var(--dimmed);
-          text-decoration: none;
-          transition: color 0.2s;
-        }
-
-        .nav-link:hover { color: var(--text); }
-
-        .nav-cta {
-          padding: 9px 22px;
-          border: 1px solid rgba(108,63,200,0.4);
-          border-radius: 7px;
-          font-size: 12px;
-          font-weight: 600;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          color: rgba(167,139,250,0.9);
-          background: rgba(108,63,200,0.08);
-          text-decoration: none;
-          transition: all 0.2s;
-        }
-
-        .nav-cta:hover {
-          background: rgba(108,63,200,0.18);
-          border-color: rgba(108,63,200,0.7);
-        }
-
-        /* ══════════════════════════════
            HERO
         ══════════════════════════════ */
         .hero {
@@ -520,9 +456,6 @@ export default function Accueil() {
            MOBILE
         ══════════════════════════════ */
         @media (max-width: 900px) {
-          .ac-nav { padding: 18px 24px; }
-          .nav-links { display: none; }
-
           .hero {
             grid-template-columns: 1fr;
             padding: 48px 24px 40px;
@@ -551,20 +484,6 @@ export default function Accueil() {
         <div className="glow-c" />
 
         <div className="ac-inner">
-
-          {/* ── Nav ── */}
-          <nav className={`ac-nav fade-in d1 ${mounted ? 'visible' : ''}`}>
-            <Link to="/" className="nav-logo">DGN<span>AF</span></Link>
-            <div className="nav-links">
-              <a href="#" className="nav-link">Vidéos</a>
-              <a href="#" className="nav-link">Parrainage</a>
-              <a href="#" className="nav-link">Boutique</a>
-              {isAuthenticated
-                ? <Link to="/dashboard" className="nav-cta">Tableau de bord</Link>
-                : <Link to="/login" className="nav-cta">Se connecter</Link>
-              }
-            </div>
-          </nav>
 
           {/* ── Hero ── */}
           <section className="hero">
