@@ -5,27 +5,29 @@ import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
 
-// Singleton global — survit aux remontages de composants
-let globalSubscription = null
-
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(undefined) // undefined = pas encore initialisé
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
   const navigate = useNavigate()
   const profileLoadingRef = useRef(false)
   const mountedRef = useRef(true)
-  // Track si l'initialisation initiale est faite (INITIAL_SESSION reçu)
   const initializedRef = useRef(false)
 
   const loadUserProfile = useCallback(async (userId) => {
-    if (profileLoadingRef.current) return
+    if (!userId || profileLoadingRef.current) return
+
     profileLoadingRef.current = true
     try {
-      const { data, error } = await authService.getUserProfile(userId)
-      if (!error && data && mountedRef.current) {
+      const { data, error: profileError } = await authService.getUserProfile(userId)
+      if (!profileError && data && mountedRef.current) {
         setProfile(data)
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        console.error('[AuthContext] Profil non chargé:', err)
       }
     } finally {
       profileLoadingRef.current = false
@@ -35,69 +37,77 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     mountedRef.current = true
 
-    if (!globalSubscription) {
-      const { data: authListener } = supabase.auth.onAuthStateChange(
-        async (event, session) => {
-          console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
+    const resolveAuthInit = () => {
+      if (mountedRef.current) {
+        setLoading(false)
+      }
+      initializedRef.current = true
+    }
 
-          // TOKEN_REFRESHED : juste mettre à jour le user, ne pas toucher au loading
-          if (event === 'TOKEN_REFRESHED') {
-            if (session?.user && mountedRef.current) {
-              setUser(session.user)
-            }
-            return
-          }
+    // Sécurité : Si INITIAL_SESSION ne répond pas après 8s (ex: problème réseau)
+    const initTimeout = setTimeout(() => {
+      if (!initializedRef.current && mountedRef.current) {
+        console.warn('[AuthContext] Timeout INITIAL_SESSION, fallback anonyme')
+        setUser(prev => (prev === undefined ? null : prev))
+        setLoading(false)
+        initializedRef.current = true
+      }
+    }, 8000)
 
-          // INITIAL_SESSION : source de vérité au démarrage
-          if (event === 'INITIAL_SESSION') {
-            initializedRef.current = true
-            if (session?.user) {
-              setUser(session.user)
-              // Charger le profil PUIS couper le loading
-              await loadUserProfile(session.user.id)
-            } else {
-              setUser(null)
-              setProfile(null)
-            }
-            if (mountedRef.current) setLoading(false)
-            return
-          }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (!mountedRef.current) return
 
-          // SIGNED_IN : ignoré si INITIAL_SESSION n'est pas encore passé
-          // (évite la race condition SIGNED_IN avant INITIAL_SESSION)
-          if (event === 'SIGNED_IN') {
-            if (!initializedRef.current) {
-              // INITIAL_SESSION n'est pas encore passé, on attend qu'il arrive
-              return
-            }
-            if (session?.user) {
-              setUser(session.user)
-              await loadUserProfile(session.user.id)
-            }
-            if (mountedRef.current) setLoading(false)
-            return
-          }
+        console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
 
-          // SIGNED_OUT
-          if (event === 'SIGNED_OUT') {
+        if (event === 'TOKEN_REFRESHED') {
+          if (session?.user) setUser(session.user)
+          return
+        }
+
+        if (event === 'INITIAL_SESSION') {
+          if (session?.user) {
+            setUser(session.user)
+            setProfile(null)
+            // Ne bloque pas l'app sur le chargement du profil
+            loadUserProfile(session.user.id)
+          } else {
             setUser(null)
             setProfile(null)
-            if (mountedRef.current) setLoading(false)
-            return
           }
 
-          // PASSWORD_RECOVERY, USER_UPDATED, etc.
-          if (session?.user && mountedRef.current) {
-            setUser(session.user)
-          }
+          clearTimeout(initTimeout)
+          resolveAuthInit()
+          return
         }
-      )
-      globalSubscription = authListener
-    }
+
+        if (event === 'SIGNED_IN') {
+          if (session?.user) {
+            setUser(session.user)
+            setProfile(null)
+            loadUserProfile(session.user.id)
+          }
+          resolveAuthInit()
+          return
+        }
+
+        if (event === 'SIGNED_OUT') {
+          setUser(null)
+          setProfile(null)
+          resolveAuthInit()
+          return
+        }
+
+        if (session?.user) {
+          setUser(session.user)
+        }
+      }
+    )
 
     return () => {
       mountedRef.current = false
-      // Ne PAS détruire le listener global ici — il doit persister
+      clearTimeout(initTimeout)
+      subscription.unsubscribe()
     }
   }, [loadUserProfile])
 
@@ -105,14 +115,13 @@ export const AuthProvider = ({ children }) => {
     setLoading(true)
     setError(null)
     try {
-      const { data, error } = await authService.signIn(credentials)
-      if (error) {
-        setError(error.message)
+      const { data, error: signInError } = await authService.signIn(credentials)
+      if (signInError) {
+        setError(signInError.message)
         setLoading(false)
-        return { success: false, error }
+        return { success: false, error: signInError }
       }
       if (data?.user) {
-        // Le listener SIGNED_IN va prendre le relai, navigate ici
         navigate('/dashboard')
         return { success: true, data }
       }
@@ -121,18 +130,18 @@ export const AuthProvider = ({ children }) => {
       setLoading(false)
       return { success: false, error: err }
     }
-    // Ne pas mettre setLoading(false) ici — le listener le fera
+    return { success: false, error: new Error('Aucune session reçue') }
   }
 
   const register = async (userData) => {
     setLoading(true)
     setError(null)
     try {
-      const { data, error } = await authService.signUp(userData)
-      if (error) {
-        setError(error.message)
+      const { data, error: signUpError } = await authService.signUp(userData)
+      if (signUpError) {
+        setError(signUpError.message)
         setLoading(false)
-        return { success: false, error }
+        return { success: false, error: signUpError }
       }
       navigate('/login?registered=true')
       setLoading(false)
@@ -148,7 +157,6 @@ export const AuthProvider = ({ children }) => {
     setLoading(true)
     try {
       await authService.signOut()
-      // Le listener SIGNED_OUT va nettoyer user/profile
       navigate('/login')
     } catch (err) {
       console.error('Erreur logout:', err)
@@ -158,14 +166,16 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (updates) => {
     if (!user) return { success: false, error: 'Non authentifié' }
+
     setLoading(true)
     try {
-      const { data, error } = await authService.updateProfile(user.id, updates)
-      if (error) {
-        setError(error.message)
+      const { data, error: updateError } = await authService.updateProfile(user.id, updates)
+      if (updateError) {
+        setError(updateError.message)
         setLoading(false)
-        return { success: false, error }
+        return { success: false, error: updateError }
       }
+
       setProfile(data)
       setLoading(false)
       return { success: true, data }
@@ -176,7 +186,6 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  // isAuthenticated n'est true que quand user est défini (pas undefined ni null)
   const isAuthenticated = user != null && user !== undefined
 
   return (

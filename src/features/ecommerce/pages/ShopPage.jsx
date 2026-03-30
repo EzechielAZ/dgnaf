@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useProducts } from '../hooks/useProducts'
+import SearchBanner from '../search/components/SearchBanner'
 import ProductGrid from '../components/ProductGrid'
 import CartSidebar from '../components/CartSidebar'
+
+// ─── TYPES ────────────────────────────────────────────────────────────────────
+/**
+ * @typedef {Object} CheckoutMessage
+ * @property {boolean} success
+ * @property {string} [orderId]
+ * @property {string} [error]
+ */
 
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconCart = () => (
@@ -11,22 +20,26 @@ const IconCart = () => (
     <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
   </svg>
 )
+
 const IconCheck = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
     <path d="M20 6L9 17l-5-5"/>
   </svg>
 )
+
 const IconClose = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
   </svg>
 )
+
 const IconTag = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
     <line x1="7" y1="7" x2="7.01" y2="7"/>
   </svg>
 )
+
 const IconError = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -34,7 +47,18 @@ const IconError = () => (
 )
 
 // ─── HELPER ───────────────────────────────────────────────────────────────────
-const isMobile = () => window.innerWidth <= 640
+const useMediaQuery = (query) => {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  
+  useState(() => {
+    const mediaQuery = window.matchMedia(query)
+    const handler = (e) => setMatches(e.matches)
+    mediaQuery.addEventListener('change', handler)
+    return () => mediaQuery.removeEventListener('change', handler)
+  })
+  
+  return matches
+}
 
 // ─── SHOP PAGE ────────────────────────────────────────────────────────────────
 export default function ShopPage() {
@@ -42,6 +66,9 @@ export default function ShopPage() {
   const navigate = useNavigate()
   const [showCart, setShowCart] = useState(false)
   const [checkoutMessage, setCheckoutMessage] = useState(null)
+  
+  const isMobile = useMediaQuery('(max-width: 640px)')
+  const isTablet = useMediaQuery('(min-width: 641px) and (max-width: 1023px)')
   
   const {
     products, 
@@ -53,7 +80,6 @@ export default function ShopPage() {
     addToCart, 
     removeFromCart, 
     updateQuantity,
-    getCartTotal,
     getCartSubtotal,
     getCartTotalWithDiscount,
     applyCoupon,
@@ -61,14 +87,25 @@ export default function ShopPage() {
     checkout,
   } = useProducts()
 
-  const added     = searchParams.get('added')
-  const cartCount = cart.reduce((acc, i) => acc + (i.quantite || 1), 0)
-  const subtotal = getCartSubtotal?.() || getCartTotal()
-  const totalWithDiscount = getCartTotalWithDiscount?.() || getCartTotal()
+  const added = searchParams.get('added')
+  
+  const cartCount = useMemo(() => 
+    cart.reduce((acc, i) => acc + (i.quantite ?? 1), 0),
+    [cart]
+  )
+  
+  const subtotal = useMemo(() => 
+    getCartSubtotal?.() ?? 0,
+    [getCartSubtotal, cart]
+  )
+  
+  const totalWithDiscount = useMemo(() => 
+    getCartTotalWithDiscount?.() ?? subtotal,
+    [getCartTotalWithDiscount, subtotal, cart]
+  )
 
-  // Sur mobile → page dédiée / Sur tablette+desktop → sidebar
   const handleCartOpen = () => {
-    if (isMobile()) {
+    if (isMobile) {
       navigate('/panier')
     } else {
       setShowCart(v => !v)
@@ -81,12 +118,23 @@ export default function ShopPage() {
     if (result.success) setShowCart(false)
   }
 
-  const handleApplyCoupon  = async (code) => await applyCoupon(code)
-  const handleRemoveCoupon = async () => await removeCoupon()
+  const sidebarProps = {
+    cart,
+    cartLoading,
+    appliedCoupon,
+    onUpdateQuantity: updateQuantity,
+    onRemove: removeFromCart,
+    onCheckout: handleCheckout,
+    onApplyCoupon: applyCoupon,
+    onRemoveCoupon: removeCoupon,
+    subtotal,
+    totalWithDiscount,
+    totalItems: cartCount,
+  }
 
   return (
     <>
-      <style>{CSS}</style>
+      <style suppressHydrationWarning>{CSS}</style>
       <div className="sp-root">
         <main className="sp-main">
 
@@ -136,13 +184,16 @@ export default function ShopPage() {
             <div className={`sp-toast ${checkoutMessage.success ? 'sp-toast-success' : 'sp-toast-error'}`}>
               {checkoutMessage.success ? <IconCheck /> : <IconError />}
               {checkoutMessage.success 
-                ? `Commande #${checkoutMessage.orderId?.slice(0,8)} créée avec succès !` 
+                ? `Commande #${checkoutMessage.orderId?.slice(0, 8)} créée avec succès !` 
                 : checkoutMessage.error}
             </div>
           )}
 
+          {/* ── BANNER DE RECHERCHE ── */}
+          <SearchBanner />
+
           {/* ── Layout ── */}
-          <div className={`sp-layout ${showCart ? 'sp-layout-open' : ''}`}>
+          <div className={`sp-layout ${showCart && !isMobile ? 'sp-layout-open' : ''}`}>
 
             {/* Grille produits */}
             <div className="sp-grid-col">
@@ -155,42 +206,32 @@ export default function ShopPage() {
             </div>
 
             {/* Sidebar panier — tablette / desktop uniquement */}
-            <aside className={`sp-cart-col ${showCart ? 'sp-cart-visible' : ''}`}>
-              <div className="sp-cart-inner">
-                <div className="sp-cart-head">
-                  <span className="sp-cart-title">
-                    <IconCart />
-                    Panier
-                    {cartCount > 0 && <span className="sp-cart-title-count">{cartCount}</span>}
-                  </span>
-                  <button
-                    className="sp-cart-close"
-                    onClick={() => setShowCart(false)}
-                    aria-label="Fermer le panier"
-                  >
-                    <IconClose />
-                  </button>
+            {!isMobile && (
+              <aside className={`sp-cart-col ${showCart ? 'sp-cart-visible' : ''}`}>
+                <div className="sp-cart-inner">
+                  <div className="sp-cart-head">
+                    <span className="sp-cart-title">
+                      <IconCart />
+                      Panier
+                      {cartCount > 0 && <span className="sp-cart-title-count">{cartCount}</span>}
+                    </span>
+                    <button
+                      className="sp-cart-close"
+                      onClick={() => setShowCart(false)}
+                      aria-label="Fermer le panier"
+                    >
+                      <IconClose />
+                    </button>
+                  </div>
+                  <CartSidebar {...sidebarProps} />
                 </div>
-                <CartSidebar
-                  cart={cart}
-                  cartLoading={cartLoading}
-                  appliedCoupon={appliedCoupon}
-                  onUpdateQuantity={updateQuantity}
-                  onRemove={removeFromCart}
-                  onCheckout={handleCheckout}
-                  onApplyCoupon={handleApplyCoupon}
-                  onRemoveCoupon={handleRemoveCoupon}
-                  subtotal={subtotal}
-                  totalWithDiscount={totalWithDiscount}
-                  totalItems={cartCount}
-                />
-              </div>
-            </aside>
+              </aside>
+            )}
           </div>
         </main>
 
-        {/* ── Drawer — tablette / desktop seulement (jamais mobile) ── */}
-        {showCart && (
+        {/* ── Drawer — tablette seulement ── */}
+        {!isMobile && isTablet && showCart && (
           <>
             <div className="sp-overlay" onClick={() => setShowCart(false)} />
             <div className="sp-drawer">
@@ -210,26 +251,14 @@ export default function ShopPage() {
                 </button>
               </div>
               <div className="sp-drawer-body">
-                <CartSidebar
-                  cart={cart}
-                  cartLoading={cartLoading}
-                  appliedCoupon={appliedCoupon}
-                  onUpdateQuantity={updateQuantity}
-                  onRemove={removeFromCart}
-                  onCheckout={handleCheckout}
-                  onApplyCoupon={handleApplyCoupon}
-                  onRemoveCoupon={handleRemoveCoupon}
-                  subtotal={subtotal}
-                  totalWithDiscount={totalWithDiscount}
-                  totalItems={cartCount}
-                />
+                <CartSidebar {...sidebarProps} />
               </div>
             </div>
           </>
         )}
 
         {/* ── FAB mobile → navigue vers /panier ── */}
-        {cartCount > 0 && (
+        {isMobile && cartCount > 0 && (
           <button
             className="sp-fab"
             onClick={() => navigate('/panier')}
@@ -485,7 +514,6 @@ const CSS = `
 
   /* ── Mobile overlay ───────────────────────────────────────── */
   .sp-overlay {
-    display: none;
     position: fixed; inset: 0;
     background: rgba(8,6,16,0.72);
     backdrop-filter: blur(3px);
@@ -495,7 +523,6 @@ const CSS = `
 
   /* ── Mobile bottom drawer ─────────────────────────────────── */
   .sp-drawer {
-    display: none;
     position: fixed;
     bottom: 0; left: 0; right: 0;
     background: #0D0A1C;
@@ -528,7 +555,6 @@ const CSS = `
 
   /* ── FAB mobile ───────────────────────────────────────────── */
   .sp-fab {
-    display: none;
     position: fixed;
     bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     right: 20px;
@@ -597,7 +623,6 @@ const CSS = `
     .sp-top { margin-bottom: 12px; }
     .sp-actions { padding-top: 14px; }
 
-    /* Overlay et drawer désactivés sur mobile (navigation page dédiée) */
     .sp-overlay { display: none !important; }
     .sp-drawer  { display: none !important; }
     .sp-fab { display: flex; }

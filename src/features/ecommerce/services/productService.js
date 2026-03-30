@@ -5,7 +5,6 @@ export const productService = {
   // GESTION DU PANIER
   // ============================================================
 
-  // Récupérer le panier actif d'un utilisateur (connecté)
   async getActiveCart(userId) {
     const { data, error } = await supabase
       .from('carts')
@@ -22,9 +21,20 @@ export const productService = {
             id,
             nom,
             description_courte,
+            full_description,
             prix_vente,
+            prix_revient,
+            marge,
+            stock,
             image_principale,
-            stock
+            statut,
+            product_images (
+              id,
+              image_url,
+              position,
+              is_primary,
+              alt_text
+            )
           )
         )
       `)
@@ -33,10 +43,9 @@ export const productService = {
       .maybeSingle()
 
     if (error) return { data: null, error }
-    return { data, error: null }
+    return { data: _normalizeCartImages(data), error: null }
   },
 
-  // Récupérer le panier via session_id (pour invités)
   async getCartBySession(sessionId) {
     const { data, error } = await supabase
       .from('carts')
@@ -53,9 +62,20 @@ export const productService = {
             id,
             nom,
             description_courte,
+            full_description,
             prix_vente,
+            prix_revient,
+            marge,
+            stock,
             image_principale,
-            stock
+            statut,
+            product_images (
+              id,
+              image_url,
+              position,
+              is_primary,
+              alt_text
+            )
           )
         )
       `)
@@ -64,16 +84,15 @@ export const productService = {
       .maybeSingle()
 
     if (error) return { data: null, error }
-    return { data, error: null }
+    return { data: _normalizeCartImages(data), error: null }
   },
 
-  // Créer un nouveau panier
   async createCart(userId = null, sessionId = null) {
     if (!userId && !sessionId) {
       return { data: null, error: 'userId ou sessionId requis' }
     }
 
-    const cartData = userId 
+    const cartData = userId
       ? { user_id: userId, status: 'active' }
       : { session_id: sessionId, status: 'active' }
 
@@ -87,14 +106,11 @@ export const productService = {
     return { data, error: null }
   },
 
-  // Ajouter un article au panier
   async addToCart(cartId, product, quantity = 1, variantData = {}) {
-    // Vérifier le stock
     if (product.stock < quantity) {
       return { data: null, error: 'Stock insuffisant' }
     }
 
-    // Vérifier si le produit est déjà dans le panier
     const { data: existingItem } = await supabase
       .from('cart_items')
       .select('*')
@@ -103,7 +119,6 @@ export const productService = {
       .maybeSingle()
 
     if (existingItem) {
-      // Mettre à jour la quantité
       const newQuantity = existingItem.quantity + quantity
       if (product.stock < newQuantity) {
         return { data: null, error: 'Stock insuffisant' }
@@ -111,7 +126,7 @@ export const productService = {
 
       const { data, error } = await supabase
         .from('cart_items')
-        .update({ 
+        .update({
           quantity: newQuantity,
           updated_at: new Date()
         })
@@ -122,7 +137,6 @@ export const productService = {
       if (error) return { data: null, error }
       return { data, error: null }
     } else {
-      // Ajouter nouveau
       const { data, error } = await supabase
         .from('cart_items')
         .insert({
@@ -140,7 +154,6 @@ export const productService = {
     }
   },
 
-  // Mettre à jour la quantité d'un article
   async updateCartItemQuantity(itemId, quantity, productStock) {
     if (quantity <= 0) {
       return this.removeFromCart(itemId)
@@ -152,9 +165,9 @@ export const productService = {
 
     const { data, error } = await supabase
       .from('cart_items')
-      .update({ 
-        quantity, 
-        updated_at: new Date() 
+      .update({
+        quantity,
+        updated_at: new Date()
       })
       .eq('id', itemId)
       .select()
@@ -164,7 +177,6 @@ export const productService = {
     return { data, error: null }
   },
 
-  // Supprimer un article du panier
   async removeFromCart(itemId) {
     const { error } = await supabase
       .from('cart_items')
@@ -175,7 +187,6 @@ export const productService = {
     return { error: null }
   },
 
-  // Vider le panier
   async clearCart(cartId) {
     const { error } = await supabase
       .from('cart_items')
@@ -186,9 +197,7 @@ export const productService = {
     return { error: null }
   },
 
-  // Appliquer un coupon au panier
   async applyCoupon(cartId, couponCode) {
-    // Récupérer le coupon
     const { data: coupon, error: couponError } = await supabase
       .from('coupons')
       .select('*')
@@ -202,29 +211,25 @@ export const productService = {
       return { data: null, error: 'Code promo invalide' }
     }
 
-    // Vérifier la limite d'utilisation
     if (coupon.usage_limit && coupon.usage_count >= coupon.usage_limit) {
       return { data: null, error: 'Code promo épuisé' }
     }
 
-    // Récupérer le panier pour calculer la réduction
     const { data: cart } = await this.getCartById(cartId)
     if (!cart) return { data: null, error: 'Panier non trouvé' }
 
     const subtotal = cart.cart_items.reduce(
-      (sum, item) => sum + (item.price_at_add * item.quantity), 
+      (sum, item) => sum + (item.price_at_add * item.quantity),
       0
     )
 
-    // Vérifier le montant minimum
     if (coupon.min_order_amount && subtotal < coupon.min_order_amount) {
-      return { 
-        data: null, 
-        error: `Montant minimum de ${coupon.min_order_amount} FCFA requis` 
+      return {
+        data: null,
+        error: `Montant minimum de ${coupon.min_order_amount} FCFA requis`
       }
     }
 
-    // Calculer la réduction
     let discountAmount = 0
     if (coupon.discount_type === 'percentage') {
       discountAmount = (subtotal * coupon.discount_value) / 100
@@ -235,7 +240,6 @@ export const productService = {
       discountAmount = coupon.discount_value
     }
 
-    // Appliquer le coupon
     const { data, error } = await supabase
       .from('cart_coupons')
       .insert({
@@ -248,7 +252,6 @@ export const productService = {
 
     if (error) return { data: null, error }
 
-    // Incrémenter le compteur d'utilisation
     await supabase
       .from('coupons')
       .update({ usage_count: coupon.usage_count + 1 })
@@ -257,7 +260,6 @@ export const productService = {
     return { data: { ...data, coupon, discountAmount }, error: null }
   },
 
-  // Retirer un coupon
   async removeCoupon(cartId) {
     const { error } = await supabase
       .from('cart_coupons')
@@ -274,20 +276,157 @@ export const productService = {
   async getProducts() {
     const { data, error } = await supabase
       .from('products')
-      .select('*')
+      .select(`
+        *,
+        product_images (
+          id,
+          image_url,
+          position,
+          is_primary,
+          alt_text
+        )
+      `)
       .eq('statut', 'actif')
       .order('date_creation', { ascending: false })
 
     if (error) return { data: null, error }
-    return { data, error: null }
+    return { data: data.map(_normalizeProductImages), error: null }
   },
 
   async getProductById(productId) {
     const { data, error } = await supabase
       .from('products')
-      .select('*')
+      .select(`
+        *,
+        product_images (
+          id,
+          image_url,
+          position,
+          is_primary,
+          alt_text
+        )
+      `)
       .eq('id', productId)
       .eq('statut', 'actif')
+      .single()
+
+    if (error) return { data: null, error }
+    return { data: _normalizeProductImages(data), error: null }
+  },
+
+  // Récupérer uniquement les images d'un produit (triées par position)
+  async getProductImages(productId) {
+    const { data, error } = await supabase
+      .from('product_images')
+      .select('id, image_url, position, is_primary, alt_text, created_at')
+      .eq('product_id', productId)
+      .order('position', { ascending: true })
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // Ajouter une image à un produit
+  async addProductImage(productId, { imageUrl, position, altText = null, isPrimary = false }) {
+    if (isPrimary) {
+      await supabase
+        .from('product_images')
+        .update({ is_primary: false })
+        .eq('product_id', productId)
+        .eq('is_primary', true)
+    }
+
+    const { data, error } = await supabase
+      .from('product_images')
+      .insert({
+        product_id: productId,
+        image_url: imageUrl,
+        position: position ?? 0,
+        is_primary: isPrimary,
+        alt_text: altText
+      })
+      .select()
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // Mettre à jour une image
+  async updateProductImage(imageId, updates) {
+    const allowed = ['image_url', 'position', 'is_primary', 'alt_text']
+    const safeUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([k]) => allowed.includes(k))
+    )
+
+    if (safeUpdates.is_primary === true) {
+      const { data: current } = await supabase
+        .from('product_images')
+        .select('product_id')
+        .eq('id', imageId)
+        .single()
+
+      if (current) {
+        await supabase
+          .from('product_images')
+          .update({ is_primary: false })
+          .eq('product_id', current.product_id)
+          .eq('is_primary', true)
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('product_images')
+      .update(safeUpdates)
+      .eq('id', imageId)
+      .select()
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // Réordonner les images
+  async reorderProductImages(productId, positions) {
+    const updates = positions.map(({ id, position }) =>
+      supabase
+        .from('product_images')
+        .update({ position })
+        .eq('id', id)
+        .eq('product_id', productId)
+    )
+
+    const results = await Promise.all(updates)
+    const failed = results.find(r => r.error)
+    if (failed) return { error: failed.error }
+    return { error: null }
+  },
+
+  // Supprimer une image
+  async deleteProductImage(imageId) {
+    const { error } = await supabase
+      .from('product_images')
+      .delete()
+      .eq('id', imageId)
+
+    if (error) return { error }
+    return { error: null }
+  },
+
+  // Définir une image comme principale
+  async setPrimaryImage(productId, imageId) {
+    const { error: resetError } = await supabase
+      .from('product_images')
+      .update({ is_primary: false })
+      .eq('product_id', productId)
+
+    if (resetError) return { error: resetError }
+
+    const { data, error } = await supabase
+      .from('product_images')
+      .update({ is_primary: true })
+      .eq('id', imageId)
+      .select()
       .single()
 
     if (error) return { data: null, error }
@@ -311,7 +450,6 @@ export const productService = {
   // ============================================================
 
   async createOrder(userId, items, total, cartId = null) {
-    // 1. Créer la commande
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
@@ -324,7 +462,6 @@ export const productService = {
 
     if (orderError) return { data: null, error: orderError }
 
-    // 2. Créer les lignes de commande
     const orderItems = items.map(item => ({
       order_id: order.id,
       product_id: item.product_id,
@@ -342,7 +479,6 @@ export const productService = {
       return { data: null, error: itemsError }
     }
 
-    // 3. Si on avait un panier, le marquer comme converti
     if (cartId) {
       await supabase
         .from('carts')
@@ -372,7 +508,8 @@ export const productService = {
         prix_unitaire,
         marge_unitaire,
         product:product_id (
-          nom
+          nom,
+          image_principale
         )
       `)
       .eq('order_id', orderId)
@@ -414,7 +551,7 @@ export const productService = {
 
     for (const item of items) {
       const margeTotale = item.marge_unitaire * item.quantite
-      
+
       const commissionN1 = (margeTotale * pourcentN1) / 100
       if (commissionN1 > 0) {
         await supabase.from('commissions').insert({
@@ -450,7 +587,14 @@ export const productService = {
           prix_unitaire,
           product:product_id (
             nom,
-            image_principale
+            full_description,
+            image_principale,
+            product_images (
+              image_url,
+              is_primary,
+              position,
+              alt_text
+            )
           )
         )
       `)
@@ -458,7 +602,16 @@ export const productService = {
       .order('date_commande', { ascending: false })
 
     if (error) return { data: null, error }
-    return { data, error: null }
+
+    const normalized = data.map(order => ({
+      ...order,
+      order_items: order.order_items.map(item => ({
+        ...item,
+        product: item.product ? _normalizeProductImages(item.product) : null
+      }))
+    }))
+
+    return { data: normalized, error: null }
   },
 
   async getUserCommissions(userId) {
@@ -477,12 +630,7 @@ export const productService = {
 
     if (error) return { data: null, error }
 
-    const totals = {
-      niveau1: 0,
-      niveau2: 0,
-      total: 0
-    }
-
+    const totals = { niveau1: 0, niveau2: 0, total: 0 }
     data.forEach(comm => {
       if (comm.niveau === 1) totals.niveau1 += Number(comm.montant)
       if (comm.niveau === 2) totals.niveau2 += Number(comm.montant)
@@ -492,7 +640,6 @@ export const productService = {
     return { data: { list: data, totals }, error: null }
   },
 
-  // Helper pour récupérer un panier par ID
   async getCartById(cartId) {
     const { data, error } = await supabase
       .from('carts')
@@ -508,8 +655,17 @@ export const productService = {
           product:product_id (
             id,
             nom,
+            description_courte,
+            full_description,
             prix_vente,
-            stock
+            stock,
+            image_principale,
+            product_images (
+              image_url,
+              is_primary,
+              position,
+              alt_text
+            )
           )
         ),
         cart_coupons (
@@ -522,6 +678,57 @@ export const productService = {
       .single()
 
     if (error) return { data: null, error }
-    return { data, error: null }
+    return { data: _normalizeCartImages(data), error: null }
+  }
+}
+
+// ============================================================
+// HELPERS PRIVÉS
+// ============================================================
+
+/**
+ * Normalise un produit :
+ * - Trie les images par position
+ * - Détermine l'image principale
+ * - Ajoute thumbnailUrl
+ * - Conserve full_description
+ */
+function _normalizeProductImages(product) {
+  if (!product) return product
+
+  const images = (product.product_images ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+
+  const primaryImage =
+    images.find(img => img.is_primary === true) ||
+    images.find(img => img.position === 0) ||
+    images[0] ||
+    null
+
+  const thumbnailUrl =
+    primaryImage?.image_url || product.image_principale || null
+
+  return {
+    ...product,
+    images,
+    primaryImage,
+    thumbnailUrl,
+    // full_description est déjà présent dans le select
+  }
+}
+
+/**
+ * Applique la normalisation aux produits dans les cart_items
+ */
+function _normalizeCartImages(cart) {
+  if (!cart) return cart
+
+  return {
+    ...cart,
+    cart_items: (cart.cart_items ?? []).map(item => ({
+      ...item,
+      product: item.product ? _normalizeProductImages(item.product) : null
+    }))
   }
 }

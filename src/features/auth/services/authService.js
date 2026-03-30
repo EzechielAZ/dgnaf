@@ -126,6 +126,7 @@ export const authService = {
           .maybeSingle()
           
         if (insertError) throw insertError
+        console.log('✅ [getUserProfile] Profil de secours créé avec succès')
         return { data: insertedData, error: null }
       }
       

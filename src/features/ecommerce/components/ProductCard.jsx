@@ -1,84 +1,88 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
-// ─── SVG ICONS ────────────────────────────────────────────────────────────────
+// ─── SVG ICONS (inchangés) ────────────────────────────────────────────────────
 const IconImage = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-    <rect x="3" y="3" width="18" height="18" rx="2"/>
-    <circle cx="8.5" cy="8.5" r="1.5"/>
-    <polyline points="21 15 16 10 5 21"/>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+    <polyline points="21 15 16 10 5 21" />
   </svg>
 )
 const IconEye = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-    <circle cx="12" cy="12" r="3"/>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
   </svg>
 )
 const IconExternalLink = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
+    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
   </svg>
 )
 const IconCart = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+    <circle cx="9" cy="21" r="1" />
+    <circle cx="20" cy="21" r="1" />
+    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
   </svg>
 )
 const IconCheck = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <path d="M20 6L9 17l-5-5"/>
+    <path d="M20 6L9 17l-5-5" />
   </svg>
 )
 const IconWarn = () => (
   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
   </svg>
 )
 const IconDot = () => (
   <svg width="6" height="6" viewBox="0 0 6 6" fill="currentColor">
-    <circle cx="3" cy="3" r="3"/>
+    <circle cx="3" cy="3" r="3" />
   </svg>
 )
 const IconX = () => (
   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-  </svg>
-)
-const IconZap = () => (
-  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 )
 
 // ─── PRODUCT CARD ─────────────────────────────────────────────────────────────
 export default function ProductCard({ product, onAddToCart, index = 0 }) {
+  const navigate = useNavigate()
   const [hovered, setHovered] = useState(false)
-  const [adding,  setAdding]  = useState(false)
-  const [added,   setAdded]   = useState(false)
-  const [error,   setError]   = useState(null)
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState(null)
 
-  const inStock    = product.stock > 0
+  const inStock = product.stock > 0
   const isLowStock = product.stock > 0 && product.stock <= 5
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (e) => {
+    e.stopPropagation()
     if (!inStock || adding) return
-    
+
     setAdding(true)
     setError(null)
-    
+
     try {
       await onAddToCart(product)
       setAdded(true)
       setTimeout(() => setAdded(false), 2000)
     } catch (err) {
-      setError(err.message || 'Erreur lors de l\'ajout au panier')
+      setError(err.message || "Erreur lors de l'ajout au panier")
       setTimeout(() => setError(null), 3000)
     } finally {
       setAdding(false)
     }
+  }
+
+  const handleCardClick = () => {
+    navigate(`/produit/${product.id}`)
   }
 
   return (
@@ -89,9 +93,9 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
         style={{ animationDelay: `${index * 50}ms` }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
+        onClick={handleCardClick}
       >
         <div className="pc-inner">
-
           {/* ── Thumbnail ─────────────────────────────────────── */}
           <div className="pc-thumb">
             {product.image_principale ? (
@@ -102,34 +106,22 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
               />
             ) : (
               <div className="pc-thumb-empty">
-                <div className="pc-thumb-icon"><IconImage /></div>
+                <div className="pc-thumb-icon">
+                  <IconImage />
+                </div>
               </div>
             )}
 
             {/* Glow ambiance */}
             <div className="pc-thumb-glow" />
 
-            {/* Badges */}
-            <div className="pc-badges">
-              <span className={`pc-badge-stock ${inStock ? (isLowStock ? 'low' : 'ok') : 'out'}`}>
-                {inStock ? (
-                  isLowStock ? <><IconWarn /> {product.stock} restants</> : <><IconDot /> En stock</>
-                ) : (
-                  <><IconX /> Rupture</>
-                )}
-              </span>
-
-              {product.marge > 0 && (
-                <span className="pc-badge-marge">
-                  <IconZap />
-                  +{product.marge?.toLocaleString()} FCFA
-                </span>
-              )}
-            </div>
-
             {/* Quick view overlay — desktop only */}
             <div className={`pc-overlay ${hovered ? 'pc-overlay-show' : ''}`}>
-              <Link to={`/produit/${product.id}`} className="pc-quickview">
+              <Link
+                to={`/produit/${product.id}`}
+                className="pc-quickview"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <IconEye />
                 Voir le produit
               </Link>
@@ -138,44 +130,65 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
 
           {/* ── Body ──────────────────────────────────────────── */}
           <div className="pc-body">
-
+            {/* Catégorie (en haut) */}
             {product.categorie && (
               <span className="pc-category">{product.categorie}</span>
             )}
 
+            {/* Nom du produit (titre) */}
             <h3 className="pc-name">{product.nom}</h3>
 
+            {/* Description courte */}
             {product.description_courte && (
               <p className="pc-desc">{product.description_courte}</p>
             )}
 
-            {/* Divider */}
             <div className="pc-divider" />
 
-            {/* Price */}
+            {/* Prix */}
             <div className="pc-price-row">
               <div className="pc-price">
                 {product.prix_vente?.toLocaleString()}
                 <span className="pc-currency">FCFA</span>
               </div>
-              {product.marge > 0 && (
-                <div className="pc-marge-inline">
-                  <IconZap />
-                  +{product.marge?.toLocaleString()}
-                </div>
-              )}
+            </div>
+
+            {/* Badge stock (en bas) */}
+            <div className="pc-stock-badge">
+              <span className={`pc-stock-badge__inner ${inStock ? (isLowStock ? 'low' : 'ok') : 'out'}`}>
+                {inStock ? (
+                  isLowStock ? (
+                    <>
+                      <IconWarn /> {product.stock} restants
+                    </>
+                  ) : (
+                    <>
+                      <IconDot /> En stock
+                    </>
+                  )
+                ) : (
+                  <>
+                    <IconX /> Rupture
+                  </>
+                )}
+              </span>
             </div>
 
             {/* Error message */}
             {error && (
-              <div className="pc-error">
+              <div className="pc-error" onClick={(e) => e.stopPropagation()}>
                 <IconWarn /> {error}
               </div>
             )}
 
             {/* CTA */}
             <div className="pc-cta">
-              <Link to={`/produit/${product.id}`} className="pc-btn-detail" title="Voir les détails">
+              <Link
+                to={`/produit/${product.id}`}
+                className="pc-btn-detail"
+                title="Voir les détails"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <IconExternalLink />
               </Link>
 
@@ -188,15 +201,23 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
                 {adding ? (
                   <span className="pc-spinner" />
                 ) : added ? (
-                  <><span className="pc-check-pop"><IconCheck /></span> Ajouté</>
+                  <>
+                    <span className="pc-check-pop">
+                      <IconCheck />
+                    </span>{' '}
+                    Ajouté
+                  </>
                 ) : inStock ? (
-                  <><IconCart /> Ajouter</>
+                  <>
+                    <IconCart /> Ajouter
+                  </>
                 ) : (
-                  <><IconX /> Rupture</>
+                  <>
+                    <IconX /> Rupture
+                  </>
                 )}
               </button>
             </div>
-
           </div>
         </div>
       </div>
@@ -204,7 +225,7 @@ export default function ProductCard({ product, onAddToCart, index = 0 }) {
   )
 }
 
-// ─── CSS ──────────────────────────────────────────────────────────────────────
+// ─── CSS (modifié) ────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
 
@@ -302,38 +323,6 @@ const CSS = `
     pointer-events: none;
   }
 
-  /* ── Badges ───────────────────────────────────────────────── */
-  .pc-badges {
-    position: absolute; top: 10px; left: 10px; right: 10px;
-    display: flex; justify-content: space-between; align-items: flex-start;
-    gap: 6px;
-    z-index: 2;
-  }
-
-  .pc-badge-stock {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 9px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.05em;
-    padding: 3px 8px; border-radius: 4px;
-    line-height: 1;
-  }
-  .pc-badge-stock.ok  { color:#4ADE80; background:rgba(74,222,128,0.08);  border:1px solid rgba(74,222,128,0.14); }
-  .pc-badge-stock.low { color:#F97316; background:rgba(249,115,22,0.08);  border:1px solid rgba(249,115,22,0.14); }
-  .pc-badge-stock.out { color:rgba(239,68,68,0.65); background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.1); }
-
-  .pc-badge-marge {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 9px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.03em;
-    color: #F97316;
-    background: rgba(249,115,22,0.08);
-    border: 1px solid rgba(249,115,22,0.14);
-    border-radius: 4px; padding: 3px 8px;
-    line-height: 1; flex-shrink: 0;
-  }
-
   /* ── Quick view overlay ───────────────────────────────────── */
   .pc-overlay {
     position: absolute; inset: 0;
@@ -401,7 +390,7 @@ const CSS = `
   /* ── Price ────────────────────────────────────────────────── */
   .pc-price-row {
     display: flex; align-items: center;
-    justify-content: space-between; gap: 8px;
+    justify-content: flex-start; gap: 8px;
   }
 
   .pc-price {
@@ -418,16 +407,36 @@ const CSS = `
     font-family: 'Bricolage Grotesque', sans-serif;
   }
 
-  .pc-marge-inline {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 9.5px; font-weight: 700;
+  /* Badge stock */
+  .pc-stock-badge {
+    margin: 4px 0 2px;
+  }
+  .pc-stock-badge__inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+    font-weight: 700;
     font-family: 'Space Mono', monospace;
-    color: #F97316;
-    background: rgba(249,115,22,0.07);
-    border: 1px solid rgba(249,115,22,0.13);
-    border-radius: 4px; padding: 3px 7px;
-    letter-spacing: 0.02em; line-height: 1;
-    flex-shrink: 0;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    line-height: 1;
+  }
+  .pc-stock-badge__inner.ok {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.08);
+    border: 1px solid rgba(74, 222, 128, 0.14);
+  }
+  .pc-stock-badge__inner.low {
+    color: #f97316;
+    background: rgba(249, 115, 22, 0.08);
+    border: 1px solid rgba(249, 115, 22, 0.14);
+  }
+  .pc-stock-badge__inner.out {
+    color: rgba(239, 68, 68, 0.65);
+    background: rgba(239, 68, 68, 0.06);
+    border: 1px solid rgba(239, 68, 68, 0.1);
   }
 
   /* ── Error message ────────────────────────────────────────── */
@@ -524,7 +533,7 @@ const CSS = `
   }
 
   /* ══════════════════════════════════════════════════════════
-     MOBILE : Layout horizontal style Alibaba (≤ 640px)
+     MOBILE : Layout horizontal (≤ 640px)
   ══════════════════════════════════════════════════════════ */
   @media (max-width: 640px) {
 
@@ -540,51 +549,30 @@ const CSS = `
       min-height: 112px;
     }
 
-    /* ── Miniature carrée fixe à gauche ── */
+    /* Miniature carrée fixe à gauche */
     .pc-thumb {
-      width: 112px;
+      width: 150px;
       min-width: 112px;
       aspect-ratio: unset;
       height: auto;
+      max-height: 150px;
       align-self: stretch;
-      border-radius: 0;
-      flex-shrink: 0;
-      /* Séparateur subtil */
+      border-radius: 13px;
       border-right: 1px solid rgba(255,255,255,0.05);
     }
 
-    /* Zoom plus discret sur mobile */
     .pc-img-zoom { transform: scale(1.04); }
-
-    /* ── Badges repositionnés pour la miniature ── */
-    .pc-badges {
-      top: 6px;
-      left: 6px;
-      right: 6px;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 3px;
-    }
-
-    .pc-badge-stock {
-      font-size: 7.5px;
-      padding: 2px 5px;
-      gap: 3px;
-    }
-
-    /* Badge marge masqué sur thumb → réaffiché dans pc-marge-inline dans le body */
-    .pc-badge-marge { display: none; }
 
     /* Quick-view désactivé sur mobile (tap = navigation) */
     .pc-overlay { display: none !important; }
 
-    /* ── Body : colonne droite dense ── */
+    /* Body compact */
     .pc-body {
       padding: 9px 12px 10px;
       gap: 4px;
       justify-content: space-between;
       flex: 1;
-      min-width: 0; /* empêche le dépassement du texte */
+      min-width: 0;
     }
 
     .pc-category {
@@ -599,53 +587,42 @@ const CSS = `
       line-height: 1.25;
     }
 
-    /* Description masquée sur mobile : trop peu de place */
-    .pc-desc { display: none; }
+    /* Description réapparue */
+    .pc-desc {
+      display: block;
+      font-size: 10px;
+      -webkit-line-clamp: 2;
+    }
 
     .pc-divider { margin: 1px 0; }
-
-    /* Prix + marge compacts */
-    .pc-price-row {
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
 
     .pc-price {
       font-size: 13.5px;
     }
-
     .pc-currency {
       font-size: 8.5px;
     }
 
-    .pc-marge-inline {
-      display: inline-flex;
+    .pc-stock-badge__inner {
       font-size: 8px;
-      padding: 2px 5px;
+      padding: 2px 6px;
     }
 
-    /* ── CTA compact ── */
     .pc-cta {
       gap: 5px;
       padding-top: 3px;
       margin-top: 0;
     }
-
-    /* Bouton détail masqué sur mobile */
     .pc-btn-detail { display: none; }
-
     .pc-btn-cart {
       height: 29px;
       font-size: 11px;
       border-radius: 7px;
       gap: 5px;
     }
-
     .pc-spinner {
       width: 10px; height: 10px;
     }
-
     .pc-error {
       font-size: 9px;
       padding: 3px 6px;

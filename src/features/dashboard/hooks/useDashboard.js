@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { dashboardService } from '../services/dashboardService'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 
@@ -8,79 +8,102 @@ export const useDashboard = () => {
   const [referralStats, setReferralStats] = useState({ direct: 0, indirect: 0 })
   const [recentWatches, setRecentWatches] = useState([])
   const [weeklyVideo, setWeeklyVideo] = useState(null)
-  const [loading, setLoading] = useState(false)
+  
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const { user, profile, loading: authLoading } = useAuthContext()
+  const isFetching = useRef(false)
+  const renderCount = useRef(0)
 
-  console.log('[useDashboard] render — user:', user?.id, '| authLoading:', authLoading, '| loading:', loading)
+  // 1. Traceur de cycle de vie
+  renderCount.current++
+  console.log(`%c ⚡ [Render #${renderCount.current}] useDashboard `, 'background: #222; color: #bada55')
 
   const loadDashboardData = useCallback(async () => {
-    console.log('[loadDashboardData] appelé — user:', user?.id)
-
-    if (!user) {
-      console.warn('[loadDashboardData] pas de user, on arrête')
-      setLoading(false)
+    // PRÉDICTION : Si l'ID est manquant, c'est l'Auth qui a sauté
+    if (!user?.id) {
+      console.warn("⚠️ [Prediction] Blocage : user.id est absent. L'authentification n'est pas encore prête ou a expiré.")
+      if (!authLoading) setLoading(false)
       return
     }
 
-    setLoading(true)
-    setError(null)
-    console.log('[loadDashboardData] début du chargement pour user:', user.id)
+    if (isFetching.current) {
+      console.log("⏳ [Debug] Requête déjà en cours, tentative ignorée.")
+      return
+    }
 
     try {
-      console.log('[loadDashboardData] lancement Promise.all...')
+      isFetching.current = true
+      setLoading(true)
+      setError(null)
+      
+      const startTime = performance.now()
+      console.log(`🚀 [Fetch Start] Début du chargement pour: ${user.id}`)
 
-      const [
-        pointsResult,
-        historyResult,
-        referralResult,
-        watchesResult,
-        weeklyResult
-      ] = await Promise.all([
-        dashboardService.getUserPoints(user.id).then(r => { console.log('[getUserPoints]', r); return r }),
-        dashboardService.getPointsHistory(user.id).then(r => { console.log('[getPointsHistory]', r); return r }),
-        dashboardService.getReferralStats(user.id).then(r => { console.log('[getReferralStats]', r); return r }),
-        dashboardService.getRecentWatches(user.id).then(r => { console.log('[getRecentWatches]', r); return r }),
-        dashboardService.getAvailableWeeklyVideo().then(r => { console.log('[getAvailableWeeklyVideo]', r); return r }),
+      // 2. Monitoring individuel des services (pour identifier le maillon faible)
+      const results = await Promise.allSettled([
+        dashboardService.getUserPoints(user.id),
+        dashboardService.getPointsHistory(user.id),
+        dashboardService.getReferralStats(user.id),
+        dashboardService.getRecentWatches(user.id),
+        dashboardService.getAvailableWeeklyVideo()
       ])
 
-      console.log('[loadDashboardData] Promise.all terminé')
+      const endTime = performance.now()
+      console.log(`⏱️ [Timing] Requêtes terminées en ${Math.round(endTime - startTime)}ms`)
 
-      if (pointsResult.error) { console.error('[pointsResult error]', pointsResult.error); throw pointsResult.error }
-      if (historyResult.error) { console.error('[historyResult error]', historyResult.error); throw historyResult.error }
-      if (referralResult.error) { console.error('[referralResult error]', referralResult.error); throw referralResult.error }
-      if (watchesResult.error) { console.error('[watchesResult error]', watchesResult.error); throw watchesResult.error }
-      if (weeklyResult.error) { console.error('[weeklyResult error]', weeklyResult.error); throw weeklyResult.error }
+      // 3. Analyseur de résultats (Check si un service a crashé en silence)
+      const dataMapping = [
+        { name: 'Points', setter: setPoints, default: { personnel: 0, direct: 0, indirect: 0, total: 0 } },
+        { name: 'History', setter: setPointsHistory, default: [] },
+        { name: 'Referrals', setter: setReferralStats, default: { direct: 0, indirect: 0 } },
+        { name: 'Watches', setter: setRecentWatches, default: [] },
+        { name: 'WeeklyVideo', setter: setWeeklyVideo, default: null }
+      ]
 
-      setPoints(pointsResult.data)
-      setPointsHistory(historyResult.data || [])
-      setReferralStats(referralResult.data)
-      setRecentWatches(watchesResult.data || [])
-      setWeeklyVideo(weeklyResult.data)
-
-      console.log('[loadDashboardData] ✅ données chargées avec succès')
+      results.forEach((res, index) => {
+        const serviceName = dataMapping[index].name
+        
+        if (res.status === 'rejected') {
+          console.error(`❌ [Critical] Service ${serviceName} a crashé au niveau réseau :`, res.reason)
+        } else {
+          const { data, error: serviceError } = res.value
+          
+          if (serviceError) {
+            console.error(`⚠️ [Service Error] ${serviceName} a renvoyé une erreur :`, serviceError)
+            // PRÉDICTION : RLS ou Table manquante
+            if (serviceError.code === '42P01') console.warn(`🔍 [Prediction] Table liée à ${serviceName} introuvable dans la DB.`)
+            if (serviceError.code === 'PGRST116') console.warn(`🔍 [Prediction] Problème de format JSON sur ${serviceName}.`)
+          } else {
+            console.log(`✅ [Data Success] ${serviceName}:`, data)
+            dataMapping[index].setter(data || dataMapping[index].default)
+          }
+        }
+      })
 
     } catch (err) {
-      console.error('[loadDashboardData] ❌ erreur:', err)
+      console.error('💥 [Hook Crash] Erreur imprévue dans useDashboard:', err)
       setError(err.message)
     } finally {
-      console.log('[loadDashboardData] finally — setLoading(false)')
       setLoading(false)
+      isFetching.current = false
+      console.log("🏁 [Fetch End] Sortie du chargement.")
     }
-  }, [user])
+  }, [user?.id, authLoading])
 
+  // 4. Observateur de l'état Auth
   useEffect(() => {
-    console.log('[useEffect] déclenché — authLoading:', authLoading, '| user:', user?.id)
-
-    // Attendre que l'auth soit prête avant de charger
-    if (authLoading) {
-      console.log('[useEffect] auth encore en cours, on attend...')
-      return
+    console.log(`👤 [Auth Observer] State -> Loading: ${authLoading}, User: ${user?.id ? 'Connecté' : 'Null'}`)
+    
+    if (!authLoading) {
+      if (user) {
+        loadDashboardData()
+      } else {
+        setLoading(false)
+      }
     }
-
-    loadDashboardData()
-  }, [loadDashboardData, authLoading])
+  }, [user?.id, authLoading, loadDashboardData])
 
   return {
     points,
@@ -88,7 +111,7 @@ export const useDashboard = () => {
     referralStats,
     recentWatches,
     weeklyVideo,
-    loading: loading || authLoading,
+    loading: authLoading || loading, 
     error,
     refresh: loadDashboardData,
     userProfile: profile

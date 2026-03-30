@@ -6,7 +6,7 @@ export { default as CommissionsPage } from './pages/CommissionsPage'
 // Composants
 export { default as ProductCard } from './components/ProductCard'
 export { default as ProductGrid } from './components/ProductGrid'
-export { default as ProductDetail } from './components/ProductDetail'
+export { default as ProductDetail } from './components/ProductDetail/index'
 export { default as CartSidebar } from './components/CartSidebar'
 export { default as CommissionsSummary } from './components/CommissionsSummary'
 

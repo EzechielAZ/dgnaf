@@ -7,19 +7,23 @@ export const useProducts = () => {
   const [currentProduct, setCurrentProduct] = useState(null)
   const [productVideos, setProductVideos] = useState([])
   const [orders, setOrders] = useState([])
-  const [commissions, setCommissions] = useState({ list: [], totals: { niveau1: 0, niveau2: 0, total: 0 } })
+  const [commissions, setCommissions] = useState({ 
+    list: [], 
+    totals: { niveau1: 0, niveau2: 0, total: 0 } 
+  })
+  
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
-  // Nouveaux états pour le panier persistant
+  // États du panier persistant
   const [cart, setCart] = useState([])
   const [cartId, setCartId] = useState(null)
   const [appliedCoupon, setAppliedCoupon] = useState(null)
   const [cartLoading, setCartLoading] = useState(false)
   
   const { user } = useAuthContext()
+
   const [sessionId] = useState(() => {
-    // Générer ou récupérer un sessionId pour les invités
     let sid = localStorage.getItem('cart_session_id')
     if (!sid) {
       sid = 'session_' + Math.random().toString(36).substring(2, 15)
@@ -37,11 +41,9 @@ export const useProducts = () => {
       let cartData = null
       
       if (user) {
-        // Utilisateur connecté → charger son panier actif
         const { data } = await productService.getActiveCart(user.id)
         cartData = data
       } else {
-        // Invité → charger via session_id
         const { data } = await productService.getCartBySession(sessionId)
         cartData = data
       }
@@ -49,26 +51,23 @@ export const useProducts = () => {
       if (cartData) {
         setCartId(cartData.id)
         
-        // Transformer les cart_items en format compatible avec l'état local
         const items = cartData.cart_items?.map(item => ({
           id: item.id,
           product_id: item.product.id,
-          product: item.product,
+          product: item.product,                    // ← contient maintenant full_description
           quantite: item.quantity,
           prix_unitaire: item.price_at_add,
           marge_unitaire: item.product.prix_vente - (item.product.prix_revient || 0),
           variant_data: item.variant_data,
           notes: item.notes
         })) || []
-        
+
         setCart(items)
         
-        // Vérifier s'il y a un coupon appliqué
         if (cartData.cart_coupons?.length > 0) {
           setAppliedCoupon(cartData.cart_coupons[0])
         }
       } else {
-        // Pas de panier existant
         setCartId(null)
         setCart([])
         setAppliedCoupon(null)
@@ -112,9 +111,7 @@ export const useProducts = () => {
 
       if (error) throw error
       
-      // Recharger le panier pour avoir l'état à jour
       await loadCart()
-      
     } catch (err) {
       console.error('Erreur ajout au panier:', err)
       throw err
@@ -157,7 +154,6 @@ export const useProducts = () => {
       )
 
       if (error) throw error
-
       await loadCart()
     } catch (err) {
       console.error('Erreur mise à jour quantité:', err)
@@ -171,7 +167,6 @@ export const useProducts = () => {
     try {
       const { error } = await productService.clearCart(cartId)
       if (error) throw error
-
       await loadCart()
     } catch (err) {
       console.error('Erreur vidage panier:', err)
@@ -196,16 +191,14 @@ export const useProducts = () => {
   // CODES PROMO
   // ============================================================
   const applyCoupon = async (couponCode) => {
-    if (!cartId) {
-      throw new Error('Panier vide')
-    }
+    if (!cartId) throw new Error('Panier vide')
 
     try {
       const { data, error } = await productService.applyCoupon(cartId, couponCode)
       if (error) throw error
 
       setAppliedCoupon(data)
-      await loadCart() // Recharger pour avoir le nouveau total
+      await loadCart()
       return { success: true, discount: data.discount_amount }
     } catch (err) {
       return { success: false, error: err.message }
@@ -241,7 +234,6 @@ export const useProducts = () => {
     try {
       const total = getCartTotalWithDiscount()
       
-      // Préparer les items pour la commande
       const items = cart.map(item => ({
         product_id: item.product_id,
         quantite: item.quantite,
@@ -258,7 +250,6 @@ export const useProducts = () => {
 
       if (error) throw error
 
-      // Vider le panier local et réinitialiser
       setCart([])
       setCartId(null)
       setAppliedCoupon(null)
@@ -272,7 +263,7 @@ export const useProducts = () => {
   }
 
   // ============================================================
-  // PRODUITS
+  // PRODUITS (avec full_description)
   // ============================================================
   const loadProducts = useCallback(async () => {
     setLoading(true)
@@ -296,9 +287,11 @@ export const useProducts = () => {
         productService.getProductById(productId),
         productService.getProductVideos(productId)
       ])
+
       if (productResult.error) throw productResult.error
       if (videosResult.error) throw videosResult.error
-      setCurrentProduct(productResult.data)
+
+      setCurrentProduct(productResult.data)        // ← contient full_description
       setProductVideos(videosResult.data || [])
     } catch (err) {
       setError(err.message)
@@ -344,7 +337,7 @@ export const useProducts = () => {
       loadUserOrders()
       loadUserCommissions()
     }
-    loadCart() // Charger le panier (connecté ou invité)
+    loadCart()
   }, [user, loadUserOrders, loadUserCommissions, loadCart])
 
   return {
