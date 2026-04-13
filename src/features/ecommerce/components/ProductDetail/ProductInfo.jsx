@@ -1,7 +1,17 @@
 // features/ecommerce/components/ProductDetail/ProductInfo.js
-import { IconDot, IconX, IconWarn, IconZap, IconStar } from './icons'
+import { useNavigate } from 'react-router-dom'
+import { IconDot, IconX, IconWarn, IconStar, PlayCircle } from './icons'
 
-export default function ProductInfo({ product, inStock, isLowStock }) {
+export default function ProductInfo({ product, inStock, isLowStock, videoUrl }) {
+  const navigate = useNavigate()
+
+  const handleWatchVideos = () => {
+    // Naviguer directement vers la vidéo de présentation
+    if (videoUrl) {
+      navigate(`/video-rewards/watch`, { state: { videoUrl, product } })
+    }
+  }
+
   return (
     <>
       {product.categorie && <span className="pd-category">{product.categorie}</span>}
@@ -21,14 +31,6 @@ export default function ProductInfo({ product, inStock, isLowStock }) {
         </span>
       </div>
 
-      {product.marge && (
-        <div className="pd-marge-row">
-          <IconZap />
-          <span>Commission revendeur : </span>
-          <strong>+{product.marge?.toLocaleString()} FCFA</strong>
-        </div>
-      )}
-
       <div className="pd-divider" />
 
       <div className="pd-desc-block">
@@ -42,13 +44,76 @@ export default function ProductInfo({ product, inStock, isLowStock }) {
 
       <div className="pd-divider" />
 
-      <div className="pd-points-banner">
-        <span className="pd-points-icon"><IconStar /></span>
-        <div>
-          <p className="pd-points-title">Gagnez des points</p>
-          <p className="pd-points-sub">Regardez les vidéos de présentation de ce produit pour accumuler des points de fidélité.</p>
-        </div>
-      </div>
+      {/* Bouton Gagnez des points - uniquement si une vidéo existe */}
+      {videoUrl && (
+        <button className="pd-points-btn" onClick={handleWatchVideos}>
+          <span className="pd-points-icon"><PlayCircle /></span>
+          <div className="pd-points-content">
+            <span className="pd-points-title">Gagnez des points</span>
+            <span className="pd-points-sub">Regardez la vidéo de présentation de ce produit</span>
+          </div>
+          <span className="pd-points-arrow">→</span>
+        </button>
+      )}
+
+      <style>{`
+        .pd-points-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: linear-gradient(135deg, rgba(222,105,54,0.12) 0%, rgba(108,63,200,0.08) 100%);
+          border: 1px solid rgba(222,105,54,0.2);
+          border-radius: 14px;
+          padding: 14px 16px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          text-align: left;
+        }
+        .pd-points-btn:hover {
+          background: linear-gradient(135deg, rgba(222,105,54,0.2) 0%, rgba(108,63,200,0.12) 100%);
+          border-color: rgba(222,105,54,0.4);
+          transform: translateY(-1px);
+        }
+        .pd-points-btn:active {
+          transform: translateY(0);
+        }
+        .pd-points-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          background: rgba(222,105,54,0.15);
+          border-radius: 10px;
+          color: #DE6936;
+        }
+        .pd-points-content {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .pd-points-title {
+          font-size: 13px;
+          font-weight: 700;
+          color: #fff;
+        }
+        .pd-points-sub {
+          font-size: 11px;
+          color: rgba(255,255,255,0.4);
+        }
+        .pd-points-arrow {
+          font-size: 16px;
+          color: #DE6936;
+          opacity: 0.6;
+          transition: transform 0.2s;
+        }
+        .pd-points-btn:hover .pd-points-arrow {
+          transform: translateX(4px);
+          opacity: 1;
+        }
+      `}</style>
     </>
   )
 }

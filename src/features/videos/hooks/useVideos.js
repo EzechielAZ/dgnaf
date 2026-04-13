@@ -13,7 +13,10 @@ export const useVideos = () => {
   const { user } = useAuthContext()
 
   const loadVideos = useCallback(async () => {
-    if (!user) return
+    if (!user) {
+      setLoading(false)
+      return
+    }
 
     setLoading(true)
     setError(null)
@@ -31,7 +34,10 @@ export const useVideos = () => {
   }, [user])
 
   const loadVideo = useCallback(async (videoId) => {
-    if (!user) return
+    if (!user) {
+      setLoading(false)
+      return
+    }
 
     setLoading(true)
     setError(null)

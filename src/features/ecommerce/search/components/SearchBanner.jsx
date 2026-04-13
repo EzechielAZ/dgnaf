@@ -13,11 +13,12 @@ const suggestions = [
   'Smart TV 4K'
 ]
 
-export default function SearchBarPro() {
+export default function SearchBarPro({ onSearch, value = '', onFilterToggle, showFilters = false }) {
   const navigate = useNavigate()
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const [currentPlaceholder, setCurrentPlaceholder] = useState(suggestions[0])
+  const [localValue, setLocalValue] = useState(value)
   const intervalRef = useRef(null)
 
   useEffect(() => {
@@ -36,8 +37,29 @@ export default function SearchBarPro() {
     setCurrentPlaceholder(suggestions[placeholderIndex])
   }, [placeholderIndex])
 
-  const handleClick = () => {
-    navigate('/search')
+  useEffect(() => {
+    setLocalValue(value)
+  }, [value])
+
+  const handleInputChange = (e) => {
+    const newValue = e.target.value
+    setLocalValue(newValue)
+    if (onSearch) {
+      onSearch(newValue)
+    }
+  }
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      navigate(`/search?q=${encodeURIComponent(localValue)}`)
+    }
+  }
+
+  const handleFilterClick = (e) => {
+    e.stopPropagation()
+    if (onFilterToggle) {
+      onFilterToggle()
+    }
   }
 
   return (
@@ -59,7 +81,7 @@ export default function SearchBarPro() {
           align-items: center;
           gap: 14px;
           transition: all 0.3s cubic-bezier(0.2, 0.8, 0.4, 1);
-          cursor: pointer;
+          cursor: text;
           box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 0px rgba(108, 63, 200, 0);
           position: relative;
           overflow: hidden;
@@ -98,6 +120,49 @@ export default function SearchBarPro() {
         .search-bar-pro__container:hover .search-bar-pro__icon {
           color: #c4b5fd;
           transform: scale(1.05);
+        }
+
+        .search-bar-pro__filter-icon {
+          flex-shrink: 0;
+          color: rgba(255, 255, 255, 0.65);
+          transition: color 0.3s, transform 0.2s;
+          margin-right: 8px;
+          cursor: pointer;
+        }
+
+        .search-bar-pro__container:hover .search-bar-pro__filter-icon {
+          color: #c4b5fd;
+          transform: scale(1.05);
+        }
+
+        .search-bar-pro__filter-icon.active {
+          color: #a78bfa;
+        }
+
+        .search-bar-pro__input {
+          flex: 1;
+          background: transparent;
+          border: none;
+          outline: none;
+          font-size: 15px;
+          font-weight: 450;
+          color: rgba(255, 255, 255, 0.9);
+          letter-spacing: -0.2px;
+          font-family: inherit;
+          position: relative;
+          z-index: 2;
+        }
+
+        .search-bar-pro__placeholder {
+          position: absolute;
+          left: 48px; /* icône 18px + gap 14px + padding 6px + 10px adjustment */
+          right: 100px; /* shortcut + filter + gaps */
+          top: 0;
+          bottom: 0;
+          display: flex;
+          align-items: center;
+          pointer-events: none;
+          z-index: 1;
         }
 
         .search-bar-pro__placeholder {
@@ -168,27 +233,54 @@ export default function SearchBarPro() {
             width: 16px;
             height: 16px;
           }
+          .search-bar-pro__filter-icon svg {
+            width: 14px;
+            height: 14px;
+          }
+          .search-bar-pro__placeholder {
+            left: 44px;
+            right: 80px;
+          }
         }
       `}</style>
 
       <div className="search-bar-pro">
-        <div className="search-bar-pro__container" onClick={handleClick}>
+        <div className="search-bar-pro__container">
           <div className="search-bar-pro__icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </div>
-          <div className="search-bar-pro__placeholder">
-            <span
-              className={`search-bar-pro__animated-text ${isAnimating ? 'search-bar-pro__animated-text--exit' : ''}`}
-              style={{ display: 'inline-block' }}
-            >
-              {currentPlaceholder}
-            </span>
-          </div>
+          <input
+            type="text"
+            className="search-bar-pro__input"
+            value={localValue}
+            onChange={handleInputChange}
+            onKeyPress={handleKeyPress}
+          />
+          {!localValue && (
+            <div className="search-bar-pro__placeholder">
+              <span
+                className={`search-bar-pro__animated-text ${isAnimating ? 'search-bar-pro__animated-text--exit' : ''}`}
+                style={{ display: 'inline-block' }}
+              >
+                {currentPlaceholder}
+              </span>
+            </div>
+          )}
           <div className="search-bar-pro__shortcut">
             ⌘K
+          </div>
+          <div className={`search-bar-pro__filter-icon ${showFilters ? 'active' : ''}`} onClick={handleFilterClick}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <circle cx="7" cy="6" r="2" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <circle cx="17" cy="12" r="2" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+              <circle cx="12" cy="18" r="2" />
+            </svg>
           </div>
         </div>
       </div>

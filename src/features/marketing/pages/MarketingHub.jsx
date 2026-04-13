@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
+import { supabase } from '../../../shared/lib/supabase'
 import { useMarketing } from '../hooks/useMarketing'
 import ContentLibrary from '../components/ContentLibrary'
 
@@ -9,19 +10,36 @@ const IconMegaphone = () => (
   </svg>
 )
 
+const IconSearch = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <circle cx="11" cy="11" r="8"/>
+    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+)
+
+const IconClear = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <line x1="18" y1="6" x2="6" y2="18"/>
+    <line x1="6" y1="6" x2="18" y2="18"/>
+  </svg>
+)
+
+const IconSpinner = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+  </svg>
+)
+
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
 
-  @property --gc-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-
-  @keyframes gc-spin   { to { --gc-angle: 360deg; } }
-  @keyframes fade-up   { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fade-up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
   @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.55)} }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
 
-  /* ── Root ─────────────────────────────────────────────────── */
   .mh-root {
     font-family: 'Bricolage Grotesque', sans-serif;
     min-height: 100vh;
@@ -36,7 +54,6 @@ const CSS = `
 
   .mh-main { max-width:1280px; margin:0 auto; padding:34px 28px; min-width:0; }
 
-  /* ── Header ───────────────────────────────────────────────── */
   .mh-top {
     display: flex;
     align-items: flex-start;
@@ -100,6 +117,70 @@ const CSS = `
     margin-bottom: 6px;
   }
 
+  /* ── Search bar ───────────────────────────────────────────── */
+  .mh-search {
+    margin-bottom: 28px;
+    animation: fade-up 0.4s ease both;
+    animation-delay: 40ms;
+  }
+  .mh-search-wrapper {
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .mh-search-wrapper:focus-within {
+    border-color: #6C3FC8;
+    background: rgba(108,63,200,0.04);
+  }
+  .mh-search-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    color: rgba(255,255,255,0.25);
+    flex-shrink: 0;
+  }
+  .mh-search-input {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 14px 0;
+    font-size: 14px;
+    font-weight: 400;
+    color: #fff;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    outline: none;
+  }
+  .mh-search-input::placeholder {
+    color: rgba(255,255,255,0.2);
+    font-weight: 300;
+  }
+  .mh-search-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.25);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.2s;
+  }
+  .mh-search-clear:hover {
+    color: rgba(255,255,255,0.6);
+  }
+  .mh-search-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    color: rgba(255,255,255,0.25);
+    animation: spin 0.8s linear infinite;
+  }
+
   /* ── Content wrapper ──────────────────────────────────────── */
   .mh-content {
     animation: fade-up 0.4s ease both;
@@ -139,7 +220,6 @@ const CSS = `
     border-color: rgba(108,63,200,0.4);
   }
 
-  /* ── Separator ────────────────────────────────────────────── */
   .mh-sep {
     height: 1px;
     background: rgba(255,255,255,0.04);
@@ -151,23 +231,79 @@ const CSS = `
     .mh-title { font-size: 20px; }
     .mh-top { flex-direction: column; gap: 10px; }
     .mh-meta { text-align: left; }
+    .mh-search-input { font-size: 13px; }
+    .mh-search-icon, .mh-search-clear { padding: 0 12px; }
   }
 `
 
-// ─── MARKETING HUB ────────────────────────────────────────────────────────────
+// ─── MARKETING HUB (avec recherche Supabase) ─────────────────────────────────
 export default function MarketingHub() {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+
   const {
-    socialNetworks,
-    products,
+    products: allProducts,
     contents,
-    selectedNetwork,
     selectedProduct,
-    loading,
+    loading: productsLoading,
     error,
-    filterByNetwork,
     filterByProduct,
     resetFilters,
   } = useMarketing()
+
+  // Debounce la recherche
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  // Recherche dans Supabase quand le debouncedQuery change
+  useEffect(() => {
+    const searchProducts = async () => {
+      if (!debouncedQuery.trim()) {
+        setSearchResults([])
+        return
+      }
+
+      setSearching(true)
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('id, nom, image_principale')
+          .ilike('nom', `%${debouncedQuery}%`)
+          .eq('statut', 'actif')
+          .limit(20)
+
+        if (error) throw error
+        setSearchResults(data || [])
+      } catch (err) {
+        console.error('Erreur recherche:', err)
+        setSearchResults([])
+      } finally {
+        setSearching(false)
+      }
+    }
+
+    searchProducts()
+  }, [debouncedQuery])
+
+  const handleClearSearch = () => {
+    setSearchQuery('')
+    setSearchResults([])
+  }
+
+  const handleSelectProduct = (productId) => {
+    filterByProduct(productId)
+    handleClearSearch()
+  }
+
+  // Afficher les résultats de recherche OU tous les produits
+  const displayProducts = searchQuery.trim() ? searchResults : allProducts
+  const isSearching = searching || (searchQuery.trim() && !searchResults.length && !searching)
 
   if (error) return (
     <div className="mh-root">
@@ -186,7 +322,6 @@ export default function MarketingHub() {
       <style>{CSS}</style>
       <main className="mh-main">
 
-        {/* Header */}
         <div className="mh-top">
           <div>
             <p className="mh-greeting">
@@ -209,18 +344,41 @@ export default function MarketingHub() {
 
         <div className="mh-sep" />
 
+        {/* Search Bar */}
+        <div className="mh-search">
+          <div className="mh-search-wrapper">
+            <span className="mh-search-icon">
+              <IconSearch />
+            </span>
+            <input
+              type="text"
+              className="mh-search-input"
+              placeholder="Rechercher un produit..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searching && (
+              <span className="mh-search-spinner">
+                <IconSpinner />
+              </span>
+            )}
+            {searchQuery && !searching && (
+              <button className="mh-search-clear" onClick={handleClearSearch}>
+                <IconClear />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Library */}
         <div className="mh-content">
           <ContentLibrary
-            socialNetworks={socialNetworks}
-            products={products}
+            products={displayProducts}
             contents={contents}
-            selectedNetwork={selectedNetwork}
             selectedProduct={selectedProduct}
-            onSelectNetwork={filterByNetwork}
-            onSelectProduct={filterByProduct}
+            onSelectProduct={handleSelectProduct}
             onReset={resetFilters}
-            loading={loading}
+            loading={productsLoading || isSearching}
           />
         </div>
 

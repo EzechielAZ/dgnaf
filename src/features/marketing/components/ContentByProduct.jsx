@@ -220,8 +220,8 @@ export default function ContentByProduct({ product, contents, onBack }) {
           </div>
         ) : (
           <div className="cbp-grid">
-            {contents.map((content, i) => (
-              <ContentCard key={content.id} content={content} index={i} />
+            {contents.map((content) => (
+              <ContentCard key={content.id} content={content} />
             ))}
           </div>
         )}

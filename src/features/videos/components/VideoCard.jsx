@@ -1,30 +1,42 @@
 // ========== VIDEO CARD — Design system Dashboard ==========
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 const TYPE_CONFIG = {
-  permanente:           { label: 'Permanente',  color: '#2B6FE8', bg: 'rgba(43,111,232,0.08)',  border: 'rgba(43,111,232,0.18)',  icon: '◈' },
+  permanente:           { label: 'Permanente',    color: '#2B6FE8', bg: 'rgba(43,111,232,0.08)',  border: 'rgba(43,111,232,0.18)',  icon: '◈' },
   hebdomadaire:         { label: 'Cette semaine', color: '#6C3FC8', bg: 'rgba(108,63,200,0.08)', border: 'rgba(108,63,200,0.18)', icon: '◷' },
-  presentation_produit: { label: 'Produit',     color: '#F97316', bg: 'rgba(249,115,22,0.08)',  border: 'rgba(249,115,22,0.18)',  icon: '◉' },
-  marketing_affilie:    { label: 'Marketing',   color: '#A78BFA', bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.18)', icon: '◎' },
+  presentation_produit: { label: 'Produit',       color: '#F97316', bg: 'rgba(249,115,22,0.08)',  border: 'rgba(249,115,22,0.18)',  icon: '◉' },
+  marketing_affilie:    { label: 'Marketing',     color: '#A78BFA', bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.18)', icon: '◎' },
 }
 
 export default function VideoCard({ video }) {
   const [hovered, setHovered] = useState(false)
-  const cfg = TYPE_CONFIG[video.type] || { label: video.type, color: 'rgba(255,255,255,0.4)', bg: 'rgba(255,255,255,0.04)', border: 'rgba(255,255,255,0.08)', icon: '▷' }
-  const watched = video.alreadyWatched
+  const navigate = useNavigate()
 
+  const cfg = TYPE_CONFIG[video.type] || {
+    label: video.type,
+    color: 'rgba(255,255,255,0.4)',
+    bg: 'rgba(255,255,255,0.04)',
+    border: 'rgba(255,255,255,0.08)',
+    icon: '▷',
+  }
+  const watched = video.alreadyWatched
   const GRAD = `conic-gradient(from var(--angle,0deg), ${cfg.color} 0%, ${cfg.color}88 30%, ${cfg.color} 55%, transparent 68%)`
+
+  const handleCardClick = () => {
+    navigate(`/video-rewards/play/${video.id}`)
+  }
 
   return (
     <>
       <style>{CARD_CSS}</style>
       <div
-        className={`vc-wrap ${hovered ? 'vc-hover' : 'vc-rest'}`}
+        className={`vc-wrap ${hovered ? 'vc-hover' : 'vc-rest'} ${watched ? 'vc-watched-card' : 'vc-clickable'}`}
         style={{ '--grad': GRAD, '--accent': cfg.color }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
+        onClick={handleCardClick}
       >
         <div className="vc-inner">
 
@@ -37,52 +49,39 @@ export default function VideoCard({ video }) {
               backgroundPosition: 'center',
             } : {}}
           >
-            {/* Overlay sombre sur la thumbnail pour lisibilité */}
             <div className="vc-thumb-overlay" />
-
-            {/* Accent corner glow — visible seulement sans thumbnail */}
             {!video.thumbnail_url && <div className="vc-thumb-glow" />}
 
-            {/* Play icon */}
             <div className="vc-play">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M8 5v14l11-7z"/>
               </svg>
             </div>
 
-            {/* Watched overlay */}
             {watched && (
               <div className="vc-watched-overlay">
                 <span className="vc-watched-check">✓</span>
               </div>
             )}
 
-            {/* Duration */}
             <div className="vc-duration">{video.duree || '—:——'}</div>
           </div>
 
           {/* Body */}
           <div className="vc-body">
-
-            {/* Top row */}
             <div className="vc-meta-row">
               <span className="vc-badge" style={{ color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}` }}>
                 {cfg.icon} {cfg.label}
               </span>
-              {watched && (
-                <span className="vc-seen">✓ Vue</span>
-              )}
+              {watched && <span className="vc-seen">✓ Vue</span>}
             </div>
 
-            {/* Title */}
             <h3 className="vc-title">{video.titre}</h3>
 
-            {/* Description */}
             {video.description && (
               <p className="vc-desc">{video.description}</p>
             )}
 
-            {/* Expiry */}
             {video.type === 'hebdomadaire' && video.date_expiration && (
               <p className="vc-expiry">
                 <span className="vc-expiry-dot" />
@@ -90,11 +89,11 @@ export default function VideoCard({ video }) {
               </p>
             )}
 
-            {/* CTA */}
+            {/* CTA — desktop uniquement, la card entière est cliquable sur mobile */}
             <Link
               to={watched ? '#' : `/videos/${video.id}`}
               className={`vc-cta ${watched ? 'vc-cta-watched' : 'vc-cta-active'}`}
-              onClick={e => watched && e.preventDefault()}
+              onClick={e => { e.stopPropagation(); watched && e.preventDefault() }}
             >
               {watched ? (
                 <>
@@ -128,12 +127,14 @@ const CARD_CSS = `
   @keyframes vc-spin { to { --angle: 360deg; } }
   @keyframes vc-fade { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
 
+  .vc-clickable { cursor: pointer; }
+  .vc-watched-card { cursor: default; }
+
   .vc-rest {
     border-radius: 14px;
     border: 1px solid rgba(255,255,255,0.07);
     background: transparent;
     transition: border-color 0.2s;
-    cursor: pointer;
     animation: vc-fade 0.35s ease both;
   }
 
@@ -143,7 +144,6 @@ const CARD_CSS = `
     border: none;
     background: var(--grad);
     animation: vc-spin 3s linear infinite;
-    cursor: pointer;
   }
 
   .vc-hover::before {
@@ -322,14 +322,14 @@ const CARD_CSS = `
     cursor: not-allowed;
   }
 
-  /* ── MOBILE ── */
+  /* ── Mobile ── */
   @media (max-width: 640px) {
     .vc-thumb        { aspect-ratio: 16/8; }
     .vc-body         { padding: 10px 12px 12px; gap: 5px; }
     .vc-title        { font-size: 12px; -webkit-line-clamp: 2; }
     .vc-desc         { font-size: 10.5px; -webkit-line-clamp: 1; }
-    .vc-meta-row     { display: none; }  /* badge + vue masqués */
-    .vc-cta          { display: none; }  /* bouton masqué */
-    .vc-watched-overlay { display: none; } /* check overlay masqué */
+    .vc-meta-row     { display: none; }
+    .vc-cta          { display: none; }
+    .vc-watched-overlay { display: none; }
   }
 `

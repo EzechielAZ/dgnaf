@@ -1,52 +1,346 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useProducts } from '../hooks/useProducts'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import ProductDetail from '../components/ProductDetail/ProductDetail'
+import { Megaphone, ArrowRight, ShoppingCart } from 'phosphor-react'
+import { Drawer } from 'vaul'
+import toast, { Toaster } from 'react-hot-toast'
 
-// ─── SPINNER ────────────────────────────────────────────────────────────────
-const Spinner = () => (
-  <div className="spinner-container">
-    <div className="spinner"></div>
+// ─── SKELETON ────────────────────────────────────────────────────────────────
+const ProductSkeleton = () => (
+  <>
     <style>{`
-      .spinner-container {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+      @keyframes sk-shimmer {
+        0%   { background-position: -600px 0; }
+        100% { background-position:  600px 0; }
+      }
+      .sk-bone {
+        background: linear-gradient(
+          90deg,
+          rgba(255,255,255,0.04) 0px,
+          rgba(108,63,200,0.10) 200px,
+          rgba(255,255,255,0.04) 400px
+        );
+        background-size: 600px 100%;
+        animation: sk-shimmer 1.6s ease-in-out infinite;
+        border-radius: 4px;
+      }
+
+      /* ── Layout miroir de ProductDetail ── */
+      .sk-root {
+        background: #080610;
+        min-height: 100vh;
+        padding-top: 50px; /* hauteur du header fixe */
+      }
+
+      /* Hero */
+      .sk-hero {
+        width: 100%;
+        height: clamp(260px, 52vw, 540px);
+        border-radius: 0;
+      }
+
+      /* Container + grille */
+      .sk-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+      }
+      .sk-grid {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 48px;
+        align-items: start;
+      }
+
+      /* Colonne gauche */
+      .sk-left { display: flex; flex-direction: column; gap: 24px; }
+
+      /* Thumbnails */
+      .sk-thumbs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+      .sk-thumb {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+        border-radius: 6px;
+      }
+
+      /* Bloc prix */
+      .sk-price { width: 160px; height: 38px; border-radius: 4px; }
+      .sk-badge { width: 90px;  height: 22px; border-radius: 2px; margin-top: 12px; }
+      .sk-meta  { width: 200px; height: 14px; border-radius: 3px; margin-top: 10px; }
+
+      /* Description */
+      .sk-desc-header {
         display: flex;
         align-items: center;
-        justify-content: center;
-        background: #080610;
-        z-index: 1000;
+        gap: 12px;
+        margin: 32px 0 20px;
       }
-      .spinner {
-        width: 48px;
-        height: 48px;
-        border: 3px solid rgba(108, 63, 200, 0.2);
-        border-top-color: #6C3FC8;
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
+      .sk-desc-line { flex: 1; height: 1px; background: rgba(255,255,255,0.05); }
+      .sk-desc-label { width: 100px; height: 12px; border-radius: 3px; }
+      .sk-desc-lines { display: flex; flex-direction: column; gap: 10px; }
+      .sk-desc-line-full  { width: 100%; height: 14px; border-radius: 3px; }
+      .sk-desc-line-mid   { width: 80%;  height: 14px; border-radius: 3px; }
+      .sk-desc-line-short { width: 60%;  height: 14px; border-radius: 3px; }
+
+      /* Reviews stub */
+      .sk-reviews { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; }
+      .sk-review-header { width: 180px; height: 18px; border-radius: 3px; }
+      .sk-review-card {
+        display: flex;
+        gap: 14px;
+        padding: 16px;
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 8px;
       }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
+      .sk-avatar  { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; }
+      .sk-review-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+      .sk-review-name  { width: 110px; height: 12px; border-radius: 3px; }
+      .sk-review-stars { width: 80px;  height: 10px; border-radius: 3px; }
+      .sk-review-text-l { width: 100%; height: 12px; border-radius: 3px; }
+      .sk-review-text-s { width: 70%;  height: 12px; border-radius: 3px; }
+
+      /* Colonne droite */
+      .sk-right { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 70px; }
+      .sk-product-name-l { width: 90%;  height: 22px; border-radius: 4px; }
+      .sk-product-name-s { width: 60%;  height: 22px; border-radius: 4px; }
+      .sk-stock    { width: 100px; height: 20px; border-radius: 10px; }
+      .sk-divider  { width: 100%; height: 1px; background: rgba(255,255,255,0.05); }
+      .sk-tag      { width: 72px; height: 22px; border-radius: 2px; display: inline-block; }
+      .sk-tags     { display: flex; gap: 8px; flex-wrap: wrap; }
+      .sk-btn      { width: 100%; height: 48px; border-radius: 4px; margin-top: 8px; }
+      .sk-btn-sm   { width: 100%; height: 38px; border-radius: 4px; }
+
+      /* Mobile */
+      @media (max-width: 900px) {
+        .sk-grid {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .sk-right { position: static; }
+      }
+      @media (max-width: 640px) {
+        .sk-container { padding: 16px 14px 80px; }
+        .sk-hero { height: 260px; }
+        .sk-grid { gap: 20px; }
+        .sk-thumb { width: 56px; height: 56px; }
       }
     `}</style>
-  </div>
+
+    {/* Header fantôme (même hauteur que le vrai) */}
+    <header style={{
+      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+      height: 50, background: '#000',
+      borderBottom: '1px solid rgba(255,255,255,0.08)',
+    }} />
+
+    <div className="sk-root">
+
+      {/* Hero */}
+      <div className="sk-hero sk-bone" />
+
+      <div className="sk-container">
+        <div className="sk-grid">
+
+          {/* ── Colonne gauche ── */}
+          <div className="sk-left">
+
+            {/* Thumbnails */}
+            <div className="sk-thumbs">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="sk-thumb sk-bone" />
+              ))}
+            </div>
+
+            {/* Prix + badge catégorie + dimensions */}
+            <div>
+              <div className="sk-price sk-bone" />
+              <div className="sk-badge sk-bone" />
+              <div className="sk-meta  sk-bone" />
+              <div className="sk-meta  sk-bone" style={{ width: 140, marginTop: 8 }} />
+            </div>
+
+            {/* Section description */}
+            <div>
+              <div className="sk-desc-header">
+                <div className="sk-desc-line" />
+                <div className="sk-desc-label sk-bone" />
+                <div className="sk-desc-line" />
+              </div>
+              <div className="sk-desc-lines">
+                <div className="sk-desc-line-full  sk-bone" />
+                <div className="sk-desc-line-full  sk-bone" />
+                <div className="sk-desc-line-mid   sk-bone" />
+                <div className="sk-desc-line-full  sk-bone" />
+                <div className="sk-desc-line-short sk-bone" />
+              </div>
+            </div>
+
+            {/* Avis clients */}
+            <div className="sk-reviews">
+              <div className="sk-review-header sk-bone" />
+              {[...Array(2)].map((_, i) => (
+                <div key={i} className="sk-review-card">
+                  <div className="sk-avatar sk-bone" />
+                  <div className="sk-review-body">
+                    <div className="sk-review-name  sk-bone" />
+                    <div className="sk-review-stars sk-bone" />
+                    <div className="sk-review-text-l sk-bone" />
+                    <div className="sk-review-text-s sk-bone" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Colonne droite ── */}
+          <div className="sk-right">
+            <div className="sk-product-name-l sk-bone" />
+            <div className="sk-product-name-s sk-bone" />
+            <div className="sk-stock sk-bone" />
+            <div className="sk-divider" />
+            <div className="sk-tags">
+              {[80, 100, 64, 90].map((w, i) => (
+                <div key={i} className="sk-tag sk-bone" style={{ width: w }} />
+              ))}
+            </div>
+            <div className="sk-btn    sk-bone" />
+            <div className="sk-btn-sm sk-bone" />
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </>
 )
+
+// ─── COMPOSANT BOTTOM SHEET (VAUL) – ULTRA PRO, FOND BLANC ──────────────────
+const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart }) => {
+  const [quantity, setQuantity] = useState(1)
+  const [adding, setAdding] = useState(false)
+
+  const increment = () => {
+    if (quantity < product.stock) setQuantity(q => q + 1)
+  }
+  const decrement = () => {
+    if (quantity > 1) setQuantity(q => q - 1)
+  }
+
+  const handleAdd = async () => {
+    setAdding(true)
+    await onAddToCart(product, quantity)
+    setAdding(false)
+    onOpenChange(false)
+    toast.success(`${product.nom} ajouté au panier !`, {
+      duration: 3000,
+      position: 'top-center',
+      icon: <ShoppingCart size={18} weight="bold" />,
+      style: {
+        background: '#10b981',
+        color: '#fff',
+        borderRadius: '12px',
+        fontFamily: 'Bricolage Grotesque, sans-serif',
+        fontSize: '14px',
+        fontWeight: '500',
+        padding: '12px 20px',
+        boxShadow: '0 8px 20px rgba(16, 185, 129, 0.3)',
+      },
+    })
+  }
+
+  const thumbnail = product.primaryImage?.image_url || product.image_principale || ''
+  const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
+
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="drawer-overlay-pro" />
+        <Drawer.Content className="drawer-content-pro">
+          <div className="drawer-handle-pro" />
+          <div className="drawer-inner-pro">
+            <div className="product-summary">
+              {thumbnail && (
+                <img src={thumbnail} alt={product.nom} className="product-image" />
+              )}
+              <div className="product-info">
+                <h3 className="product-title">{product.nom}</h3>
+                <p className="product-desc">
+                  {product.description_courte || 'Découvrez ce produit exceptionnel'}
+                </p>
+                <div className="product-price">{formattedPrice} FCFA</div>
+              </div>
+            </div>
+
+            <div className="quantity-section">
+              <div className="quantity-label">QUANTITÉ</div>
+              <div className="quantity-controls">
+                <button onClick={decrement} disabled={quantity <= 1} className="qty-btn">−</button>
+                <span className="qty-value">{quantity}</span>
+                <button onClick={increment} disabled={quantity >= product.stock} className="qty-btn">+</button>
+                <span className="stock-info">Stock: {product.stock}</span>
+              </div>
+            </div>
+
+            <button onClick={handleAdd} disabled={adding} className="add-to-cart-btn-pro">
+              {adding ? (
+                <span className="spinner-small" />
+              ) : (
+                <>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="9" cy="21" r="1"/>
+                    <circle cx="20" cy="21" r="1"/>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+                  </svg>
+                  Ajouter au panier
+                </>
+              )}
+            </button>
+          </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  )
+}
 
 // ─── PRODUCT PAGE ──────────────────────────────────────────────────────────
 export default function ProductPage() {
   const { id } = useParams()
-  const { currentProduct, productVideos, loading, error, loadProduct, addToCart } = useProducts()
+  const navigate = useNavigate()
+  const { user } = useAuthContext()
+  const {
+    currentProduct,
+    productVideos,
+    error,
+    loadProduct,
+    addToCart,
+    cart,
+    reviews,
+    reviewStats,
+    loadingReviews,
+    reviewPagination,
+    userReviewVotes,
+    loadReviews,
+    submitReview,
+    voteReview,
+  } = useProducts()
+
+  const [productLoading, setProductLoading] = useState(true)
   const [showFab, setShowFab] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   useEffect(() => {
-    if (id) loadProduct(id)
+    if (!id) return
+    setProductLoading(true)
+    loadProduct(id).finally(() => setProductLoading(false))
   }, [id, loadProduct])
 
-  // Gestion du scroll pour le bouton flottant
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY
@@ -57,20 +351,33 @@ export default function ProductPage() {
       }
       setLastScrollY(currentScrollY)
     }
-
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [lastScrollY])
 
-  if (loading) return <Spinner />
+  // ── MODIFICATION ICI : redirection vers les ressources marketing ──────────
+  const handlePromote = () => {
+    if (currentProduct?.id) {
+      navigate(`/produit/${currentProduct.id}/ressources-marketing`)
+    }
+  }
+
+  const openSheet  = () => setSheetOpen(true)
+  const closeSheet = () => setSheetOpen(false)
+
+  const isInCart = currentProduct && cart.some(item => item.product_id === currentProduct.id)
+  const handleContinueCheckout = () => navigate('/panier')
+
+  // ── Guards ─────────────────────────────────────────────────────────────────
+  if (productLoading) return <ProductSkeleton />
 
   if (error || !currentProduct) {
     return (
-      <div className="error-container" style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         background: '#080610',
         fontFamily: 'Bricolage Grotesque, sans-serif'
       }}>
@@ -90,12 +397,9 @@ export default function ProductPage() {
   return (
     <>
       <style>{`
-        /* Header fin et moderne */
         .product-header {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
+          top: 0; left: 0; right: 0;
           z-index: 100;
           display: flex;
           align-items: center;
@@ -105,13 +409,9 @@ export default function ProductPage() {
           backdrop-filter: none;
           border-bottom: 1px solid rgba(255,255,255,0.08);
         }
-
         .header-btn {
-          width: 38px;
-          height: 38px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          width: 38px; height: 38px;
+          display: flex; align-items: center; justify-content: center;
           background: transparent;
           border: none;
           border-radius: 10px;
@@ -119,18 +419,8 @@ export default function ProductPage() {
           transition: background 0.2s ease;
           color: rgba(255,255,255,0.7);
         }
-
-        .header-btn:hover {
-          background: rgba(255,255,255,0.08);
-          color: #fff;
-        }
-
-        .header-group {
-          display: flex;
-          gap: 8px;
-        }
-
-        /* Bouton flottant */
+        .header-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .header-group { display: flex; gap: 8px; }
         .floating-cart {
           position: fixed;
           bottom: 24px;
@@ -141,63 +431,140 @@ export default function ProductPage() {
           width: calc(100% - 48px);
           max-width: 400px;
         }
-
         .floating-cart.hide {
           transform: translateX(-50%) translateY(100px);
           opacity: 0;
           pointer-events: none;
         }
-
+        .floating-actions { display: flex; gap: 12px; align-items: center; }
+        .floating-promote {
+          width: 52px; height: 52px;
+          background: linear-gradient(135deg, #DE6936 0%, #C4552A 100%);
+          border: none;
+          border-radius: 28px;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          color: #fff;
+          flex-shrink: 0;
+          box-shadow: 0 2px 8px rgba(222, 105, 54, 0.3);
+        }
+        .floating-promote:hover {
+          transform: scale(1.02);
+          box-shadow: 0 4px 12px rgba(222, 105, 54, 0.5);
+          background: linear-gradient(135deg, #E57846 0%, #D45F32 100%);
+        }
+        .floating-promote:active { transform: scale(0.96); }
         .floating-cart-btn {
-          width: 100%;
-          height: 52px;
+          flex: 1; height: 52px;
           background: linear-gradient(135deg, #6C3FC8 0%, #2B6FE8 100%);
           border: none;
           border-radius: 28px;
           font-family: 'Bricolage Grotesque', sans-serif;
-          font-size: 15px;
-          font-weight: 700;
-          color: #fff;
-          letter-spacing: 0.01em;
+          font-size: 15px; font-weight: 700;
+          color: #fff; letter-spacing: 0.01em;
           cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
+          display: flex; align-items: center; justify-content: center; gap: 10px;
           box-shadow: 0 4px 20px rgba(108, 63, 200, 0.4);
           transition: all 0.2s ease;
         }
-
-        .floating-cart-btn:active {
-          transform: scale(0.98);
+        .floating-cart-btn.continue-btn {
+          background: linear-gradient(135deg, #2B6FE8 0%, #1a4fa8 100%);
+          box-shadow: 0 4px 20px rgba(43, 111, 232, 0.4);
+          animation: doubleShine 8s ease-in-out infinite;
+          position: relative; overflow: hidden;
         }
-
-        /* ✅ Correction : padding-top ajusté pour que la vidéo colle parfaitement au header */
-        .product-content {
-          padding-top: 45px !important;   /* Header desktop ≈ 51px + 1px sécurité */
+        @keyframes doubleShine {
+          0%, 100% { box-shadow: 0 4px 20px rgba(43,111,232,0.4); filter: brightness(1); }
+          7%,  9%  { box-shadow: 0 0 28px 6px rgba(43,111,232,0.9); filter: brightness(1.25); }
+          8%       { box-shadow: 0 0 32px 8px rgba(43,111,232,1);   filter: brightness(1.35); }
+          15%, 17% { box-shadow: 0 0 28px 6px rgba(43,111,232,0.9); filter: brightness(1.25); }
+          16%      { box-shadow: 0 0 32px 8px rgba(43,111,232,1);   filter: brightness(1.35); }
         }
+        .floating-cart-btn:active { transform: scale(0.98); }
+        .product-content { padding-top: 45px !important; }
 
         @media (max-width: 640px) {
-          .product-header {
-            padding: 10px 16px;
-          }
-          .header-btn {
-            width: 34px;
-            height: 34px;
-          }
-          .floating-cart {
-            bottom: 16px;
-            width: calc(100% - 32px);
-          }
-          .floating-cart-btn {
-            height: 48px;
-            font-size: 14px;
-          }
-          .product-content {
-            padding-top: 56px;   /* Header mobile ≈ 55px + 1px sécurité */
-          }
+          .product-header { padding: 10px 16px; }
+          .header-btn { width: 34px; height: 34px; }
+          .floating-cart { bottom: 16px; width: calc(100% - 32px); }
+          .floating-promote { width: 48px; height: 48px; }
+          .floating-cart-btn { height: 48px; font-size: 14px; }
+          .product-content { padding-top: 56px; }
         }
+
+        /* ── Bottom Sheet ── */
+        .drawer-overlay-pro {
+          position: fixed; inset: 0;
+          background: rgba(0,0,0,0.5);
+          backdrop-filter: blur(8px);
+          z-index: 2000;
+        }
+        .drawer-content-pro {
+          position: fixed; bottom: 0; left: 0; right: 0;
+          background: #ffffff;
+          border-top-left-radius: 28px;
+          border-top-right-radius: 28px;
+          z-index: 2001; outline: none;
+          max-height: 85vh; overflow-y: auto;
+          box-shadow: 0 -4px 24px rgba(0,0,0,0.08);
+        }
+        .drawer-handle-pro {
+          width: 40px; height: 4px;
+          background: #e0e0e0; border-radius: 4px;
+          margin: 14px auto 0;
+        }
+        .drawer-inner-pro { padding: 24px 20px 32px; }
+        .product-summary { display: flex; gap: 16px; margin-bottom: 28px; }
+        .product-image { width: 80px; height: 80px; object-fit: cover; border-radius: 16px; background: #f5f5f5; }
+        .product-info { flex: 1; }
+        .product-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: #1a1a1a; }
+        .product-desc { font-size: 13px; color: #666; margin-bottom: 8px; line-height: 1.4; }
+        .product-price { font-size: 18px; font-weight: 700; color: #DE6936; }
+        .quantity-section { margin-bottom: 32px; }
+        .quantity-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 12px; }
+        .quantity-controls { display: flex; align-items: center; gap: 20px; }
+        .qty-btn {
+          width: 44px; height: 44px; border-radius: 44px;
+          background: #f0f0f0; border: none;
+          font-size: 20px; font-weight: 500; color: #1a1a1a;
+          cursor: pointer; transition: background 0.2s;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .qty-btn:hover:not(:disabled) { background: #e0e0e0; }
+        .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .qty-value { font-size: 22px; font-weight: 500; min-width: 40px; text-align: center; color: #1a1a1a; }
+        .stock-info { font-size: 12px; color: #888; margin-left: 8px; }
+        .add-to-cart-btn-pro {
+          width: 100%; height: 52px;
+          background: linear-gradient(135deg, #6C3FC8 0%, #2B6FE8 100%);
+          border: none; border-radius: 28px;
+          font-size: 16px; font-weight: 700; color: #fff;
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: center; gap: 10px;
+          transition: opacity 0.2s;
+        }
+        .add-to-cart-btn-pro:active { transform: scale(0.98); }
+        .add-to-cart-btn-pro:disabled { opacity: 0.6; cursor: not-allowed; }
+        .spinner-small {
+          width: 20px; height: 20px;
+          border: 2px solid rgba(255,255,255,0.3);
+          border-top-color: #fff;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+          display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
+
+      <Toaster
+        position="top-center"
+        reverseOrder={false}
+        toastOptions={{
+          duration: 3000,
+          style: { background: '#10b981', color: '#fff', borderRadius: '12px' },
+        }}
+      />
 
       <header className="product-header">
         <button className="header-btn" onClick={() => window.history.back()} aria-label="Retour">
@@ -224,22 +591,47 @@ export default function ProductPage() {
           product={currentProduct}
           videos={productVideos}
           onAddToCart={addToCart}
+          reviews={reviews}
+          reviewStats={reviewStats}
+          loadingReviews={loadingReviews}
+          reviewPagination={reviewPagination}
+          userReviewVotes={userReviewVotes}
+          onLoadReviews={loadReviews}
+          onSubmitReview={submitReview}
+          onVoteReview={voteReview}
+          user={user}
         />
       </div>
 
       <div className={`floating-cart ${!showFab ? 'hide' : ''}`}>
-        <button 
-          className="floating-cart-btn"
-          onClick={() => addToCart(currentProduct, 1)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="9" cy="21" r="1"/>
-            <circle cx="20" cy="21" r="1"/>
-            <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
-          </svg>
-          Ajouter au panier
-        </button>
+        <div className="floating-actions">
+          <button className="floating-promote" onClick={handlePromote} aria-label="Promouvoir">
+            <Megaphone size={18} weight="regular" />
+          </button>
+          {isInCart ? (
+            <button className="floating-cart-btn continue-btn" onClick={handleContinueCheckout}>
+              <ArrowRight size={18} weight="bold" />
+              Continuer mon achat
+            </button>
+          ) : (
+            <button className="floating-cart-btn" onClick={openSheet}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="9" cy="21" r="1"/>
+                <circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+              </svg>
+              Ajouter au panier
+            </button>
+          )}
+        </div>
       </div>
+
+      <AddToCartSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        product={currentProduct}
+        onAddToCart={addToCart}
+      />
     </>
   )
 }

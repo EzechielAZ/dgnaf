@@ -31,7 +31,7 @@ export const CSS = `
     max-height: 50vh;
     background: #000;
     overflow: hidden;
-    margin-bottom: 32px;
+    margin-bottom: 8px !important;
   }
 
   /* Vidéo */
@@ -45,6 +45,23 @@ export const CSS = `
     width: 100%; height: 100%;
     object-fit: cover;
     outline: none;
+    border: none;
+    display: block;
+  }
+
+  /* FALLBACK VIDÉO (quand la vidéo ne charge pas) */
+  .pd-video-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #05050a;
+    color: rgba(255,255,255,0.75);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    padding: 20px;
   }
 
   /* Image de remplacement (même comportement que la vidéo) */
@@ -71,6 +88,7 @@ export const CSS = `
     align-items: flex-end;
     justify-content: flex-start;
     z-index: 1;
+    pointer-events: none;
   }
 
   .pd-hero-video-content {
@@ -155,7 +173,6 @@ export const CSS = `
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    /* pas de padding-right ici — le outer gère la limite */
   }
 
   .pd-strip-track::-webkit-scrollbar {
@@ -164,8 +181,8 @@ export const CSS = `
 
   .pd-strip-thumb {
     flex: 0 0 auto;
-    width: 120px;
-    height: 90px;
+    width: 88px;
+    height: 66px;
     background: #100D1E;
     border: 1.5px solid rgba(255,255,255,0.08);
     border-radius: 0;
@@ -635,6 +652,7 @@ export const CSS = `
     cursor: pointer;
     backdrop-filter: blur(12px);
     transition: all 0.2s ease;
+    pointer-events: all;
   }
 
   .pd-hero-action-btn:hover {
@@ -668,7 +686,7 @@ export const CSS = `
     pointer-events: none;
   }
 
-  /* ====================== ANIMATION PRO DES TEXTES (fade + slide ultra premium) ====================== */
+  /* ====================== ANIMATION PRO DES TEXTES ====================== */
   @keyframes pd-hero-text-enter {
     from {
       opacity: 0;
@@ -680,19 +698,12 @@ export const CSS = `
     }
   }
 
-  /* Petit ajustement pour que la vidéo prenne tout l’espace */
-  .pd-hero-video-element {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    outline: none;
-  }
-
-  /* Petit ajustement responsive pour les boutons overlay */
   @media (max-width: 640px) {
     .pd-hero-action-btn {
       padding: 8px 16px;
       font-size: 12px;
     }
   }
+
+
 `

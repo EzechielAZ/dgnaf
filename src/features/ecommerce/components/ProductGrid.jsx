@@ -29,11 +29,9 @@ const SK = ({ children }) => (
 function ProductCardSkeleton() {
   return (
     <div className="pgs-card">
-      {/* Thumb 1:1 */}
       <div className="pgs-thumb">
         <Skeleton height="100%" borderRadius={0} style={{ position:'absolute', inset:0 }} />
       </div>
-      {/* Body */}
       <div className="pgs-body">
         <Skeleton width={60}  height={9}  style={{ marginBottom:2 }} />
         <Skeleton width="78%" height={13} style={{ marginBottom:2 }} />
@@ -53,7 +51,11 @@ function ProductCardSkeleton() {
 }
 
 // ─── PRODUCT GRID ─────────────────────────────────────────────────────────────
-export default function ProductGrid({ products, loading, error, onAddToCart }) {
+export default function ProductGrid({ products, loading, error, onAddToCart, cart }) {
+  // Vérifier si un produit est dans le panier
+  const isProductInCart = (productId) => {
+    return cart?.some(item => item.product_id === productId) || false
+  }
 
   if (loading) return (
     <SK>
@@ -91,7 +93,13 @@ export default function ProductGrid({ products, loading, error, onAddToCart }) {
       <style>{CSS}</style>
       <div className="pg-grid">
         {products.map((product, i) => (
-          <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} index={i} />
+          <ProductCard 
+            key={product.id} 
+            product={product} 
+            onAddToCart={onAddToCart} 
+            index={i} 
+            isInCart={isProductInCart(product.id)}
+          />
         ))}
       </div>
     </>

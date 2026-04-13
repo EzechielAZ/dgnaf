@@ -195,13 +195,14 @@ export default function ShopPage() {
           {/* ── Layout ── */}
           <div className={`sp-layout ${showCart && !isMobile ? 'sp-layout-open' : ''}`}>
 
-            {/* Grille produits */}
+            {/* Grille produits - PASSAGE DE cart EN PROP */}
             <div className="sp-grid-col">
               <ProductGrid
                 products={products}
                 loading={loading}
                 error={error}
                 onAddToCart={addToCart}
+                cart={cart}
               />
             </div>
 

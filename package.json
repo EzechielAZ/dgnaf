@@ -10,14 +10,22 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@feexpay/react-sdk": "^1.5.8",
+    "@radix-ui/react-visually-hidden": "^1.2.4",
     "@supabase/supabase-js": "^2.98.0",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.577.0",
+    "phosphor-react": "^1.4.1",
     "react": "^19.2.0",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^19.2.0",
+    "react-hot-toast": "^2.6.0",
     "react-loading-skeleton": "^3.5.0",
     "react-router-dom": "^7.13.1",
-    "react-spinners": "^0.17.0"
+    "react-select": "^5.10.2",
+    "react-spinners": "^0.17.0",
+    "react-spring-bottom-sheet": "^3.4.1",
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

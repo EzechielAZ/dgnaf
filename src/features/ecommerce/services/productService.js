@@ -18,22 +18,37 @@ export const productService = {
           notes,
           added_at,
           product:product_id (
-            id,
-            nom,
-            description_courte,
-            full_description,
-            prix_vente,
-            prix_revient,
-            marge,
-            stock,
-            image_principale,
-            statut,
+            *,
+            categorie:product_categories (
+              id,
+              nom,
+              slug,
+              description,
+              image_url,
+              parent_id,
+              is_active
+            ),
             product_images (
               id,
               image_url,
               position,
               is_primary,
-              alt_text
+              alt_text,
+              created_at
+            ),
+            videos (
+              id,
+              titre,
+              description,
+              url,
+              type,
+              module,
+              date_publication,
+              date_expiration,
+              statut,
+              thumbnail_url,
+              created_at,
+              updated_at
             )
           )
         )
@@ -43,7 +58,7 @@ export const productService = {
       .maybeSingle()
 
     if (error) return { data: null, error }
-    return { data: _normalizeCartImages(data), error: null }
+    return { data: _normalizeCartComplete(data), error: null }
   },
 
   async getCartBySession(sessionId) {
@@ -59,22 +74,37 @@ export const productService = {
           notes,
           added_at,
           product:product_id (
-            id,
-            nom,
-            description_courte,
-            full_description,
-            prix_vente,
-            prix_revient,
-            marge,
-            stock,
-            image_principale,
-            statut,
+            *,
+            categorie:product_categories (
+              id,
+              nom,
+              slug,
+              description,
+              image_url,
+              parent_id,
+              is_active
+            ),
             product_images (
               id,
               image_url,
               position,
               is_primary,
-              alt_text
+              alt_text,
+              created_at
+            ),
+            videos (
+              id,
+              titre,
+              description,
+              url,
+              type,
+              module,
+              date_publication,
+              date_expiration,
+              statut,
+              thumbnail_url,
+              created_at,
+              updated_at
             )
           )
         )
@@ -84,7 +114,7 @@ export const productService = {
       .maybeSingle()
 
     if (error) return { data: null, error }
-    return { data: _normalizeCartImages(data), error: null }
+    return { data: _normalizeCartComplete(data), error: null }
   },
 
   async createCart(userId = null, sessionId = null) {
@@ -278,19 +308,43 @@ export const productService = {
       .from('products')
       .select(`
         *,
+        categorie:product_categories (
+          id,
+          nom,
+          slug,
+          description,
+          image_url,
+          parent_id,
+          is_active
+        ),
         product_images (
           id,
           image_url,
           position,
           is_primary,
-          alt_text
+          alt_text,
+          created_at
+        ),
+        videos (
+          id,
+          titre,
+          description,
+          url,
+          type,
+          module,
+          date_publication,
+          date_expiration,
+          statut,
+          thumbnail_url,
+          created_at,
+          updated_at
         )
       `)
       .eq('statut', 'actif')
       .order('date_creation', { ascending: false })
 
     if (error) return { data: null, error }
-    return { data: data.map(_normalizeProductImages), error: null }
+    return { data: data.map(_normalizeProductComplete), error: null }
   },
 
   async getProductById(productId) {
@@ -298,12 +352,36 @@ export const productService = {
       .from('products')
       .select(`
         *,
+        categorie:product_categories (
+          id,
+          nom,
+          slug,
+          description,
+          image_url,
+          parent_id,
+          is_active
+        ),
         product_images (
           id,
           image_url,
           position,
           is_primary,
-          alt_text
+          alt_text,
+          created_at
+        ),
+        videos (
+          id,
+          titre,
+          description,
+          url,
+          type,
+          module,
+          date_publication,
+          date_expiration,
+          statut,
+          thumbnail_url,
+          created_at,
+          updated_at
         )
       `)
       .eq('id', productId)
@@ -311,10 +389,9 @@ export const productService = {
       .single()
 
     if (error) return { data: null, error }
-    return { data: _normalizeProductImages(data), error: null }
+    return { data: _normalizeProductComplete(data), error: null }
   },
 
-  // Récupérer uniquement les images d'un produit (triées par position)
   async getProductImages(productId) {
     const { data, error } = await supabase
       .from('product_images')
@@ -326,7 +403,6 @@ export const productService = {
     return { data, error: null }
   },
 
-  // Ajouter une image à un produit
   async addProductImage(productId, { imageUrl, position, altText = null, isPrimary = false }) {
     if (isPrimary) {
       await supabase
@@ -352,7 +428,6 @@ export const productService = {
     return { data, error: null }
   },
 
-  // Mettre à jour une image
   async updateProductImage(imageId, updates) {
     const allowed = ['image_url', 'position', 'is_primary', 'alt_text']
     const safeUpdates = Object.fromEntries(
@@ -386,7 +461,6 @@ export const productService = {
     return { data, error: null }
   },
 
-  // Réordonner les images
   async reorderProductImages(productId, positions) {
     const updates = positions.map(({ id, position }) =>
       supabase
@@ -402,7 +476,6 @@ export const productService = {
     return { error: null }
   },
 
-  // Supprimer une image
   async deleteProductImage(imageId) {
     const { error } = await supabase
       .from('product_images')
@@ -413,7 +486,6 @@ export const productService = {
     return { error: null }
   },
 
-  // Définir une image comme principale
   async setPrimaryImage(productId, imageId) {
     const { error: resetError } = await supabase
       .from('product_images')
@@ -440,6 +512,337 @@ export const productService = {
       .eq('produit_id', productId)
       .eq('type', 'presentation_produit')
       .eq('statut', 'publie')
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  // ============================================================
+  // AVIS (REVIEWS)
+  // ============================================================
+
+  /**
+   * Récupère les avis d'un produit avec pagination, filtres et tri
+   * @param {string} productId - ID du produit
+   * @param {Object} options - { page, limit, rating, sort, status }
+   */
+  async getProductReviews(productId, options = {}) {
+    const { page = 1, limit = 10, rating = null, sort = 'newest', status = 'approved' } = options
+    const from = (page - 1) * limit
+    const to = from + limit - 1
+
+    let query = supabase
+      .from('product_reviews')
+      .select(`
+        *,
+        user:user_id (id, nom_complet, email),
+        review_media (id, media_url, media_type, position),
+        review_helpfulness (vote)
+      `, { count: 'exact' })
+      .eq('product_id', productId)
+      .eq('status', status)
+      .is('deleted_at', null)
+
+    if (rating) query = query.eq('rating', rating)
+
+    switch (sort) {
+      case 'newest':
+        query = query.order('created_at', { ascending: false })
+        break
+      case 'oldest':
+        query = query.order('created_at', { ascending: true })
+        break
+      case 'highest':
+        query = query.order('rating', { ascending: false })
+        break
+      case 'lowest':
+        query = query.order('rating', { ascending: true })
+        break
+      case 'helpful':
+        query = query.order('helpful_count', { ascending: false })
+        break
+      default:
+        query = query.order('created_at', { ascending: false })
+    }
+
+    const { data, error, count } = await query.range(from, to)
+
+    if (error) return { data: null, error, count: 0 }
+
+    // Compter les votes "utile" et "pas utile" par review
+    const reviewsWithVotes = data.map(review => {
+      const helpfulCount = review.review_helpfulness?.filter(v => v.vote === 1).length || 0
+      const notHelpfulCount = review.review_helpfulness?.filter(v => v.vote === -1).length || 0
+      return {
+        ...review,
+        helpful_count: helpfulCount,
+        not_helpful_count: notHelpfulCount,
+        user_vote: null // sera défini par la méthode dédiée si utilisateur connecté
+      }
+    })
+
+    return { data: reviewsWithVotes, error: null, count, totalPages: Math.ceil(count / limit) }
+  },
+
+  /**
+   * Récupère les détails d'un avis spécifique (avec réponses admin)
+   */
+  async getReviewById(reviewId) {
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .select(`
+        *,
+        user:user_id (id, nom_complet, email),
+        review_media (id, media_url, media_type, position),
+        review_replies (
+          id,
+          content,
+          created_at,
+          user:user_id (id, nom_complet, role)
+        )
+      `)
+      .eq('id', reviewId)
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  /**
+   * Crée un nouvel avis
+   */
+  async createReview(reviewData) {
+    const { user_id, product_id, rating, title, content, media = [] } = reviewData
+
+    // Vérifier que l'utilisateur a acheté le produit (trigger s'en charge mais on peut prévalider)
+    const { data: orderCheck, error: orderError } = await supabase
+      .from('order_items')
+      .select('order_id')
+      .eq('product_id', product_id)
+      .eq('order.user_id', user_id)
+      .eq('order.payment_status', 'paye')
+      .not('order.statut', 'eq', 'annulee')
+      .limit(1)
+
+    if (orderError) return { data: null, error: orderError }
+
+    const verifiedPurchase = orderCheck && orderCheck.length > 0
+
+    // Insertion de l'avis
+    const { data: review, error: reviewError } = await supabase
+      .from('product_reviews')
+      .insert({
+        user_id,
+        product_id,
+        rating,
+        title: title || null,
+        content,
+        verified_purchase: verifiedPurchase,
+        status: 'pending' // modération manuelle
+      })
+      .select()
+      .single()
+
+    if (reviewError) return { data: null, error: reviewError }
+
+    // Insertion des médias associés
+    if (media.length > 0) {
+      const mediaItems = media.map((item, idx) => ({
+        review_id: review.id,
+        media_url: item.url,
+        media_type: item.type,
+        position: idx
+      }))
+      const { error: mediaError } = await supabase
+        .from('review_media')
+        .insert(mediaItems)
+      if (mediaError) console.error('Erreur insertion médias:', mediaError)
+    }
+
+    return { data: review, error: null }
+  },
+
+  /**
+   * Met à jour un avis (seulement par l'auteur ou admin)
+   */
+  async updateReview(reviewId, userId, updates) {
+    const allowed = ['rating', 'title', 'content']
+    const safeUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([k]) => allowed.includes(k))
+    )
+    safeUpdates.updated_at = new Date()
+
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .update(safeUpdates)
+      .eq('id', reviewId)
+      .eq('user_id', userId) // sécurité : l'utilisateur ne peut modifier que ses propres avis
+      .select()
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  /**
+   * Supprime un avis (soft delete) – utilisateur ou admin
+   */
+  async deleteReview(reviewId, userId, isAdmin = false) {
+    let query = supabase.from('product_reviews').update({ deleted_at: new Date() }).eq('id', reviewId)
+    if (!isAdmin) query = query.eq('user_id', userId)
+
+    const { error } = await query
+    if (error) return { error }
+    return { error: null }
+  },
+
+  /**
+   * Vote "utile / pas utile" sur un avis
+   */
+  async voteReview(reviewId, userId, vote) {
+    // vote : 1 = utile, -1 = pas utile
+    if (![1, -1].includes(vote)) return { error: 'Vote invalide' }
+
+    // Vérifier si l'utilisateur a déjà voté
+    const { data: existing, error: findError } = await supabase
+      .from('review_helpfulness')
+      .select('id, vote')
+      .eq('review_id', reviewId)
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (findError) return { error: findError }
+
+    if (existing) {
+      // Mettre à jour le vote existant
+      if (existing.vote === vote) {
+        // Supprimer le vote (toggle)
+        const { error: delError } = await supabase
+          .from('review_helpfulness')
+          .delete()
+          .eq('id', existing.id)
+        return delError ? { error: delError } : { error: null }
+      } else {
+        // Changer le vote
+        const { error: updError } = await supabase
+          .from('review_helpfulness')
+          .update({ vote })
+          .eq('id', existing.id)
+        return updError ? { error: updError } : { error: null }
+      }
+    } else {
+      // Nouveau vote
+      const { error: insError } = await supabase
+        .from('review_helpfulness')
+        .insert({ review_id: reviewId, user_id: userId, vote })
+      return insError ? { error: insError } : { error: null }
+    }
+  },
+
+  /**
+   * Récupère le vote de l'utilisateur pour un avis spécifique
+   */
+  async getUserReviewVote(reviewId, userId) {
+    const { data, error } = await supabase
+      .from('review_helpfulness')
+      .select('vote')
+      .eq('review_id', reviewId)
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) return { vote: null, error }
+    return { vote: data?.vote || null, error: null }
+  },
+
+  /**
+   * Ajoute une réponse admin à un avis
+   */
+  async addReviewReply(reviewId, adminId, content) {
+    const { data, error } = await supabase
+      .from('review_replies')
+      .insert({
+        review_id: reviewId,
+        user_id: adminId,
+        content
+      })
+      .select()
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  /**
+   * Modère un avis (changer le status)
+   */
+  async moderateReview(reviewId, status, adminResponse = null) {
+    if (!['pending', 'approved', 'rejected', 'spam'].includes(status)) {
+      return { error: 'Statut invalide' }
+    }
+
+    const updateData = { status }
+    if (adminResponse) {
+      updateData.admin_response = adminResponse
+      updateData.responded_at = new Date()
+    }
+
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .update(updateData)
+      .eq('id', reviewId)
+      .select()
+      .single()
+
+    if (error) return { data: null, error }
+    return { data, error: null }
+  },
+
+  /**
+   * Récupère les statistiques d'avis pour un produit
+   */
+  async getReviewStats(productId) {
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .select('rating', { count: 'exact' })
+      .eq('product_id', productId)
+      .eq('status', 'approved')
+      .is('deleted_at', null)
+
+    if (error) return { stats: null, error }
+
+    const total = data.length
+    if (total === 0) {
+      return {
+        stats: { average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } },
+        error: null
+      }
+    }
+
+    const sum = data.reduce((acc, r) => acc + r.rating, 0)
+    const average = parseFloat((sum / total).toFixed(2))
+
+    const distribution = { 1:0, 2:0, 3:0, 4:0, 5:0 }
+    data.forEach(r => { distribution[r.rating]++ })
+
+    return {
+      stats: { average, total, distribution },
+      error: null
+    }
+  },
+
+  /**
+   * Récupère les avis d'un utilisateur
+   */
+  async getUserReviews(userId) {
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .select(`
+        *,
+        product:product_id (id, nom, slug, image_principale)
+      `)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
 
     if (error) return { data: null, error }
     return { data, error: null }
@@ -586,14 +989,37 @@ export const productService = {
           quantite,
           prix_unitaire,
           product:product_id (
-            nom,
-            full_description,
-            image_principale,
-            product_images (
+            *,
+            categorie:product_categories (
+              id,
+              nom,
+              slug,
+              description,
               image_url,
-              is_primary,
+              parent_id,
+              is_active
+            ),
+            product_images (
+              id,
+              image_url,
               position,
-              alt_text
+              is_primary,
+              alt_text,
+              created_at
+            ),
+            videos (
+              id,
+              titre,
+              description,
+              url,
+              type,
+              module,
+              date_publication,
+              date_expiration,
+              statut,
+              thumbnail_url,
+              created_at,
+              updated_at
             )
           )
         )
@@ -607,7 +1033,7 @@ export const productService = {
       ...order,
       order_items: order.order_items.map(item => ({
         ...item,
-        product: item.product ? _normalizeProductImages(item.product) : null
+        product: item.product ? _normalizeProductComplete(item.product) : null
       }))
     }))
 
@@ -653,18 +1079,37 @@ export const productService = {
           notes,
           added_at,
           product:product_id (
-            id,
-            nom,
-            description_courte,
-            full_description,
-            prix_vente,
-            stock,
-            image_principale,
-            product_images (
+            *,
+            categorie:product_categories (
+              id,
+              nom,
+              slug,
+              description,
               image_url,
-              is_primary,
+              parent_id,
+              is_active
+            ),
+            product_images (
+              id,
+              image_url,
               position,
-              alt_text
+              is_primary,
+              alt_text,
+              created_at
+            ),
+            videos (
+              id,
+              titre,
+              description,
+              url,
+              type,
+              module,
+              date_publication,
+              date_expiration,
+              statut,
+              thumbnail_url,
+              created_at,
+              updated_at
             )
           )
         ),
@@ -678,22 +1123,15 @@ export const productService = {
       .single()
 
     if (error) return { data: null, error }
-    return { data: _normalizeCartImages(data), error: null }
+    return { data: _normalizeCartComplete(data), error: null }
   }
 }
 
 // ============================================================
-// HELPERS PRIVÉS
+// HELPERS PRIVÉS (COMPLETS) – CORRIGÉS POUR RÉTROCOMPATIBILITÉ
 // ============================================================
 
-/**
- * Normalise un produit :
- * - Trie les images par position
- * - Détermine l'image principale
- * - Ajoute thumbnailUrl
- * - Conserve full_description
- */
-function _normalizeProductImages(product) {
+function _normalizeProductComplete(product) {
   if (!product) return product
 
   const images = (product.product_images ?? [])
@@ -706,29 +1144,35 @@ function _normalizeProductImages(product) {
     images[0] ||
     null
 
-  const thumbnailUrl =
-    primaryImage?.image_url || product.image_principale || null
+  const thumbnailUrl = primaryImage?.image_url || product.image_principale || null
+
+  const videos = (product.videos ?? [])
+    .slice()
+    .sort((a, b) => new Date(b.date_publication) - new Date(a.date_publication))
+
+  const categoryObject = product.categorie || null
+  const categoryName   = categoryObject?.nom || null
+
+  const { categorie, ...rest } = product
 
   return {
-    ...product,
+    ...rest,
+    category: categoryObject,
+    categorie: categoryName,
     images,
     primaryImage,
     thumbnailUrl,
-    // full_description est déjà présent dans le select
+    videos,
   }
 }
 
-/**
- * Applique la normalisation aux produits dans les cart_items
- */
-function _normalizeCartImages(cart) {
+function _normalizeCartComplete(cart) {
   if (!cart) return cart
-
   return {
     ...cart,
     cart_items: (cart.cart_items ?? []).map(item => ({
       ...item,
-      product: item.product ? _normalizeProductImages(item.product) : null
+      product: item.product ? _normalizeProductComplete(item.product) : null
     }))
   }
 }

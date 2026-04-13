@@ -17,7 +17,6 @@ export default function ContentCard({ content }) {
   }
 
   const handleDownload = () => {
-    // Pour une image ou vidéo, on peut proposer le téléchargement via un lien
     const link = document.createElement('a')
     link.href = content.contenu
     link.download = content.contenu.split('/').pop() || 'fichier'
@@ -90,8 +89,8 @@ export default function ContentCard({ content }) {
           border-bottom: 1px solid rgba(255,255,255,0.05);
         }
         .content-body {
-          padding: 16px;
           flex: 1;
+          padding: 0;
         }
         .content-text {
           font-size: 13px;
@@ -99,10 +98,11 @@ export default function ContentCard({ content }) {
           line-height: 1.5;
           white-space: pre-wrap;
           word-break: break-word;
+          padding: 16px;
         }
         .content-media {
-          max-width: 100%;
-          border-radius: 8px;
+          width: 100%;
+          display: block;
         }
         .content-footer {
           display: flex;

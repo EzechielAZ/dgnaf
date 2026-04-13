@@ -228,17 +228,29 @@ export function VideoPlayer({ video, onFinish }) {
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=DM+Sans:wght@400;500&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');
 
+        /* ── WRAPPER : hauteur fixe, le video s'adapte dedans ── */
         .player-wrap {
           position: relative;
           width: 100%;
+          height: 62vh;
+          max-height: 520px;
           background: #000;
           border-radius: 16px;
           overflow: hidden;
           cursor: pointer;
           user-select: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
-        .player-video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; }
+        /* ── VIDEO : remplit la hauteur, ratio préservé par object-fit ── */
+        .player-video {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
 
         /* Controls overlay */
         .player-controls {
@@ -672,7 +684,7 @@ export default function VideoWatchPage() {
 
         {/* Main */}
         <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px' }}>
-          {/* Player */}
+          {/* Player — pas de wrapper supplémentaire, le composant gère sa propre hauteur */}
           <div style={{ marginBottom: 28 }}>
             <VideoPlayer video={currentVideo} onFinish={handleFinish} />
           </div>

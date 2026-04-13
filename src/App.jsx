@@ -15,10 +15,22 @@ import { ReferralPage } from './features/referral'
 import { ShopPage, ProductPage, CommissionsPage } from './features/ecommerce'
 import SearchPage from './features/ecommerce/search/pages/SearchPage'
 import CartPageMobile from './features/ecommerce/pages/CartPage'
+import CheckoutPage from './features/ecommerce/components/Checkout/CheckoutPage'
 import { SupportPage, NewTicketPage, TicketPage } from './features/support'
-import { MarketingHub} from './features/marketing'
+import { MarketingHub } from './features/marketing'
 import Accueil from './pages/Accueil'
 import ReferralRedirect from './pages/ReferralRedirect'
+
+// Video Rewards
+import VideoRewardsPage from './features/video-rewards/pages/VideoRewardsPage'
+import VideoPlayerPage from './features/video-rewards/pages/VideoPlayerPage'
+
+// Pages pour vérification d'âge
+import CompleteProfile from './features/auth/pages/CompleteProfile'
+import AgeRestricted from './pages/AgeRestricted'
+
+// ⭐ Nouvelle page : ressources marketing par produit
+import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPage'
 
 function App() {
   return (
@@ -45,6 +57,10 @@ function App() {
               <Route path="/marketing" element={<MarketingHub />} />
               <Route path="/boutique" element={<ShopPage />} />
               <Route path="/commissions" element={<CommissionsPage />} />
+              
+              {/* Video Rewards : liste et lecteur direct */}
+              <Route path="/video-rewards" element={<VideoRewardsPage />} />
+              <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
             </Route>
           </Route>
 
@@ -54,9 +70,18 @@ function App() {
               <Route path="/produit/:id" element={<ProductPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/panier" element={<CartPageMobile />} />
+              <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+              <Route path="/commandes/:orderId" element={<CheckoutPage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/support/nouveau" element={<NewTicketPage />} />
               <Route path="/support/ticket/:id" element={<TicketPage />} />
+
+              {/* Routes pour la vérification d'âge */}
+              <Route path="/complete-profile" element={<CompleteProfile />} />
+              <Route path="/age-restricted" element={<AgeRestricted />} />
+
+              {/* ⭐ Ressources marketing par produit */}
+              <Route path="/produit/:productId/ressources-marketing" element={<ProductMarketingPage />} />
             </Route>
           </Route>
 

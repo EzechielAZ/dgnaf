@@ -1,31 +1,58 @@
+// features/videos/services/videoService.js
 import { supabase } from '../../../shared/lib/supabase'
 
 export const videoService = {
-  // Récupérer toutes les vidéos disponibles pour l'utilisateur
+  // Vérifie si l'utilisateur est majeur (18+)
+  checkAdult(dateNaissance) {
+    if (!dateNaissance) return null // null = non défini
+    const birth = new Date(dateNaissance)
+    const today = new Date()
+    let age = today.getFullYear() - birth.getFullYear()
+    const m = today.getMonth() - birth.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+    return age >= 18
+  },
+
+  // Récupère toutes les vidéos disponibles pour l'utilisateur (avec filtrage d'âge)
   async getAvailableVideos(userId) {
     const today = new Date().toISOString()
 
-    // Vidéos permanentes + vidéo hebdo si disponible
-    const { data, error } = await supabase
+    // Récupérer la date de naissance de l'utilisateur
+    const { data: user, error: userError } = await supabase
+      .from('users')
+      .select('date_naissance')
+      .eq('id', userId)
+      .single()
+    if (userError) return { data: null, error: userError }
+
+    const isAdult = this.checkAdult(user?.date_naissance)
+
+    // Requête de base : vidéos publiées, non expirées (hebdomadaires)
+    let query = supabase
       .from('videos')
       .select('*')
       .eq('statut', 'publie')
       .or(`type.eq.permanente,and(type.eq.hebdomadaire,date_expiration.gt.${today},date_publication.lt.${today})`)
       .order('date_publication', { ascending: false })
 
+    const { data, error } = await query
     if (error) return { data: null, error }
 
-    // Marquer les vidéos déjà regardées par l'utilisateur
+    // Filtrer les vidéos restreintes si l'utilisateur n'est pas majeur
+    let filtered = data
+    if (!isAdult) {
+      filtered = data.filter(v => !v.restricted)
+    }
+
+    // Marquer les vidéos déjà regardées
     const { data: watches, error: watchesError } = await supabase
       .from('video_watches')
       .select('video_id')
       .eq('user_id', userId)
-
     if (watchesError) return { data: null, error: watchesError }
 
     const watchedIds = new Set(watches.map(w => w.video_id))
-
-    const videosWithStatus = data.map(video => ({
+    const videosWithStatus = filtered.map(video => ({
       ...video,
       alreadyWatched: watchedIds.has(video.id)
     }))
@@ -33,7 +60,7 @@ export const videoService = {
     return { data: videosWithStatus, error: null }
   },
 
-  // Récupérer une vidéo spécifique
+  // Récupère une vidéo spécifique avec vérification d'âge
   async getVideoById(videoId, userId) {
     const { data: video, error } = await supabase
       .from('videos')
@@ -41,17 +68,29 @@ export const videoService = {
       .eq('id', videoId)
       .eq('statut', 'publie')
       .single()
-
     if (error) return { data: null, error }
 
-    // Vérifier si l'utilisateur a déjà regardé
+    // Vérification d'âge pour les vidéos restreintes
+    if (video.restricted) {
+      const { data: user, error: userError } = await supabase
+        .from('users')
+        .select('date_naissance')
+        .eq('id', userId)
+        .single()
+      if (userError) return { data: null, error: userError }
+      const isAdult = this.checkAdult(user?.date_naissance)
+      if (!isAdult) {
+        return { data: null, error: { message: 'Contenu réservé aux 18 ans et plus' } }
+      }
+    }
+
+    // Vérifier si déjà regardée
     const { data: watch, error: watchError } = await supabase
       .from('video_watches')
       .select('*')
       .eq('user_id', userId)
       .eq('video_id', videoId)
       .maybeSingle()
-
     if (watchError) return { data: null, error: watchError }
 
     return {
@@ -64,128 +103,74 @@ export const videoService = {
     }
   },
 
-  // Récupérer les paramètres de points (depuis la table settings)
+  // Récupère les paramètres de points depuis app_settings
   async getPointsSettings() {
+    const keys = [
+      'video.points.per_second',
+      'video.min_watch_seconds',
+      'video.max_points_per_video',
+      'video.commission.direct_percent',
+      'video.commission.indirect_percent'
+    ]
     const { data, error } = await supabase
-      .from('settings')
-      .select('*')
-      .in('cle', ['points_par_minute', 'commission_niveau1_pourcent', 'commission_niveau2_pourcent'])
-
+      .from('app_settings')
+      .select('key, value')
+      .in('key', keys)
     if (error) return { data: null, error }
 
     const settings = {}
     data.forEach(item => {
-      settings[item.cle] = item.valeur
+      settings[item.key] = item.value
     })
-
     return { data: settings, error: null }
   },
 
-  // Enregistrer un visionnage et calculer les points
+  // Enregistre un visionnage en utilisant la RPC (logique métier centralisée)
   async recordWatch(userId, videoId, tempsRegarde) {
-    // 1. Récupérer les paramètres
-    const { data: settings, error: settingsError } = await this.getPointsSettings()
-    if (settingsError) return { error: settingsError }
-
-    const pointsParMinute = Number(settings.points_par_minute) || 10
-    const pointsGagnes = (tempsRegarde / 60) * pointsParMinute
-
-    // 2. Insérer le visionnage
-    const { data: watch, error: watchError } = await supabase
-      .from('video_watches')
-      .insert({
-        user_id: userId,
-        video_id: videoId,
-        temps_regarde: tempsRegarde,
-        points_gagnes: pointsGagnes
-      })
-      .select()
-      .single()
-
-    if (watchError) return { error: watchError }
-
-    // 3. Ajouter les points personnels
-    const { error: pointsError } = await supabase
-      .from('point_transactions')
-      .insert({
-        user_id: userId,
-        montant: pointsGagnes,
-        categorie: 'personnel',
-        source_type: 'video',
-        source_id: watch.id
-      })
-
-    if (pointsError) return { error: pointsError }
-
-    // 4. Distribuer les points aux parrains (niveau 1 et 2)
-    await this.distributeReferralPoints(userId, pointsGagnes, watch.id)
-
-    return { data: watch, error: null }
+    const { data, error } = await supabase.rpc('record_video_watch', {
+      p_user_id: userId,
+      p_video_id: videoId,
+      p_duration_watched: tempsRegarde,
+      p_idempotency_key: crypto.randomUUID()
+    })
+    if (error) return { error }
+    const result = data && data[0] ? data[0] : { success: false, points_awarded: 0, message: 'Erreur inconnue' }
+    if (!result.success) {
+      return { error: { message: result.message } }
+    }
+    return { data: { points_gagnes: result.points_awarded }, error: null }
   },
 
-  // Distribuer les points aux parrains
+  // Distribution aux parrains (dépréciée : gérée par la RPC)
   async distributeReferralPoints(userId, pointsGagnes, watchId) {
-    // Récupérer le parrain direct
-    const { data: referral, error: refError } = await supabase
-      .from('referrals')
-      .select('parrain_id')
-      .eq('filleul_id', userId)
-      .single()
-
-    if (refError || !referral) return // Pas de parrain
-
-    const parrainDirectId = referral.parrain_id
-
-    // Récupérer les pourcentages
-    const { data: settings } = await this.getPointsSettings()
-    const pourcentN1 = Number(settings.commission_niveau1_pourcent) || 10
-    const pourcentN2 = Number(settings.commission_niveau2_pourcent) || 5
-
-    // Points pour le niveau 1
-    const pointsN1 = (pointsGagnes * pourcentN1) / 100
-
-    if (pointsN1 > 0) {
-      await supabase.from('point_transactions').insert({
-        user_id: parrainDirectId,
-        montant: pointsN1,
-        categorie: 'direct',
-        source_type: 'video',
-        source_id: watchId
-      })
-    }
-
-    // Récupérer le parrain indirect (parrain du parrain)
-    const { data: ref2, error: ref2Error } = await supabase
-      .from('referrals')
-      .select('parrain_id')
-      .eq('filleul_id', parrainDirectId)
-      .single()
-
-    if (!ref2Error && ref2) {
-      const pointsN2 = (pointsGagnes * pourcentN2) / 100
-      if (pointsN2 > 0) {
-        await supabase.from('point_transactions').insert({
-          user_id: ref2.parrain_id,
-          montant: pointsN2,
-          categorie: 'indirect',
-          source_type: 'video',
-          source_id: watchId
-        })
-      }
-    }
+    console.warn('distributeReferralPoints est déprécié, la RPC record_video_watch gère les commissions')
+    return
   },
 
-  // Vérifier si l'utilisateur peut regarder la vidéo (pas déjà regardée + pas expirée)
+  // Vérifie si l'utilisateur peut regarder la vidéo (âge + expiration + déjà vu optionnel)
   async canWatch(videoId, userId) {
     const { data: video, error } = await supabase
       .from('videos')
-      .select('type, date_expiration')
+      .select('type, date_expiration, restricted')
       .eq('id', videoId)
       .single()
-
     if (error) return { canWatch: false, reason: 'Vidéo introuvable' }
 
-    // Vérifier expiration pour vidéo hebdo
+    // Vérification âge pour restreint
+    if (video.restricted) {
+      const { data: user, error: userError } = await supabase
+        .from('users')
+        .select('date_naissance')
+        .eq('id', userId)
+        .single()
+      if (userError) return { canWatch: false, reason: 'Erreur profil' }
+      const isAdult = this.checkAdult(user?.date_naissance)
+      if (!isAdult) {
+        return { canWatch: false, reason: 'Contenu réservé aux 18 ans et plus' }
+      }
+    }
+
+    // Vérifier expiration pour vidéo hebdomadaire
     if (video.type === 'hebdomadaire') {
       const now = new Date()
       const expiration = new Date(video.date_expiration)
@@ -194,17 +179,7 @@ export const videoService = {
       }
     }
 
-    // Vérifier si déjà regardée
-    const { count, error: countError } = await supabase
-      .from('video_watches')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('video_id', videoId)
-
-    if (!countError && count > 0) {
-      return { canWatch: false, reason: 'Vous avez déjà regardé cette vidéo' }
-    }
-
+    // La vérification "déjà regardée" est déléguée à la RPC (selon allow_multiple)
     return { canWatch: true, reason: null }
   }
 }

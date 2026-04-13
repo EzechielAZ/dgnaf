@@ -16,6 +16,27 @@ export const AuthProvider = ({ children }) => {
   const mountedRef = useRef(true)
   const initializedRef = useRef(false)
 
+  // ─────────────────────────────────────────────────────────────
+  // Vérification de l'âge
+  // ─────────────────────────────────────────────────────────────
+  const isAdult = useCallback(() => {
+    if (!profile?.date_naissance) return null // null = non défini
+    const birthDate = new Date(profile.date_naissance)
+    const today = new Date()
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const m = today.getMonth() - birthDate.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--
+    return age >= 18
+  }, [profile?.date_naissance])
+
+  // Vérifie si le profil est complet (date de naissance renseignée)
+  const isProfileComplete = useCallback(() => {
+    return !!(profile?.date_naissance && profile?.pays)
+  }, [profile?.date_naissance, profile?.pays])
+
+  // ─────────────────────────────────────────────────────────────
+  // Chargement du profil utilisateur
+  // ─────────────────────────────────────────────────────────────
   const loadUserProfile = useCallback(async (userId) => {
     if (!userId || profileLoadingRef.current) return
 
@@ -34,6 +55,50 @@ export const AuthProvider = ({ children }) => {
     }
   }, [])
 
+  // ─────────────────────────────────────────────────────────────
+  // Rafraîchissement du profil (appelé après mise à jour)
+  // ─────────────────────────────────────────────────────────────
+  const refreshProfile = useCallback(async () => {
+    if (!user?.id) return
+    try {
+      const { data, error: profileError } = await authService.getUserProfile(user.id)
+      if (!profileError && data && mountedRef.current) {
+        setProfile(data)
+      }
+    } catch (err) {
+      console.error('[AuthContext] Erreur refresh profil:', err)
+    }
+  }, [user?.id])
+
+  // ─────────────────────────────────────────────────────────────
+  // Mise à jour du profil (date de naissance, etc.)
+  // ─────────────────────────────────────────────────────────────
+  const updateProfile = useCallback(async (updates) => {
+    if (!user) return { success: false, error: 'Non authentifié' }
+
+    setLoading(true)
+    try {
+      const { data, error: updateError } = await authService.updateProfile(user.id, updates)
+      if (updateError) {
+        setError(updateError.message)
+        setLoading(false)
+        return { success: false, error: updateError }
+      }
+
+      // Recharger le profil complet
+      await refreshProfile()
+      setLoading(false)
+      return { success: true, data }
+    } catch (err) {
+      setError(err.message)
+      setLoading(false)
+      return { success: false, error: err }
+    }
+  }, [user, refreshProfile])
+
+  // ─────────────────────────────────────────────────────────────
+  // Auth state change
+  // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     mountedRef.current = true
 
@@ -44,7 +109,7 @@ export const AuthProvider = ({ children }) => {
       initializedRef.current = true
     }
 
-    // Sécurité : Si INITIAL_SESSION ne répond pas après 8s (ex: problème réseau)
+    // Sécurité : Timeout 8s
     const initTimeout = setTimeout(() => {
       if (!initializedRef.current && mountedRef.current) {
         console.warn('[AuthContext] Timeout INITIAL_SESSION, fallback anonyme')
@@ -69,13 +134,11 @@ export const AuthProvider = ({ children }) => {
           if (session?.user) {
             setUser(session.user)
             setProfile(null)
-            // Ne bloque pas l'app sur le chargement du profil
-            loadUserProfile(session.user.id)
+            await loadUserProfile(session.user.id)
           } else {
             setUser(null)
             setProfile(null)
           }
-
           clearTimeout(initTimeout)
           resolveAuthInit()
           return
@@ -85,7 +148,7 @@ export const AuthProvider = ({ children }) => {
           if (session?.user) {
             setUser(session.user)
             setProfile(null)
-            loadUserProfile(session.user.id)
+            await loadUserProfile(session.user.id)
           }
           resolveAuthInit()
           return
@@ -111,6 +174,9 @@ export const AuthProvider = ({ children }) => {
     }
   }, [loadUserProfile])
 
+  // ─────────────────────────────────────────────────────────────
+  // Login, Register, Logout
+  // ─────────────────────────────────────────────────────────────
   const login = async (credentials) => {
     setLoading(true)
     setError(null)
@@ -164,28 +230,6 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  const updateProfile = async (updates) => {
-    if (!user) return { success: false, error: 'Non authentifié' }
-
-    setLoading(true)
-    try {
-      const { data, error: updateError } = await authService.updateProfile(user.id, updates)
-      if (updateError) {
-        setError(updateError.message)
-        setLoading(false)
-        return { success: false, error: updateError }
-      }
-
-      setProfile(data)
-      setLoading(false)
-      return { success: true, data }
-    } catch (err) {
-      setError(err.message)
-      setLoading(false)
-      return { success: false, error: err }
-    }
-  }
-
   const isAuthenticated = user != null && user !== undefined
 
   return (
@@ -198,8 +242,20 @@ export const AuthProvider = ({ children }) => {
       register,
       logout,
       updateProfile,
+      refreshProfile,
       isAuthenticated,
-      isAdmin: profile?.role === 'admin'
+      isAdmin: profile?.role === 'admin',
+      // Nouvelles fonctions
+      isAdult,               // true/false/null (null = non défini)
+      isProfileComplete,     // true/false
+      userAge: profile?.date_naissance ? (() => {
+        const birth = new Date(profile.date_naissance)
+        const today = new Date()
+        let age = today.getFullYear() - birth.getFullYear()
+        const m = today.getMonth() - birth.getMonth()
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+        return age
+      })() : null
     }}>
       {children}
     </AuthContext.Provider>

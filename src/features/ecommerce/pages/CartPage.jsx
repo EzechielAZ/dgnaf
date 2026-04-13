@@ -1,65 +1,29 @@
-// ========== CART PAGE — MOBILE OPTIMIZED ==========
-// Charte: Violet #6C3FC8 · Bleu #2B6FE8 · Orange #F97316 · Blanc #FFFFFF
+// ========== CART PAGE — ULTRA PRO, FINES PROPORTIONS ==========
+// ADN: Violet #6C3FC8 · Bleu #2B6FE8 · Orange #DE6936 · Blanc #FFFFFF
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useProducts } from '../hooks/useProducts'
+import { Trash2, ChevronLeft, ShoppingBag, Tag, Zap } from 'lucide-react'
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
+// ─── Composant panier vide ──────────────────────────────────────────────────
 const EmptyCart = () => {
   const navigate = useNavigate()
   return (
-    <div style={{
-      display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center',
-      padding: '72px 24px', gap: 20, textAlign: 'center',
-      flex: 1,
-    }}>
-      <div style={{
-        width: 80, height: 80,
-        background: 'rgba(108,63,200,0.08)',
-        border: '1px solid rgba(108,63,200,0.15)',
-        borderRadius: 24,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(108,63,200,0.5)" strokeWidth="1.5">
-          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-          <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
-        </svg>
+    <div className="empty-cart">
+      <div className="empty-icon">
+        <ShoppingBag size={32} strokeWidth={1.2} />
       </div>
-      <div>
-        <p style={{ fontFamily: 'Syne, sans-serif', fontSize: 18, fontWeight: 700, color: 'rgba(255,255,255,0.7)', marginBottom: 8 }}>
-          Panier vide
-        </p>
-        <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.3)', fontWeight: 300, lineHeight: 1.6, maxWidth: 220 }}>
-          Ajoutez des produits depuis la boutique pour commencer.
-        </p>
-      </div>
-      <button
-        onClick={() => navigate('/boutique')}
-        style={{
-          marginTop: 8,
-          padding: '14px 28px',
-          background: 'linear-gradient(135deg, #6C3FC8, #2B6FE8)',
-          border: 'none', borderRadius: 14,
-          fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 700,
-          color: '#fff', cursor: 'pointer',
-        }}>
+      <p className="empty-title">Panier vide</p>
+      <p className="empty-desc">Ajoutez des produits depuis la boutique pour commencer.</p>
+      <button className="empty-btn" onClick={() => navigate('/boutique')}>
         Explorer la boutique
       </button>
     </div>
   )
 }
 
-const ProductIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5">
-    <rect x="3" y="3" width="18" height="18" rx="2"/>
-    <circle cx="8.5" cy="8.5" r="1.5"/>
-    <polyline points="21 15 16 10 5 21"/>
-  </svg>
-)
-
+// ─── Article du panier ──────────────────────────────────────────────────────
 const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
   const [updating, setUpdating] = useState(false)
   const subtotal = item.prix_unitaire * item.quantite
@@ -77,110 +41,43 @@ const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
     finally { setUpdating(false) }
   }
 
-  return (
-    <div style={{
-      display: 'flex', gap: 14,
-      padding: '16px 0',
-      borderBottom: '1px solid rgba(255,255,255,0.05)',
-      opacity: updating ? 0.45 : 1,
-      pointerEvents: updating ? 'none' : 'auto',
-      transition: 'opacity 0.2s',
-    }}>
-      {/* Thumb */}
-      <div style={{
-        width: 60, height: 60, flexShrink: 0,
-        background: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.07)',
-        borderRadius: 14, overflow: 'hidden',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {item.product?.image_principale
-          ? <img src={item.product.image_principale} alt={item.product.nom} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          : <ProductIcon />
-        }
-      </div>
+  const thumbnail = item.product?.primaryImage?.image_url || item.product?.image_principale
 
-      {/* Right block */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {/* Name + remove */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-          <p style={{
-            fontFamily: 'Syne, sans-serif', fontSize: 14, fontWeight: 600,
-            color: 'rgba(255,255,255,0.9)', lineHeight: 1.3,
-            overflow: 'hidden', display: '-webkit-box',
-            WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-          }}>
-            {item.product?.nom || 'Produit'}
-          </p>
-          <button onClick={handleRemove} style={{
-            flexShrink: 0, width: 30, height: 30,
-            background: 'rgba(239,68,68,0.07)',
-            border: '1px solid rgba(239,68,68,0.12)',
-            borderRadius: 8,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'rgba(239,68,68,0.55)', cursor: 'pointer',
-          }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+  return (
+    <div className={`cart-item ${updating ? 'updating' : ''}`}>
+      <div className="cart-item-thumb">
+        {thumbnail ? (
+          <img src={thumbnail} alt={item.product?.nom} />
+        ) : (
+          <ShoppingBag size={20} strokeWidth={1.2} />
+        )}
+      </div>
+      <div className="cart-item-info">
+        <div className="cart-item-header">
+          <p className="cart-item-name">{item.product?.nom || 'Produit'}</p>
+          <button className="cart-item-remove" onClick={handleRemove}>
+            <Trash2 size={12} strokeWidth={1.5} />
           </button>
         </div>
-
-        {/* Price + stepper row */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <p style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
-            {item.prix_unitaire?.toLocaleString()} FCFA / u.
-          </p>
-
-          {/* Stepper */}
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <button
-              onClick={() => handleUpdate(item.quantite - 1)}
-              disabled={item.quantite <= 1}
-              style={{
-                width: 32, height: 32,
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '10px 0 0 10px',
-                color: item.quantite > 1 ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.15)',
-                cursor: item.quantite > 1 ? 'pointer' : 'not-allowed',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 16, fontWeight: 300,
-              }}>−</button>
-            <div style={{
-              width: 38, height: 32,
-              background: 'rgba(255,255,255,0.03)',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
-              borderBottom: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontFamily: 'DM Mono, monospace', fontSize: 14, fontWeight: 500, color: '#fff',
-            }}>{item.quantite}</div>
-            <button
-              onClick={() => handleUpdate(item.quantite + 1)}
-              style={{
-                width: 32, height: 32,
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '0 10px 10px 0',
-                color: 'rgba(255,255,255,0.6)', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 16, fontWeight: 300,
-              }}>+</button>
+        <div className="cart-item-meta">
+          <span className="cart-item-price">{item.prix_unitaire.toLocaleString()} FCFA</span>
+          <div className="cart-item-stepper">
+            <button onClick={() => handleUpdate(item.quantite - 1)} disabled={item.quantite <= 1}>
+              −
+            </button>
+            <span>{item.quantite}</span>
+            <button onClick={() => handleUpdate(item.quantite + 1)}>
+              +
+            </button>
           </div>
-
-          {/* Subtotal */}
-          <div style={{ textAlign: 'right', minWidth: 72 }}>
-            <p style={{ fontFamily: 'DM Mono, monospace', fontSize: 14, fontWeight: 500, color: '#fff' }}>
-              {subtotal.toLocaleString()}
-            </p>
-            <p style={{ fontSize: 9, color: 'rgba(255,255,255,0.25)', letterSpacing: '0.05em' }}>FCFA</p>
-          </div>
+          <span className="cart-item-subtotal">{subtotal.toLocaleString()} FCFA</span>
         </div>
       </div>
     </div>
   )
 }
 
+// ─── Input code promo ───────────────────────────────────────────────────────
 const CouponInput = ({ onApply, appliedCoupon, onRemove }) => {
   const [code, setCode] = useState('')
   const [applying, setApplying] = useState(false)
@@ -199,136 +96,66 @@ const CouponInput = ({ onApply, appliedCoupon, onRemove }) => {
 
   if (appliedCoupon) {
     return (
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        background: 'rgba(74,222,128,0.07)',
-        border: '1px solid rgba(74,222,128,0.18)',
-        borderRadius: 12, padding: '12px 14px',
-      }}>
-        <div style={{
-          width: 28, height: 28, background: 'rgba(74,222,128,0.12)',
-          borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5">
-            <path d="M20 6L9 17l-5-5"/>
-          </svg>
+      <div className="coupon-active">
+        <div className="coupon-active-icon">
+          <Tag size={14} strokeWidth={1.5} />
         </div>
-        <div style={{ flex: 1 }}>
-          <p style={{ fontSize: 13, fontWeight: 600, color: '#4ADE80' }}>{appliedCoupon.coupon?.code}</p>
-          <p style={{ fontSize: 11, color: 'rgba(74,222,128,0.6)' }}>Code promo appliqué</p>
+        <div className="coupon-active-info">
+          <p className="coupon-active-code">{appliedCoupon.coupon?.code}</p>
+          <p className="coupon-active-label">Code promo appliqué</p>
         </div>
-        <p style={{ fontFamily: 'DM Mono, monospace', fontSize: 14, color: '#4ADE80', fontWeight: 500 }}>
-          -{appliedCoupon.discount_amount?.toLocaleString()} FCFA
-        </p>
-        <button onClick={onRemove} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.25)', cursor: 'pointer', padding: 4 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
+        <p className="coupon-active-discount">-{appliedCoupon.discount_amount?.toLocaleString()} FCFA</p>
+        <button onClick={onRemove} className="coupon-active-remove">
+          <Trash2 size={12} strokeWidth={1.5} />
         </button>
       </div>
     )
   }
 
   return (
-    <div>
+    <div className="coupon-section">
       {!open ? (
-        <button
-          onClick={() => setOpen(true)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            background: 'none',
-            border: '1px dashed rgba(108,63,200,0.3)',
-            borderRadius: 12, padding: '11px 16px', width: '100%',
-            color: 'rgba(108,63,200,0.7)', cursor: 'pointer',
-            fontSize: 13, fontWeight: 500,
-          }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M7 7H4a2 2 0 00-2 2v3l1 1h18l1-1v-3a2 2 0 00-2-2h-3"/>
-            <path d="M9 7V4a1 1 0 012 0v3M13 7V4a1 1 0 012 0v3"/>
-          </svg>
-          J'ai un code promo
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginLeft: 'auto' }}>
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
+        <button className="coupon-trigger" onClick={() => setOpen(true)}>
+          <Tag size={14} strokeWidth={1.5} />
+          <span>J'ai un code promo</span>
+          <ChevronLeft size={12} strokeWidth={2} className="chevron-right" />
         </button>
       ) : (
-        <div style={{
-          background: 'rgba(108,63,200,0.06)',
-          border: '1px solid rgba(108,63,200,0.18)',
-          borderRadius: 12, padding: '14px',
-        }}>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 10, fontWeight: 400 }}>
-            Code promo
-          </p>
-          <div style={{ display: 'flex', gap: 8 }}>
+        <div className="coupon-form">
+          <p className="coupon-form-label">Code promo</p>
+          <div className="coupon-form-input">
             <input
               type="text"
               value={code}
               onChange={e => setCode(e.target.value.toUpperCase())}
               placeholder="EX: PROMO20"
               autoFocus
-              style={{
-                flex: 1,
-                background: 'rgba(255,255,255,0.05)',
-                border: `1px solid ${error ? 'rgba(239,68,68,0.35)' : 'rgba(255,255,255,0.1)'}`,
-                borderRadius: 10, padding: '12px 14px',
-                fontSize: 14, fontFamily: 'DM Mono, monospace',
-                color: '#fff', outline: 'none', letterSpacing: '0.08em',
-              }}
               onKeyPress={e => e.key === 'Enter' && handleApply()}
             />
-            <button
-              onClick={handleApply}
-              disabled={!code.trim() || applying}
-              style={{
-                padding: '12px 18px',
-                background: code.trim() ? 'linear-gradient(135deg, #6C3FC8, #2B6FE8)' : 'rgba(255,255,255,0.05)',
-                border: 'none', borderRadius: 10,
-                color: code.trim() ? '#fff' : 'rgba(255,255,255,0.25)',
-                fontSize: 13, fontWeight: 700, fontFamily: 'Syne, sans-serif',
-                cursor: code.trim() && !applying ? 'pointer' : 'not-allowed',
-                transition: 'all 0.2s',
-              }}>
+            <button onClick={handleApply} disabled={!code.trim() || applying}>
               {applying ? '...' : 'OK'}
             </button>
           </div>
-          {error && <p style={{ fontSize: 11, color: '#ef4444', marginTop: 6 }}>{error}</p>}
-          <button onClick={() => setOpen(false)} style={{
-            marginTop: 8, background: 'none', border: 'none',
-            color: 'rgba(255,255,255,0.2)', fontSize: 11, cursor: 'pointer',
-          }}>Annuler</button>
+          {error && <p className="coupon-error">{error}</p>}
+          <button className="coupon-cancel" onClick={() => setOpen(false)}>Annuler</button>
         </div>
       )}
     </div>
   )
 }
 
+// ─── Toast d'erreur ─────────────────────────────────────────────────────────
 const ErrorToast = ({ message, onClose }) => (
-  <div style={{
-    position: 'fixed', bottom: 140, left: '50%', transform: 'translateX(-50%)',
-    background: 'rgba(239,68,68,0.12)',
-    border: '1px solid rgba(239,68,68,0.25)',
-    borderRadius: 12, padding: '12px 18px',
-    display: 'flex', alignItems: 'center', gap: 10,
-    zIndex: 50, maxWidth: 340, width: 'calc(100% - 40px)',
-    animation: 'slideUp 0.3s ease',
-  }}>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
-      <circle cx="12" cy="12" r="10"/>
-      <line x1="12" y1="8" x2="12" y2="12"/>
-      <line x1="12" y1="16" x2="12.01" y2="16"/>
-    </svg>
-    <p style={{ flex: 1, fontSize: 13, color: 'rgba(239,68,68,0.9)', fontWeight: 400 }}>{message}</p>
-    <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer' }}>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-      </svg>
+  <div className="error-toast">
+    <Zap size={14} strokeWidth={1.5} />
+    <p>{message}</p>
+    <button onClick={onClose}>
+      <Trash2 size={10} strokeWidth={2} />
     </button>
   </div>
 )
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
-
+// ─── PAGE PRINCIPALE ────────────────────────────────────────────────────────
 export default function CartPageMobile() {
   const navigate = useNavigate()
   const [checkoutLoading, setCheckoutLoading] = useState(false)
@@ -350,7 +177,6 @@ export default function CartPageMobile() {
   const subtotal = getCartSubtotal()
   const total = getCartTotalWithDiscount()
   const itemsCount = cart.reduce((s, i) => s + i.quantite, 0)
-  const totalMarge = cart.reduce((s, i) => s + (i.marge_unitaire || 0) * i.quantite, 0)
 
   const handleCheckout = async () => {
     if (checkoutLoading || cart.length === 0) return
@@ -359,7 +185,8 @@ export default function CartPageMobile() {
     const result = await checkout()
     setCheckoutLoading(false)
     if (result.success) {
-      navigate(`/commandes/${result.orderId}`)
+      // Navigation vers la page de checkout avec l'ID de commande
+      navigate(`/checkout/${result.orderId}`)
     } else {
       setCheckoutError(result.error)
     }
@@ -368,287 +195,546 @@ export default function CartPageMobile() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
 
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        .cp-root {
-          min-height: 100dvh;
+        .cart-root {
+          min-height: 100vh;
           background: #080610;
           font-family: 'DM Sans', sans-serif;
           color: #fff;
+          max-width: 480px;
+          margin: 0 auto;
           display: flex;
           flex-direction: column;
-          max-width: 430px;
-          margin: 0 auto;
-          position: relative;
-          opacity: ${cartLoading ? 0.55 : 1};
-          transition: opacity 0.3s;
-          pointer-events: ${cartLoading ? 'none' : 'auto'};
         }
 
-        .cp-root::before {
-          content: '';
-          position: fixed;
-          top: -120px; left: 50%;
-          transform: translateX(-50%);
-          width: 340px; height: 340px;
-          background: radial-gradient(circle, rgba(108,63,200,0.18) 0%, transparent 70%);
-          pointer-events: none;
-          z-index: 0;
-        }
-
-        .cp-header {
-          position: sticky; top: 0; z-index: 10;
-          display: flex; align-items: center; justify-content: space-between;
+        /* Header */
+        .cart-header {
+          position: sticky;
+          top: 0;
+          z-index: 10;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
           padding: 20px 20px 16px;
-          background: rgba(8,6,16,0.85);
+          background: rgba(8, 6, 16, 0.92);
           backdrop-filter: blur(20px);
-          border-bottom: 1px solid rgba(255,255,255,0.05);
+          border-bottom: 0.5px solid rgba(255, 255, 255, 0.06);
         }
-
-        .cp-header-left { display: flex; align-items: center; gap: 12px; }
-
-        .cp-back-btn {
-          width: 38px; height: 38px;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.08);
-          border-radius: 12px;
+        .cart-header-left { display: flex; align-items: center; gap: 12px; }
+        .cart-back {
+          width: 36px; height: 36px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 0.5px solid rgba(255, 255, 255, 0.08);
+          border-radius: 10px;
           display: flex; align-items: center; justify-content: center;
-          color: rgba(255,255,255,0.6); cursor: pointer;
+          cursor: pointer;
+          color: rgba(255, 255, 255, 0.6);
+          transition: all 0.2s;
+        }
+        .cart-back:hover { background: rgba(255, 255, 255, 0.08); }
+        .cart-title {
+          font-size: 18px; font-weight: 600;
+          letter-spacing: -0.3px;
+        }
+        .cart-badge {
+          font-size: 10px; font-weight: 600;
+          background: rgba(108, 63, 200, 0.2);
+          color: #6C3FC8;
+          border-radius: 100px;
+          padding: 2px 8px;
+          margin-left: 8px;
         }
 
-        .cp-title {
-          font-family: 'Syne', sans-serif;
-          font-size: 18px; font-weight: 700; color: #fff;
+        /* Steps */
+        .cart-steps {
+          display: flex;
+          align-items: center;
+          padding: 16px 20px;
+          border-bottom: 0.5px solid rgba(255, 255, 255, 0.04);
         }
-
-        .cp-badge {
-          font-size: 11px; font-weight: 700;
-          background: #6C3FC8; color: #fff;
-          border-radius: 100px; padding: 3px 10px;
+        .step {
+          display: flex;
+          align-items: center;
+          gap: 6px;
         }
-
-        .cp-steps {
-          display: flex; align-items: center;
-          padding: 14px 20px;
-          position: relative; z-index: 1;
+        .step-dot {
+          width: 20px; height: 20px;
+          border-radius: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 9px; font-weight: 600;
         }
-
-        .cp-step { display: flex; align-items: center; gap: 6px; }
-
-        .cp-step-dot {
-          width: 22px; height: 22px; border-radius: 50%;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 10px; font-weight: 700;
+        .step-dot.active {
+          background: linear-gradient(135deg, #6C3FC8, #2B6FE8);
+          color: #fff;
         }
-
-        .cp-step-dot.active { background: linear-gradient(135deg, #6C3FC8, #2B6FE8); color: #fff; }
-        .cp-step-dot.inactive {
-          background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.25);
-          border: 1px solid rgba(255,255,255,0.07);
+        .step-dot.inactive {
+          background: rgba(255, 255, 255, 0.05);
+          border: 0.5px solid rgba(255, 255, 255, 0.08);
+          color: rgba(255, 255, 255, 0.2);
         }
-
-        .cp-step-label { font-size: 11px; font-weight: 500; }
-        .cp-step-label.active { color: rgba(255,255,255,0.7); }
-        .cp-step-label.inactive { color: rgba(255,255,255,0.2); }
-
-        .cp-step-line {
-          flex: 1; height: 1px;
-          background: rgba(255,255,255,0.07);
+        .step-label {
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+        }
+        .step-label.active { color: rgba(255, 255, 255, 0.7); }
+        .step-label.inactive { color: rgba(255, 255, 255, 0.2); }
+        .step-line {
+          flex: 1;
+          height: 0.5px;
+          background: rgba(255, 255, 255, 0.06);
           margin: 0 10px;
         }
 
-        .cp-scroll {
-          flex: 1; overflow-y: auto;
-          padding: 0 20px 160px;
-          position: relative; z-index: 1;
+        /* Scroll area */
+        .cart-scroll {
+          flex: 1;
+          overflow-y: auto;
+          padding: 0 20px 100px;
           scrollbar-width: none;
         }
-        .cp-scroll::-webkit-scrollbar { display: none; }
+        .cart-scroll::-webkit-scrollbar { display: none; }
 
-        .cp-section-label {
-          font-size: 10px; font-weight: 600;
-          letter-spacing: 0.1em; text-transform: uppercase;
-          color: rgba(255,255,255,0.2);
+        /* Section label */
+        .section-label {
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.2);
           padding: 20px 0 12px;
         }
 
-        .cp-marge {
-          display: flex; align-items: center;
-          background: rgba(249,115,22,0.07);
-          border: 1px solid rgba(249,115,22,0.15);
-          border-radius: 14px; padding: 14px 16px; margin: 0 0 4px;
+        /* Cart item */
+        .cart-item {
+          display: flex;
+          gap: 12px;
+          padding: 16px 0;
+          border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+          transition: opacity 0.2s;
         }
-
-        .cp-marge-icon {
-          width: 34px; height: 34px;
-          background: rgba(249,115,22,0.1);
-          border-radius: 10px; flex-shrink: 0;
-          display: flex; align-items: center; justify-content: center;
-        }
-
-        .cp-marge-title { font-size: 11px; color: rgba(249,115,22,0.7); font-weight: 400; margin-bottom: 2px; }
-        .cp-marge-val { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; color: #F97316; }
-
-        .cp-summary {
-          background: rgba(255,255,255,0.025);
-          border: 1px solid rgba(255,255,255,0.06);
-          border-radius: 18px; padding: 18px; margin-top: 4px;
-        }
-
-        .cp-sum-row {
-          display: flex; align-items: center; justify-content: space-between;
-          padding: 7px 0; font-size: 13px;
-          border-bottom: 1px solid rgba(255,255,255,0.04);
-        }
-        .cp-sum-row:last-of-type { border-bottom: none; }
-
-        .cp-sum-lbl { color: rgba(255,255,255,0.35); font-weight: 300; }
-        .cp-sum-val { font-family: 'DM Mono', monospace; color: rgba(255,255,255,0.65); }
-        .cp-sum-discount { color: #4ADE80; font-family: 'DM Mono', monospace; }
-        .cp-sum-shipping { font-size: 11px; color: #22C55E; font-weight: 500; }
-
-        .cp-total-row {
-          display: flex; align-items: center; justify-content: space-between;
-          padding-top: 14px; margin-top: 6px;
-          border-top: 1px solid rgba(255,255,255,0.08);
-        }
-
-        .cp-total-lbl { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #fff; }
-
-        .cp-total-val {
-          font-family: 'DM Mono', monospace;
-          font-size: 24px; font-weight: 500; color: #fff;
-          display: flex; align-items: baseline; gap: 5px;
-        }
-
-        .cp-total-currency {
-          font-size: 11px; color: rgba(255,255,255,0.3);
-          font-family: 'DM Sans', sans-serif; font-weight: 300;
-        }
-
-        .cp-skeleton {
-          background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
-          background-size: 200% 100%;
-          animation: shimmer 1.4s infinite;
-          border-radius: 10px;
-        }
-
-        @keyframes shimmer { to { background-position: -200% 0; } }
-
-        .cp-footer {
-          position: fixed;
-          bottom: 0; left: 50%; transform: translateX(-50%);
-          width: 100%; max-width: 430px;
-          padding: 16px 20px 28px;
-          background: linear-gradient(to top, rgba(8,6,16,1) 70%, transparent);
-          z-index: 20;
-          display: flex; flex-direction: column; gap: 10px;
-        }
-
-        .btn-checkout {
-          width: 100%; height: 56px;
-          background: linear-gradient(135deg, #6C3FC8 0%, #2B6FE8 100%);
-          border: none; border-radius: 16px;
-          font-family: 'Syne', sans-serif;
-          font-size: 15px; font-weight: 700;
-          color: #fff; cursor: pointer;
-          display: flex; align-items: center; justify-content: center; gap: 10px;
-          -webkit-tap-highlight-color: transparent;
-          box-shadow: 0 8px 32px rgba(108,63,200,0.35), 0 2px 8px rgba(43,111,232,0.25);
-          transition: transform 0.15s, box-shadow 0.15s;
-          touch-action: manipulation;
-        }
-
-        .btn-checkout:active { transform: scale(0.98); box-shadow: 0 4px 16px rgba(108,63,200,0.3); }
-        .btn-checkout:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
-
-        .btn-continue {
-          width: 100%; height: 44px;
-          background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(255,255,255,0.07);
+        .cart-item.updating { opacity: 0.4; pointer-events: none; }
+        .cart-item-thumb {
+          width: 56px; height: 56px;
+          flex-shrink: 0;
+          background: rgba(255, 255, 255, 0.03);
+          border: 0.5px solid rgba(255, 255, 255, 0.06);
           border-radius: 12px;
-          font-family: 'DM Sans', sans-serif;
-          font-size: 13px; font-weight: 500;
-          color: rgba(255,255,255,0.35); cursor: pointer;
-          display: flex; align-items: center; justify-content: center; gap: 6px;
-          -webkit-tap-highlight-color: transparent;
-          touch-action: manipulation;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
         }
-        .btn-continue:active { background: rgba(255,255,255,0.07); }
+        .cart-item-thumb img {
+          width: 100%; height: 100%;
+          object-fit: cover;
+        }
+        .cart-item-info {
+          flex: 1;
+          min-width: 0;
+        }
+        .cart-item-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+        .cart-item-name {
+          font-size: 13px;
+          font-weight: 500;
+          color: rgba(255, 255, 255, 0.9);
+          line-height: 1.3;
+          overflow: hidden;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+        }
+        .cart-item-remove {
+          width: 28px; height: 28px;
+          flex-shrink: 0;
+          background: rgba(239, 68, 68, 0.06);
+          border: 0.5px solid rgba(239, 68, 68, 0.12);
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: rgba(239, 68, 68, 0.5);
+          transition: all 0.2s;
+        }
+        .cart-item-remove:hover { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+        .cart-item-meta {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .cart-item-price {
+          font-size: 11px;
+          font-family: 'DM Mono', monospace;
+          color: rgba(255, 255, 255, 0.3);
+        }
+        .cart-item-stepper {
+          display: flex;
+          align-items: center;
+          background: rgba(255, 255, 255, 0.03);
+          border: 0.5px solid rgba(255, 255, 255, 0.08);
+          border-radius: 20px;
+        }
+        .cart-item-stepper button {
+          width: 28px; height: 28px;
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 14px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: color 0.2s;
+        }
+        .cart-item-stepper button:hover:not(:disabled) { color: #fff; }
+        .cart-item-stepper button:disabled { opacity: 0.3; cursor: not-allowed; }
+        .cart-item-stepper span {
+          min-width: 32px;
+          text-align: center;
+          font-size: 13px;
+          font-weight: 500;
+          color: #fff;
+        }
+        .cart-item-subtotal {
+          font-size: 12px;
+          font-family: 'DM Mono', monospace;
+          font-weight: 500;
+          color: #fff;
+        }
 
+        /* Coupon */
+        .coupon-trigger {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: none;
+          border: 0.5px dashed rgba(108, 63, 200, 0.35);
+          border-radius: 12px;
+          padding: 12px 16px;
+          color: rgba(108, 63, 200, 0.7);
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .coupon-trigger .chevron-right { margin-left: auto; transform: rotate(180deg); }
+        .coupon-trigger:hover { border-color: rgba(108, 63, 200, 0.5); background: rgba(108, 63, 200, 0.03); }
+        .coupon-form {
+          background: rgba(108, 63, 200, 0.04);
+          border: 0.5px solid rgba(108, 63, 200, 0.15);
+          border-radius: 14px;
+          padding: 16px;
+        }
+        .coupon-form-label {
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.4);
+          margin-bottom: 10px;
+        }
+        .coupon-form-input {
+          display: flex;
+          gap: 10px;
+        }
+        .coupon-form-input input {
+          flex: 1;
+          background: rgba(255, 255, 255, 0.04);
+          border: 0.5px solid rgba(255, 255, 255, 0.1);
+          border-radius: 10px;
+          padding: 10px 12px;
+          font-size: 13px;
+          font-family: 'DM Mono', monospace;
+          color: #fff;
+          outline: none;
+          letter-spacing: 0.03em;
+        }
+        .coupon-form-input input:focus { border-color: #6C3FC8; }
+        .coupon-form-input button {
+          padding: 0 18px;
+          background: linear-gradient(135deg, #6C3FC8, #2B6FE8);
+          border: none;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #fff;
+          cursor: pointer;
+          transition: opacity 0.2s;
+        }
+        .coupon-form-input button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .coupon-error {
+          font-size: 10px;
+          color: #ef4444;
+          margin-top: 8px;
+        }
+        .coupon-cancel {
+          margin-top: 10px;
+          background: none;
+          border: none;
+          font-size: 10px;
+          color: rgba(255, 255, 255, 0.2);
+          cursor: pointer;
+        }
+        .coupon-active {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: rgba(74, 222, 128, 0.05);
+          border: 0.5px solid rgba(74, 222, 128, 0.15);
+          border-radius: 14px;
+          padding: 12px 14px;
+        }
+        .coupon-active-icon {
+          width: 32px; height: 32px;
+          background: rgba(74, 222, 128, 0.08);
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #4ADE80;
+        }
+        .coupon-active-info { flex: 1; }
+        .coupon-active-code {
+          font-size: 12px;
+          font-weight: 600;
+          color: #4ADE80;
+        }
+        .coupon-active-label {
+          font-size: 9px;
+          color: rgba(74, 222, 128, 0.6);
+        }
+        .coupon-active-discount {
+          font-size: 13px;
+          font-family: 'DM Mono', monospace;
+          font-weight: 500;
+          color: #4ADE80;
+        }
+        .coupon-active-remove {
+          width: 28px; height: 28px;
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.2);
+          cursor: pointer;
+        }
+
+        /* Summary */
+        .cart-summary {
+          background: rgba(255, 255, 255, 0.02);
+          border: 0.5px solid rgba(255, 255, 255, 0.05);
+          border-radius: 18px;
+          padding: 18px;
+          margin-top: 4px;
+        }
+        .summary-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 6px 0;
+          font-size: 12px;
+        }
+        .summary-label { color: rgba(255, 255, 255, 0.35); font-weight: 400; }
+        .summary-value { font-family: 'DM Mono', monospace; color: rgba(255, 255, 255, 0.6); }
+        .summary-discount { color: #4ADE80; }
+        .summary-total {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding-top: 12px;
+          margin-top: 6px;
+          border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+        }
+        .total-label {
+          font-size: 14px;
+          font-weight: 600;
+          letter-spacing: -0.2px;
+        }
+        .total-value {
+          font-size: 20px;
+          font-weight: 600;
+          font-family: 'DM Mono', monospace;
+          letter-spacing: -0.5px;
+        }
+        .total-currency {
+          font-size: 10px;
+          font-weight: 400;
+          color: rgba(255, 255, 255, 0.3);
+          margin-left: 4px;
+        }
+
+        /* Empty cart */
+        .empty-cart {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 80px 24px;
+          text-align: center;
+        }
+        .empty-icon {
+          width: 72px; height: 72px;
+          background: rgba(108, 63, 200, 0.06);
+          border: 0.5px solid rgba(108, 63, 200, 0.12);
+          border-radius: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: rgba(108, 63, 200, 0.4);
+          margin-bottom: 20px;
+        }
+        .empty-title {
+          font-size: 18px;
+          font-weight: 600;
+          margin-bottom: 6px;
+        }
+        .empty-desc {
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.3);
+          margin-bottom: 24px;
+        }
+        .empty-btn {
+          padding: 12px 28px;
+          background: linear-gradient(135deg, #6C3FC8, #2B6FE8);
+          border: none;
+          border-radius: 40px;
+          font-size: 13px;
+          font-weight: 600;
+          color: #fff;
+          cursor: pointer;
+        }
+
+        /* Error toast */
+        .error-toast {
+          position: fixed;
+          bottom: 100px;
+          left: 50%;
+          transform: translateX(-50%);
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: rgba(239, 68, 68, 0.12);
+          border: 0.5px solid rgba(239, 68, 68, 0.25);
+          border-radius: 40px;
+          padding: 10px 16px;
+          z-index: 50;
+          max-width: 320px;
+          animation: slideUp 0.3s ease;
+        }
+        .error-toast p { font-size: 12px; color: #ef4444; flex: 1; }
+        .error-toast button {
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.3);
+          cursor: pointer;
+        }
+        @keyframes slideUp {
+          from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+          to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* Sticky footer — seulement le bouton commander */
+        .cart-footer {
+          position: fixed;
+          bottom: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 100%;
+          max-width: 480px;
+          padding: 16px 20px 24px;
+          background: linear-gradient(to top, #080610 70%, transparent);
+          z-index: 20;
+        }
+        .btn-checkout {
+          width: 100%;
+          height: 50px;
+          background: linear-gradient(135deg, #6C3FC8, #2B6FE8);
+          border: none;
+          border-radius: 40px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #fff;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          transition: all 0.15s;
+        }
+        .btn-checkout:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-checkout:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
         .spinner {
-          width: 20px; height: 20px;
-          border: 2px solid rgba(255,255,255,0.25);
+          width: 18px; height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.2);
           border-top-color: #fff;
           border-radius: 50%;
-          animation: spin 0.75s linear infinite;
+          animation: spin 0.6s linear infinite;
         }
-
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(12px); }
+        /* Animation */
+        .animate-up { animation: fadeUp 0.35s ease both; }
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
         }
-
-        .animate-up { animation: slideUp 0.35s ease both; }
       `}</style>
 
-      <div className="cp-root">
-
-        {/* Header */}
-        <div className="cp-header">
-          <div className="cp-header-left">
-            <button className="cp-back-btn" onClick={() => navigate(-1)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M19 12H5M12 5l-7 7 7 7"/>
-              </svg>
+      <div className="cart-root">
+        <div className="cart-header">
+          <div className="cart-header-left">
+            <button className="cart-back" onClick={() => navigate(-1)}>
+              <ChevronLeft size={18} strokeWidth={1.5} />
             </button>
-            <span className="cp-title">Mon panier</span>
-            {cart.length > 0 && <span className="cp-badge">{itemsCount}</span>}
+            <span className="cart-title">Mon panier</span>
+            {cart.length > 0 && <span className="cart-badge">{itemsCount}</span>}
           </div>
           {cart.length > 0 && (
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', fontWeight: 300 }}>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>
               {cart.length} article{cart.length > 1 ? 's' : ''}
             </span>
           )}
         </div>
 
-        {/* Step indicator */}
         {cart.length > 0 && (
-          <div className="cp-steps">
-            <div className="cp-step">
-              <div className="cp-step-dot active">1</div>
-              <span className="cp-step-label active">Panier</span>
+          <div className="cart-steps">
+            <div className="step">
+              <div className="step-dot active">1</div>
+              <span className="step-label active">Panier</span>
             </div>
-            <div className="cp-step-line"/>
-            <div className="cp-step">
-              <div className="cp-step-dot inactive">2</div>
-              <span className="cp-step-label inactive">Livraison</span>
+            <div className="step-line" />
+            <div className="step">
+              <div className="step-dot inactive">2</div>
+              <span className="step-label inactive">Livraison</span>
             </div>
-            <div className="cp-step-line"/>
-            <div className="cp-step">
-              <div className="cp-step-dot inactive">3</div>
-              <span className="cp-step-label inactive">Paiement</span>
+            <div className="step-line" />
+            <div className="step">
+              <div className="step-dot inactive">3</div>
+              <span className="step-label inactive">Paiement</span>
             </div>
           </div>
         )}
 
-        {/* Scrollable body */}
-        <div className="cp-scroll">
-
-          {/* Loading skeleton */}
+        <div className="cart-scroll">
           {cartLoading ? (
             <div style={{ paddingTop: 20 }}>
-              <p className="cp-section-label">Articles</p>
-              {[1, 2, 3].map(n => (
-                <div key={n} style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div className="cp-skeleton" style={{ width: 60, height: 60, flexShrink: 0, borderRadius: 14 }} />
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, justifyContent: 'center' }}>
-                    <div className="cp-skeleton" style={{ height: 14, width: '65%' }} />
-                    <div className="cp-skeleton" style={{ height: 12, width: '40%' }} />
+              <div className="section-label">Articles</div>
+              {[1, 2].map(n => (
+                <div key={n} className="cart-item" style={{ opacity: 0.5 }}>
+                  <div className="cart-item-thumb" style={{ background: 'rgba(255,255,255,0.04)' }} />
+                  <div className="cart-item-info">
+                    <div style={{ height: 12, width: '60%', background: 'rgba(255,255,255,0.04)', borderRadius: 6, marginBottom: 10 }} />
+                    <div style={{ height: 10, width: '40%', background: 'rgba(255,255,255,0.04)', borderRadius: 6 }} />
                   </div>
                 </div>
               ))}
@@ -657,9 +743,7 @@ export default function CartPageMobile() {
             <EmptyCart />
           ) : (
             <div className="animate-up">
-
-              {/* Items */}
-              <p className="cp-section-label">Articles</p>
+              <div className="section-label">Articles</div>
               {cart.map(item => (
                 <CartItem
                   key={item.product_id}
@@ -669,92 +753,55 @@ export default function CartPageMobile() {
                 />
               ))}
 
-              {/* Coupon */}
-              <p className="cp-section-label" style={{ paddingTop: 24 }}>Promotion</p>
+              <div className="section-label" style={{ paddingTop: 24 }}>Promotion</div>
               <CouponInput
                 onApply={applyCoupon}
                 onRemove={removeCoupon}
                 appliedCoupon={appliedCoupon}
               />
 
-              {/* Marge */}
-              {totalMarge > 0 && (
-                <>
-                  <p className="cp-section-label" style={{ paddingTop: 24 }}>Votre bénéfice</p>
-                  <div className="cp-marge">
-                    <div className="cp-marge-icon">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F97316" strokeWidth="2">
-                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-                      </svg>
-                    </div>
-                    <div style={{ marginLeft: 12 }}>
-                      <p className="cp-marge-title">Marge estimée sur cette commande</p>
-                      <p className="cp-marge-val">+{totalMarge.toLocaleString()} FCFA</p>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Summary */}
-              <p className="cp-section-label" style={{ paddingTop: 20 }}>Récapitulatif</p>
-              <div className="cp-summary">
-                <div className="cp-sum-row">
-                  <span className="cp-sum-lbl">Sous-total ({itemsCount} art.)</span>
-                  <span className="cp-sum-val">{subtotal.toLocaleString()} FCFA</span>
+              <div className="section-label" style={{ paddingTop: 24 }}>Récapitulatif</div>
+              <div className="cart-summary">
+                <div className="summary-row">
+                  <span className="summary-label">Sous-total ({itemsCount} art.)</span>
+                  <span className="summary-value">{subtotal.toLocaleString()} FCFA</span>
                 </div>
                 {appliedCoupon && (
-                  <div className="cp-sum-row">
-                    <span className="cp-sum-lbl">Remise promo</span>
-                    <span className="cp-sum-discount">−{appliedCoupon.discount_amount?.toLocaleString()} FCFA</span>
+                  <div className="summary-row">
+                    <span className="summary-label">Remise</span>
+                    <span className="summary-value summary-discount">−{appliedCoupon.discount_amount?.toLocaleString()} FCFA</span>
                   </div>
                 )}
-                <div className="cp-sum-row">
-                  <span className="cp-sum-lbl">Livraison</span>
-                  <span className="cp-sum-shipping">À calculer</span>
+                <div className="summary-row">
+                  <span className="summary-label">Livraison</span>
+                  <span className="summary-value" style={{ color: '#22C55E', fontSize: 10 }}>Calculée à l'étape suivante</span>
                 </div>
-                <div className="cp-total-row">
-                  <span className="cp-total-lbl">Total</span>
-                  <span className="cp-total-val">
+                <div className="summary-total">
+                  <span className="total-label">Total</span>
+                  <span className="total-value">
                     {total.toLocaleString()}
-                    <span className="cp-total-currency">FCFA</span>
+                    <span className="total-currency">FCFA</span>
                   </span>
                 </div>
               </div>
-
-              <div style={{ height: 8 }} />
+              <div style={{ height: 20 }} />
             </div>
           )}
         </div>
 
-        {/* Error toast */}
-        {checkoutError && (
-          <ErrorToast message={checkoutError} onClose={() => setCheckoutError(null)} />
-        )}
+        {checkoutError && <ErrorToast message={checkoutError} onClose={() => setCheckoutError(null)} />}
 
-        {/* Sticky footer */}
         {!cartLoading && cart.length > 0 && (
-          <div className="cp-footer">
-            <button
-              className="btn-checkout"
-              onClick={handleCheckout}
-              disabled={checkoutLoading}
-            >
+          <div className="cart-footer">
+            <button className="btn-checkout" onClick={handleCheckout} disabled={checkoutLoading}>
               {checkoutLoading ? (
                 <span className="spinner" />
               ) : (
                 <>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
-                  </svg>
                   Passer la commande
+                  <ChevronLeft size={16} strokeWidth={1.5} style={{ transform: 'rotate(180deg)' }} />
                 </>
               )}
-            </button>
-            <button className="btn-continue" onClick={() => navigate('/boutique')}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 12H5M12 5l-7 7 7 7"/>
-              </svg>
-              Continuer mes achats
             </button>
           </div>
         )}

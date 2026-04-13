@@ -12,6 +12,13 @@ export const useProducts = () => {
     totals: { niveau1: 0, niveau2: 0, total: 0 } 
   })
   
+  // États pour les avis (reviews)
+  const [reviews, setReviews] = useState([])
+  const [reviewStats, setReviewStats] = useState({ average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } })
+  const [loadingReviews, setLoadingReviews] = useState(false)
+  const [reviewPagination, setReviewPagination] = useState({ page: 1, totalPages: 1, limit: 10, sort: 'newest', rating: null })
+  const [userReviewVotes, setUserReviewVotes] = useState({}) // { reviewId: vote }
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
@@ -54,7 +61,7 @@ export const useProducts = () => {
         const items = cartData.cart_items?.map(item => ({
           id: item.id,
           product_id: item.product.id,
-          product: item.product,                    // ← contient maintenant full_description
+          product: item.product,
           quantite: item.quantity,
           prix_unitaire: item.price_at_add,
           marge_unitaire: item.product.prix_vente - (item.product.prix_revient || 0),
@@ -222,48 +229,46 @@ export const useProducts = () => {
   // ============================================================
   // CHECKOUT
   // ============================================================
-  const checkout = async () => {
-    if (!user) {
-      return { success: false, error: 'Connectez-vous pour finaliser votre commande' }
-    }
-    
-    if (cart.length === 0) {
-      return { success: false, error: 'Panier vide' }
-    }
+  // Dans useProducts.js, remplacer la fonction checkout existante par celle-ci :
 
-    try {
-      const total = getCartTotalWithDiscount()
-      
-      const items = cart.map(item => ({
-        product_id: item.product_id,
-        quantite: item.quantite,
-        prix_unitaire: item.prix_unitaire,
-        marge_unitaire: item.marge_unitaire
-      }))
-
-      const { data, error } = await productService.createOrder(
-        user.id, 
-        items, 
-        total,
-        cartId
-      )
-
-      if (error) throw error
-
-      setCart([])
-      setCartId(null)
-      setAppliedCoupon(null)
-      
-      await loadUserOrders()
-      
-      return { success: true, orderId: data.id }
-    } catch (err) {
-      return { success: false, error: err.message }
-    }
+const checkout = async () => {
+  if (!user) {
+    return { success: false, error: 'Connectez-vous pour finaliser votre commande' }
+  }
+  if (cart.length === 0) {
+    return { success: false, error: 'Panier vide' }
   }
 
+  try {
+    const total = getCartTotalWithDiscount()
+    const items = cart.map(item => ({
+      product_id: item.product_id,
+      quantite: item.quantite,
+      prix_unitaire: item.prix_unitaire,
+      marge_unitaire: item.marge_unitaire
+    }))
+
+    const { data, error } = await productService.createOrder(
+      user.id, 
+      items, 
+      total,
+      cartId
+    )
+
+    if (error) throw error
+
+    // ⚠️ NE PLUS VIDER LE PANIER ICI
+    // setCart([]); setCartId(null); setAppliedCoupon(null); // à supprimer
+    // Ne pas recharger les commandes non plus
+
+    return { success: true, orderId: data.id }
+  } catch (err) {
+    return { success: false, error: err.message }
+  }
+}
+
   // ============================================================
-  // PRODUITS (avec full_description)
+  // PRODUITS (avec données complètes)
   // ============================================================
   const loadProducts = useCallback(async () => {
     setLoading(true)
@@ -283,22 +288,111 @@ export const useProducts = () => {
     setLoading(true)
     setError(null)
     try {
-      const [productResult, videosResult] = await Promise.all([
-        productService.getProductById(productId),
-        productService.getProductVideos(productId)
-      ])
+      const { data, error } = await productService.getProductById(productId)
+      if (error) throw error
 
-      if (productResult.error) throw productResult.error
-      if (videosResult.error) throw videosResult.error
-
-      setCurrentProduct(productResult.data)        // ← contient full_description
-      setProductVideos(videosResult.data || [])
+      setCurrentProduct(data)
+      const filteredVideos = (data.videos || []).filter(
+        v => v.type === 'presentation_produit' && v.statut === 'publie'
+      )
+      setProductVideos(filteredVideos)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
   }, [])
+
+  // ============================================================
+  // AVIS (REVIEWS)
+  // ============================================================
+  const loadReviews = useCallback(async (productId, options = {}) => {
+    if (!productId) return
+    setLoadingReviews(true)
+    try {
+      const { page = 1, limit = 10, sort = 'newest', rating = null } = { ...reviewPagination, ...options }
+      const { data, error, count, totalPages } = await productService.getProductReviews(productId, {
+        page, limit, sort, rating
+      })
+      if (error) throw error
+      setReviews(data || [])
+      setReviewPagination(prev => ({ ...prev, page, totalPages, limit, sort, rating }))
+      
+      // Charger les votes de l'utilisateur pour chaque avis
+      if (user && data?.length) {
+        const votesMap = {}
+        await Promise.all(data.map(async (review) => {
+          const { vote } = await productService.getUserReviewVote(review.id, user.id)
+          if (vote) votesMap[review.id] = vote
+        }))
+        setUserReviewVotes(votesMap)
+      }
+    } catch (err) {
+      console.error('Erreur chargement avis:', err)
+    } finally {
+      setLoadingReviews(false)
+    }
+  }, [reviewPagination, user])
+
+  const loadReviewStats = useCallback(async (productId) => {
+    if (!productId) return
+    try {
+      const { stats, error } = await productService.getReviewStats(productId)
+      if (error) throw error
+      setReviewStats(stats)
+    } catch (err) {
+      console.error('Erreur chargement stats avis:', err)
+    }
+  }, [])
+
+  const submitReview = async (productId, reviewData) => {
+    if (!user) {
+      return { success: false, error: 'Vous devez être connecté pour laisser un avis' }
+    }
+    try {
+      const { data, error } = await productService.createReview({
+        user_id: user.id,
+        product_id: productId,
+        ...reviewData
+      })
+      if (error) throw error
+      // Recharger les avis et les stats
+      await loadReviews(productId)
+      await loadReviewStats(productId)
+      return { success: true, review: data }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  }
+
+  const voteReview = async (reviewId, voteValue) => {
+    if (!user) {
+      return { success: false, error: 'Connectez-vous pour voter' }
+    }
+    try {
+      const { error } = await productService.voteReview(reviewId, user.id, voteValue)
+      if (error) throw error
+      // Mettre à jour localement le vote
+      setUserReviewVotes(prev => {
+        const current = prev[reviewId]
+        if (current === voteValue) {
+          // retrait du vote
+          const newVotes = { ...prev }
+          delete newVotes[reviewId]
+          return newVotes
+        } else {
+          return { ...prev, [reviewId]: voteValue }
+        }
+      })
+      // Recharger les avis pour mettre à jour les compteurs
+      if (currentProduct) {
+        await loadReviews(currentProduct.id)
+      }
+      return { success: true }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  }
 
   // ============================================================
   // COMMANDES ET COMMISSIONS
@@ -340,6 +434,14 @@ export const useProducts = () => {
     loadCart()
   }, [user, loadUserOrders, loadUserCommissions, loadCart])
 
+  // Quand le produit courant change, charger ses avis et stats
+  useEffect(() => {
+    if (currentProduct?.id) {
+      loadReviews(currentProduct.id)
+      loadReviewStats(currentProduct.id)
+    }
+  }, [currentProduct, loadReviews, loadReviewStats])
+
   return {
     // Produits
     products,
@@ -377,6 +479,17 @@ export const useProducts = () => {
     removeCoupon,
     
     // Rafraîchissement
-    refreshCart: loadCart
+    refreshCart: loadCart,
+
+    // AVIS (reviews)
+    reviews,
+    reviewStats,
+    loadingReviews,
+    reviewPagination,
+    userReviewVotes,
+    loadReviews,
+    loadReviewStats,
+    submitReview,
+    voteReview,
   }
 }
