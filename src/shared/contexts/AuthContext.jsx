@@ -14,8 +14,9 @@ export const AuthProvider = ({ children }) => {
 
   const navigate = useNavigate()
   const profileLoadingRef = useRef(false)
-  const profileRef = useRef(null)   // miroir non-stale de `profile`
-  const userRef = useRef(null)      // miroir non-stale de `user`
+  const profileRef = useRef(null)        // miroir non-stale de `profile`
+  const userRef = useRef(null)           // miroir non-stale de `user`
+  const lastEventKeyRef = useRef(null)   // déduplication des events Supabase répétés
   const mountedRef = useRef(true)
   const initializedRef = useRef(false)
 
@@ -140,6 +141,12 @@ export const AuthProvider = ({ children }) => {
       async (event, session) => {
         if (!mountedRef.current) return
 
+        // Déduplication : Supabase peut émettre le même event plusieurs fois
+        // de suite au retour d'onglet (ex: 3× SIGNED_IN). On ignore les doublons.
+        const eventKey = `${event}:${session?.user?.id ?? 'anon'}`
+        if (eventKey === lastEventKeyRef.current) return
+        lastEventKeyRef.current = eventKey
+
         console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
 
         // ── TOKEN_REFRESHED ──────────────────────────────────────
@@ -156,23 +163,23 @@ export const AuthProvider = ({ children }) => {
         }
 
         // ── SIGNED_IN ────────────────────────────────────────────
-        // Supabase émet aussi SIGNED_IN au retour d'onglet quand la session
-        // a été silencieusement renouvelée. On ne détruit le profil existant
-        // que si c'est réellement un NOUVEL utilisateur.
+        // Supabase émet SIGNED_IN à chaque retour d'onglet avec un nouvel
+        // objet user (même ID, nouvelle référence). On ne met à jour le state
+        // que si c'est réellement un changement utile — sinon React re-render
+        // inutilement tout ce qui consomme user depuis le contexte.
         if (event === 'SIGNED_IN') {
           if (session?.user) {
             const isSameUser = session.user.id === userRef.current?.id
             const profileAlreadyLoaded = !!profileRef.current
 
-            setUserSynced(session.user)
-
             if (isSameUser && profileAlreadyLoaded) {
-              // Même utilisateur, profil déjà en mémoire → rien à faire
+              // Même utilisateur, profil déjà en mémoire → aucun setState, aucun re-render
               resolveAuthInit()
               return
             }
 
             // Nouvel utilisateur ou profil absent → reset + rechargement
+            setUserSynced(session.user)
             setProfileSynced(null)
             await loadUserProfile(session.user.id)
           }
