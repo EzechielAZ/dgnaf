@@ -14,9 +14,8 @@ export const AuthProvider = ({ children }) => {
 
   const navigate = useNavigate()
   const profileLoadingRef = useRef(false)
-  const profileRef = useRef(null)        // miroir non-stale de `profile`
-  const userRef = useRef(null)           // miroir non-stale de `user`
-  const lastEventKeyRef = useRef(null)   // déduplication des events Supabase répétés
+  const profileRef = useRef(null)       // miroir non-stale de `profile`
+  const userRef = useRef(null)          // miroir non-stale de `user`
   const mountedRef = useRef(true)
   const initializedRef = useRef(false)
 
@@ -55,7 +54,7 @@ export const AuthProvider = ({ children }) => {
   // ─────────────────────────────────────────────────────────────
   const loadUserProfile = useCallback(async (userId) => {
     if (!userId) return
-    if (profileLoadingRef.current) return   // guard de concurrence — pas de reset externe
+    if (profileLoadingRef.current) return  // guard de concurrence
 
     profileLoadingRef.current = true
     if (mountedRef.current) setProfileLoading(true)
@@ -128,12 +127,17 @@ export const AuthProvider = ({ children }) => {
       initializedRef.current = true
     }
 
+    // Filet de sécurité universel — si loading n'a jamais été résolu
+    // (INITIAL_SESSION manqué en prod, getUserProfile qui hang), on libère
+    // au bout de 8s dans tous les cas.
     const initTimeout = setTimeout(() => {
-      if (!initializedRef.current && mountedRef.current) {
-        console.warn('[AuthContext] Timeout INITIAL_SESSION, fallback anonyme')
-        setUserSynced(prev => (prev === undefined ? null : prev))
+      if (mountedRef.current) {
+        if (!initializedRef.current) {
+          console.warn('[AuthContext] Timeout fallback — INITIAL_SESSION jamais reçu')
+          setUserSynced(prev => (prev === undefined ? null : prev))
+          initializedRef.current = true
+        }
         setLoading(false)
-        initializedRef.current = true
       }
     }, 8000)
 
@@ -141,32 +145,30 @@ export const AuthProvider = ({ children }) => {
       async (event, session) => {
         if (!mountedRef.current) return
 
-        // Déduplication : Supabase peut émettre le même event plusieurs fois
-        // de suite au retour d'onglet (ex: 3× SIGNED_IN). On ignore les doublons.
-        const eventKey = `${event}:${session?.user?.id ?? 'anon'}`
-        if (eventKey === lastEventKeyRef.current) return
-        lastEventKeyRef.current = eventKey
-
         console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
 
         // ── TOKEN_REFRESHED ──────────────────────────────────────
-        // Retour d'onglet quand le token n'a pas encore expiré côté Supabase.
+        // Retour d'onglet, token renouvelé silencieusement.
         // On ne touche pas au profil s'il est déjà là.
         if (event === 'TOKEN_REFRESHED') {
           if (session?.user) {
             setUserSynced(session.user)
             if (!profileRef.current && !profileLoadingRef.current) {
-              await loadUserProfile(session.user.id)
+              loadUserProfile(session.user.id) // sans await
             }
           }
           return
         }
 
         // ── SIGNED_IN ────────────────────────────────────────────
-        // Supabase émet SIGNED_IN à chaque retour d'onglet avec un nouvel
-        // objet user (même ID, nouvelle référence). On ne met à jour le state
-        // que si c'est réellement un changement utile — sinon React re-render
-        // inutilement tout ce qui consomme user depuis le contexte.
+        // En production (Vercel), INITIAL_SESSION peut ne jamais arriver
+        // (émis avant que le listener soit enregistré). SIGNED_IN joue alors
+        // le rôle d'init.
+        //
+        // RÈGLE CLÉ : resolveAuthInit() est appelé IMMÉDIATEMENT dès que
+        // l'identité user est connue — SANS attendre loadUserProfile.
+        // loadUserProfile peut prendre plusieurs secondes (cold start Supabase).
+        // profileLoading gère le spinner de manière indépendante de loading.
         if (event === 'SIGNED_IN') {
           if (session?.user) {
             const isSameUser = session.user.id === userRef.current?.id
@@ -181,9 +183,11 @@ export const AuthProvider = ({ children }) => {
             // Nouvel utilisateur ou profil absent → reset + rechargement
             setUserSynced(session.user)
             setProfileSynced(null)
-            await loadUserProfile(session.user.id)
+            resolveAuthInit()                // ← résout loading IMMÉDIATEMENT
+            loadUserProfile(session.user.id) // ← sans await, profileLoading prend le relais
+          } else {
+            resolveAuthInit()
           }
-          resolveAuthInit()
           return
         }
 
@@ -192,13 +196,14 @@ export const AuthProvider = ({ children }) => {
           if (session?.user) {
             setUserSynced(session.user)
             setProfileSynced(null)
-            await loadUserProfile(session.user.id)
+            resolveAuthInit()                // ← résout loading IMMÉDIATEMENT
+            loadUserProfile(session.user.id) // ← sans await
           } else {
             setUserSynced(null)
             setProfileSynced(null)
+            resolveAuthInit()
           }
           clearTimeout(initTimeout)
-          resolveAuthInit()
           return
         }
 
@@ -246,6 +251,7 @@ export const AuthProvider = ({ children }) => {
       setLoading(false)
       return { success: false, error: err }
     }
+    setLoading(false)
     return { success: false, error: new Error('Aucune session reçue') }
   }
 
