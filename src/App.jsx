@@ -28,6 +28,9 @@ import VideoPlayerPage from './features/video-rewards/pages/VideoPlayerPage'
 // Pages pour vérification d'âge
 import CompleteProfile from './features/auth/pages/CompleteProfile'
 import AgeRestricted from './pages/AgeRestricted'
+import ForgotPassword from './features/auth/pages/ForgotPassword'
+import ResetPassword from './features/auth/pages/ResetPassword'
+
 
 // ⭐ Nouvelle page : ressources marketing par produit
 import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPage'
@@ -44,6 +47,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/logout" element={<Logout />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/ref/:module/:code" element={<ReferralRedirect />} />
           </Route>
 

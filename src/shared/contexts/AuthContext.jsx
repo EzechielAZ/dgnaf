@@ -6,9 +6,10 @@ import { supabase } from '../lib/supabase'
 const AuthContext = createContext(null)
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(undefined) // undefined = pas encore initialisé
+  const [user, setUser] = useState(undefined)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [profileLoading, setProfileLoading] = useState(false) // NOUVEAU : indique si le profil est en cours de chargement
   const [error, setError] = useState(null)
 
   const navigate = useNavigate()
@@ -20,7 +21,7 @@ export const AuthProvider = ({ children }) => {
   // Vérification de l'âge
   // ─────────────────────────────────────────────────────────────
   const isAdult = useCallback(() => {
-    if (!profile?.date_naissance) return null // null = non défini
+    if (!profile?.date_naissance) return null
     const birthDate = new Date(profile.date_naissance)
     const today = new Date()
     let age = today.getFullYear() - birthDate.getFullYear()
@@ -29,7 +30,6 @@ export const AuthProvider = ({ children }) => {
     return age >= 18
   }, [profile?.date_naissance])
 
-  // Vérifie si le profil est complet (date de naissance renseignée)
   const isProfileComplete = useCallback(() => {
     return !!(profile?.date_naissance && profile?.pays)
   }, [profile?.date_naissance, profile?.pays])
@@ -38,9 +38,13 @@ export const AuthProvider = ({ children }) => {
   // Chargement du profil utilisateur
   // ─────────────────────────────────────────────────────────────
   const loadUserProfile = useCallback(async (userId) => {
-    if (!userId || profileLoadingRef.current) return
+    if (!userId) return
+    // Si déjà en cours, on reset le guard pour forcer le rechargement (utile après TOKEN_REFRESHED)
+    if (profileLoadingRef.current) return
 
     profileLoadingRef.current = true
+    if (mountedRef.current) setProfileLoading(true)
+
     try {
       const { data, error: profileError } = await authService.getUserProfile(userId)
       if (!profileError && data && mountedRef.current) {
@@ -51,7 +55,9 @@ export const AuthProvider = ({ children }) => {
         console.error('[AuthContext] Profil non chargé:', err)
       }
     } finally {
+      // CRITIQUE : toujours reset les guards, même en cas d'erreur
       profileLoadingRef.current = false
+      if (mountedRef.current) setProfileLoading(false)
     }
   }, [])
 
@@ -60,6 +66,7 @@ export const AuthProvider = ({ children }) => {
   // ─────────────────────────────────────────────────────────────
   const refreshProfile = useCallback(async () => {
     if (!user?.id) return
+    if (mountedRef.current) setProfileLoading(true)
     try {
       const { data, error: profileError } = await authService.getUserProfile(user.id)
       if (!profileError && data && mountedRef.current) {
@@ -67,11 +74,13 @@ export const AuthProvider = ({ children }) => {
       }
     } catch (err) {
       console.error('[AuthContext] Erreur refresh profil:', err)
+    } finally {
+      if (mountedRef.current) setProfileLoading(false)
     }
   }, [user?.id])
 
   // ─────────────────────────────────────────────────────────────
-  // Mise à jour du profil (date de naissance, etc.)
+  // Mise à jour du profil
   // ─────────────────────────────────────────────────────────────
   const updateProfile = useCallback(async (updates) => {
     if (!user) return { success: false, error: 'Non authentifié' }
@@ -84,8 +93,6 @@ export const AuthProvider = ({ children }) => {
         setLoading(false)
         return { success: false, error: updateError }
       }
-
-      // Recharger le profil complet
       await refreshProfile()
       setLoading(false)
       return { success: true, data }
@@ -103,13 +110,10 @@ export const AuthProvider = ({ children }) => {
     mountedRef.current = true
 
     const resolveAuthInit = () => {
-      if (mountedRef.current) {
-        setLoading(false)
-      }
+      if (mountedRef.current) setLoading(false)
       initializedRef.current = true
     }
 
-    // Sécurité : Timeout 8s
     const initTimeout = setTimeout(() => {
       if (!initializedRef.current && mountedRef.current) {
         console.warn('[AuthContext] Timeout INITIAL_SESSION, fallback anonyme')
@@ -126,7 +130,14 @@ export const AuthProvider = ({ children }) => {
         console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
 
         if (event === 'TOKEN_REFRESHED') {
-          if (session?.user) setUser(session.user)
+          if (session?.user) {
+            setUser(session.user)
+            // FIX PRINCIPAL : recharger le profil s'il est absent (retour d'arrière-plan)
+            if (!profile) {
+              profileLoadingRef.current = false // reset le guard pour autoriser un nouveau chargement
+              await loadUserProfile(session.user.id)
+            }
+          }
           return
         }
 
@@ -148,6 +159,7 @@ export const AuthProvider = ({ children }) => {
           if (session?.user) {
             setUser(session.user)
             setProfile(null)
+            profileLoadingRef.current = false // reset au cas où
             await loadUserProfile(session.user.id)
           }
           resolveAuthInit()
@@ -157,6 +169,7 @@ export const AuthProvider = ({ children }) => {
         if (event === 'SIGNED_OUT') {
           setUser(null)
           setProfile(null)
+          profileLoadingRef.current = false
           resolveAuthInit()
           return
         }
@@ -172,7 +185,10 @@ export const AuthProvider = ({ children }) => {
       clearTimeout(initTimeout)
       subscription.unsubscribe()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadUserProfile])
+  // NOTE : `profile` est intentionnellement absent des deps pour éviter une boucle infinie.
+  // La valeur de `profile` est lue via closure dans le handler TOKEN_REFRESHED — c'est voulu.
 
   // ─────────────────────────────────────────────────────────────
   // Login, Register, Logout
@@ -237,6 +253,7 @@ export const AuthProvider = ({ children }) => {
       user,
       profile,
       loading,
+      profileLoading, // NOUVEAU : exposé pour ProtectedRoute
       error,
       login,
       register,
@@ -245,9 +262,8 @@ export const AuthProvider = ({ children }) => {
       refreshProfile,
       isAuthenticated,
       isAdmin: profile?.role === 'admin',
-      // Nouvelles fonctions
-      isAdult,               // true/false/null (null = non défini)
-      isProfileComplete,     // true/false
+      isAdult,
+      isProfileComplete,
       userAge: profile?.date_naissance ? (() => {
         const birth = new Date(profile.date_naissance)
         const today = new Date()
