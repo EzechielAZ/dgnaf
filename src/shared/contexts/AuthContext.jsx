@@ -9,11 +9,13 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(undefined)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [profileLoading, setProfileLoading] = useState(false) // NOUVEAU : indique si le profil est en cours de chargement
+  const [profileLoading, setProfileLoading] = useState(false)
   const [error, setError] = useState(null)
 
   const navigate = useNavigate()
   const profileLoadingRef = useRef(false)
+  const profileRef = useRef(null)   // miroir non-stale de `profile`
+  const userRef = useRef(null)      // miroir non-stale de `user`
   const mountedRef = useRef(true)
   const initializedRef = useRef(false)
 
@@ -35,12 +37,24 @@ export const AuthProvider = ({ children }) => {
   }, [profile?.date_naissance, profile?.pays])
 
   // ─────────────────────────────────────────────────────────────
+  // Setters synchronisés (state + ref d'un coup)
+  // ─────────────────────────────────────────────────────────────
+  const setProfileSynced = useCallback((data) => {
+    profileRef.current = data
+    setProfile(data)
+  }, [])
+
+  const setUserSynced = useCallback((u) => {
+    userRef.current = u
+    setUser(u)
+  }, [])
+
+  // ─────────────────────────────────────────────────────────────
   // Chargement du profil utilisateur
   // ─────────────────────────────────────────────────────────────
   const loadUserProfile = useCallback(async (userId) => {
     if (!userId) return
-    // Si déjà en cours, on reset le guard pour forcer le rechargement (utile après TOKEN_REFRESHED)
-    if (profileLoadingRef.current) return
+    if (profileLoadingRef.current) return   // guard de concurrence — pas de reset externe
 
     profileLoadingRef.current = true
     if (mountedRef.current) setProfileLoading(true)
@@ -48,46 +62,45 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data, error: profileError } = await authService.getUserProfile(userId)
       if (!profileError && data && mountedRef.current) {
-        setProfile(data)
+        setProfileSynced(data)
       }
     } catch (err) {
       if (mountedRef.current) {
         console.error('[AuthContext] Profil non chargé:', err)
       }
     } finally {
-      // CRITIQUE : toujours reset les guards, même en cas d'erreur
       profileLoadingRef.current = false
       if (mountedRef.current) setProfileLoading(false)
     }
-  }, [])
+  }, [setProfileSynced])
 
   // ─────────────────────────────────────────────────────────────
   // Rafraîchissement du profil (appelé après mise à jour)
   // ─────────────────────────────────────────────────────────────
   const refreshProfile = useCallback(async () => {
-    if (!user?.id) return
+    if (!userRef.current?.id) return
     if (mountedRef.current) setProfileLoading(true)
     try {
-      const { data, error: profileError } = await authService.getUserProfile(user.id)
+      const { data, error: profileError } = await authService.getUserProfile(userRef.current.id)
       if (!profileError && data && mountedRef.current) {
-        setProfile(data)
+        setProfileSynced(data)
       }
     } catch (err) {
       console.error('[AuthContext] Erreur refresh profil:', err)
     } finally {
       if (mountedRef.current) setProfileLoading(false)
     }
-  }, [user?.id])
+  }, [setProfileSynced])
 
   // ─────────────────────────────────────────────────────────────
   // Mise à jour du profil
   // ─────────────────────────────────────────────────────────────
   const updateProfile = useCallback(async (updates) => {
-    if (!user) return { success: false, error: 'Non authentifié' }
+    if (!userRef.current) return { success: false, error: 'Non authentifié' }
 
     setLoading(true)
     try {
-      const { data, error: updateError } = await authService.updateProfile(user.id, updates)
+      const { data, error: updateError } = await authService.updateProfile(userRef.current.id, updates)
       if (updateError) {
         setError(updateError.message)
         setLoading(false)
@@ -101,7 +114,7 @@ export const AuthProvider = ({ children }) => {
       setLoading(false)
       return { success: false, error: err }
     }
-  }, [user, refreshProfile])
+  }, [refreshProfile])
 
   // ─────────────────────────────────────────────────────────────
   // Auth state change
@@ -117,7 +130,7 @@ export const AuthProvider = ({ children }) => {
     const initTimeout = setTimeout(() => {
       if (!initializedRef.current && mountedRef.current) {
         console.warn('[AuthContext] Timeout INITIAL_SESSION, fallback anonyme')
-        setUser(prev => (prev === undefined ? null : prev))
+        setUserSynced(prev => (prev === undefined ? null : prev))
         setLoading(false)
         initializedRef.current = true
       }
@@ -129,53 +142,70 @@ export const AuthProvider = ({ children }) => {
 
         console.log('[AuthContext] event:', event, '| user:', session?.user?.id ?? null)
 
+        // ── TOKEN_REFRESHED ──────────────────────────────────────
+        // Retour d'onglet quand le token n'a pas encore expiré côté Supabase.
+        // On ne touche pas au profil s'il est déjà là.
         if (event === 'TOKEN_REFRESHED') {
           if (session?.user) {
-            setUser(session.user)
-            // FIX PRINCIPAL : recharger le profil s'il est absent (retour d'arrière-plan)
-            if (!profile) {
-              profileLoadingRef.current = false // reset le guard pour autoriser un nouveau chargement
+            setUserSynced(session.user)
+            if (!profileRef.current && !profileLoadingRef.current) {
               await loadUserProfile(session.user.id)
             }
           }
           return
         }
 
+        // ── SIGNED_IN ────────────────────────────────────────────
+        // Supabase émet aussi SIGNED_IN au retour d'onglet quand la session
+        // a été silencieusement renouvelée. On ne détruit le profil existant
+        // que si c'est réellement un NOUVEL utilisateur.
+        if (event === 'SIGNED_IN') {
+          if (session?.user) {
+            const isSameUser = session.user.id === userRef.current?.id
+            const profileAlreadyLoaded = !!profileRef.current
+
+            setUserSynced(session.user)
+
+            if (isSameUser && profileAlreadyLoaded) {
+              // Même utilisateur, profil déjà en mémoire → rien à faire
+              resolveAuthInit()
+              return
+            }
+
+            // Nouvel utilisateur ou profil absent → reset + rechargement
+            setProfileSynced(null)
+            await loadUserProfile(session.user.id)
+          }
+          resolveAuthInit()
+          return
+        }
+
+        // ── INITIAL_SESSION ──────────────────────────────────────
         if (event === 'INITIAL_SESSION') {
           if (session?.user) {
-            setUser(session.user)
-            setProfile(null)
+            setUserSynced(session.user)
+            setProfileSynced(null)
             await loadUserProfile(session.user.id)
           } else {
-            setUser(null)
-            setProfile(null)
+            setUserSynced(null)
+            setProfileSynced(null)
           }
           clearTimeout(initTimeout)
           resolveAuthInit()
           return
         }
 
-        if (event === 'SIGNED_IN') {
-          if (session?.user) {
-            setUser(session.user)
-            setProfile(null)
-            profileLoadingRef.current = false // reset au cas où
-            await loadUserProfile(session.user.id)
-          }
-          resolveAuthInit()
-          return
-        }
-
+        // ── SIGNED_OUT ───────────────────────────────────────────
         if (event === 'SIGNED_OUT') {
-          setUser(null)
-          setProfile(null)
+          setUserSynced(null)
+          setProfileSynced(null)
           profileLoadingRef.current = false
           resolveAuthInit()
           return
         }
 
         if (session?.user) {
-          setUser(session.user)
+          setUserSynced(session.user)
         }
       }
     )
@@ -185,10 +215,7 @@ export const AuthProvider = ({ children }) => {
       clearTimeout(initTimeout)
       subscription.unsubscribe()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadUserProfile])
-  // NOTE : `profile` est intentionnellement absent des deps pour éviter une boucle infinie.
-  // La valeur de `profile` est lue via closure dans le handler TOKEN_REFRESHED — c'est voulu.
+  }, [loadUserProfile, setProfileSynced, setUserSynced])
 
   // ─────────────────────────────────────────────────────────────
   // Login, Register, Logout
@@ -253,7 +280,7 @@ export const AuthProvider = ({ children }) => {
       user,
       profile,
       loading,
-      profileLoading, // NOUVEAU : exposé pour ProtectedRoute
+      profileLoading,
       error,
       login,
       register,
