@@ -161,9 +161,6 @@ export default function AffiliationLinks({ profile }) {
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
             </svg>
           </span>
-          <p className="al-footer-text">
-            Partagez pour gagner des points. <strong>Bonus Ambassadeur</strong> dès 10 filleuls.
-          </p>
         </div>
 
       </div>
