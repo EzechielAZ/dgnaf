@@ -57,7 +57,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="ft-tagline">
-              Plateforme communautaire pour gagner des points, parrainer vos proches et découvrir nos produits.
+              Votre marché pour prospérer ensemble !
             </p>
 
           </div>

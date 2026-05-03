@@ -563,7 +563,7 @@ export default function Accueil() {
                 <div className="feat-num">01</div>
                 <div className="feat-icon feat-icon-violet">🎥</div>
                 <h3 className="feat-name">Regardez des vidéos</h3>
-                <p className="feat-desc">Accédez à notre catalogue de vidéos hebdomadaires et permanentes. Chaque visionnage vous rapporte des points convertibles.</p>
+                <p className="feat-desc">Accédez à notre catalogue de vidéos hebdomadaires, permanentes et de présentation produits. Chaque visionnage vous rapporte des points convertibles.</p>
                 <span className="feat-tag feat-tag-violet">Points instantanés</span>
               </div>
 
