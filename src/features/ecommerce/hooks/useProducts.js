@@ -267,6 +267,32 @@ const checkout = async () => {
   }
 }
 
+const buyNow = async (product, quantity = 1) => {
+  if (!user) return { success: false, error: 'Connectez-vous pour acheter' }
+
+  try {
+    const item = {
+      product_id:    product.id,
+      quantite:      quantity,
+      prix_unitaire: product.prix_vente,
+      marge_unitaire: product.prix_vente - (product.prix_revient || 0),
+      product,
+    }
+
+    const { data, error } = await productService.createOrder(
+      user.id,
+      [item],
+      product.prix_vente * quantity,
+      null  // pas de cartId, achat direct
+    )
+
+    if (error) throw error
+    return { success: true, orderId: data.id }
+  } catch (err) {
+    return { success: false, error: err.message }
+  }
+}
+
   // ============================================================
   // PRODUITS (avec données complètes)
   // ============================================================
@@ -409,15 +435,17 @@ const checkout = async () => {
   }, [user])
 
   const loadUserCommissions = useCallback(async () => {
-    if (!user) return
-    try {
-      const { data, error } = await productService.getUserCommissions(user.id)
-      if (error) throw error
-      setCommissions(data)
-    } catch (err) {
-      console.error('Erreur chargement commissions:', err)
-    }
-  }, [user])
+  if (!user) return
+  setError(null)
+  try {
+    const { data, error } = await productService.getUserCommissions(user.id)
+    if (error) throw error
+    setCommissions(data)
+  } catch (err) {
+    console.error('Erreur chargement commissions:', err)
+    setError(err.message) // ← CommissionsPage voit maintenant l'erreur
+  }
+}, [user])
 
   // ============================================================
   // EFFETS
@@ -473,6 +501,8 @@ const checkout = async () => {
     
     // Checkout
     checkout,
+
+    buyNow,
     
     // Codes promo
     applyCoupon,

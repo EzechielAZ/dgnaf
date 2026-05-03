@@ -281,6 +281,7 @@ export default function ProductDetail({
   product,
   videos,
   onAddToCart,
+  hasPurchased,
   // Props pour les avis
   reviews = [],
   reviewStats = { average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } },
@@ -504,6 +505,7 @@ export default function ProductDetail({
               <ReviewsSection
                 productId={product.id}
                 reviews={reviews}
+                hasPurchased={hasPurchased}
                 reviewStats={reviewStats}
                 loading={loadingReviews}
                 pagination={reviewPagination}
@@ -521,6 +523,7 @@ export default function ProductDetail({
                 inStock={inStock} 
                 isLowStock={isLowStock}
                 videoUrl={mainVideo?.id}
+                hasPurchased={hasPurchased}
               />
 
               {/* Tags simplifiés (sans titre ni TVA) */}

@@ -5,35 +5,36 @@ export const marketingService = {
   async getSocialNetworks() {
     const { data, error } = await supabase
       .from('social_networks')
-      .select('*')
+      .select('*, subtypes:social_network_subtypes(id, nom, code, icone, position)')
       .eq('actif', true)
       .order('nom')
     if (error) return { data: null, error }
     return { data, error: null }
   },
 
-  // Récupérer les contenus marketing pour un réseau social donné (optionnellement filtrés par module et/ou produit)
+  // Récupérer les contenus marketing avec filtres combinables
   async getMarketingContents({ reseauSocialId, module, produitId } = {}) {
     let query = supabase
       .from('marketing_contents')
       .select(`
         *,
-        reseau_social:reseau_social_id ( nom, icone ),
+        reseau_social:reseau_social_id ( id, nom, icone ),
+        subtype:subtype_id ( id, nom, code, icone ),
         produit:produit_id ( id, nom, image_principale )
       `)
       .eq('statut', 'publie')
       .order('date_publication', { ascending: false })
 
     if (reseauSocialId) query = query.eq('reseau_social_id', reseauSocialId)
-    if (module) query = query.eq('module', module)
-    if (produitId) query = query.eq('produit_id', produitId)
+    if (module)         query = query.eq('module', module)
+    if (produitId)      query = query.eq('produit_id', produitId)
 
     const { data, error } = await query
     if (error) return { data: null, error }
     return { data, error: null }
   },
 
-  // Récupérer les produits (pour filtrer les contenus par produit)
+  // Récupérer les produits actifs (pour le filtre produit)
   async getProducts() {
     const { data, error } = await supabase
       .from('products')
@@ -44,12 +45,11 @@ export const marketingService = {
     return { data, error: null }
   },
 
-  // Récupérer les contenus pour un produit spécifique (tous réseaux confondus)
+  // Raccourcis (gardés pour compatibilité, mais désormais combinables)
   async getContentsForProduct(productId) {
     return this.getMarketingContents({ produitId: productId })
   },
 
-  // Récupérer les contenus pour un réseau social spécifique (tous modules confondus)
   async getContentsForNetwork(networkId) {
     return this.getMarketingContents({ reseauSocialId: networkId })
   }

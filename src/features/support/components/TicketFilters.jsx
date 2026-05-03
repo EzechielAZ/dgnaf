@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supportService } from '../services/supportService'
+import { supabase } from '../../../shared/lib/supabase'
 
 // ── Custom Select (identique à TicketForm) ─────────────────
 function CustomSelect({ value, onChange, options, placeholder }) {
@@ -34,7 +35,7 @@ function CustomSelect({ value, onChange, options, placeholder }) {
         </span>
         <span className={`fcs-arrow ${open ? 'fcs-up' : ''}`}>
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M6 9l6 6 6-6"/>
+            <path d="M6 9l6 6 6-6" />
           </svg>
         </span>
       </button>
@@ -54,7 +55,7 @@ function CustomSelect({ value, onChange, options, placeholder }) {
                 {String(opt.value) === String(value) && (
                   <span className="fcs-check">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M20 6L9 17l-5-5"/>
+                      <path d="M20 6L9 17l-5-5" />
                     </svg>
                   </span>
                 )}
@@ -70,10 +71,13 @@ function CustomSelect({ value, onChange, options, placeholder }) {
 // ── Ticket Filters ─────────────────────────────────────────
 export default function TicketFilters({ filters = {}, onChange, showAgentFilter = false }) {
   const [categories, setCategories] = useState([])
-  const [statuses, setStatuses]     = useState([])
+  const [statuses, setStatuses] = useState([])
   const [priorities, setPriorities] = useState([])
-  const [agents, setAgents]         = useState([])
+  const [agents, setAgents] = useState([])
   const [localFilters, setLocalFilters] = useState(filters)
+  useEffect(() => {
+    setLocalFilters(filters)
+  }, [filters])
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
@@ -83,8 +87,8 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
         supportService.getStatuses(),
         supportService.getPriorities()
       ])
-      if (!cats.error)  setCategories(cats.data  || [])
-      if (!stats.error) setStatuses(stats.data   || [])
+      if (!cats.error) setCategories(cats.data || [])
+      if (!stats.error) setStatuses(stats.data || [])
       if (!prios.error) setPriorities(prios.data || [])
     }
     load()
@@ -118,10 +122,10 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
   const activeCount = Object.keys(localFilters).filter(k => localFilters[k]).length
 
   // Options pour les selects
-  const statusOptions   = [{ value: '', label: 'Tous les statuts' },   ...statuses.map(s   => ({ value: s.id,   label: s.nom }))]
+  const statusOptions = [{ value: '', label: 'Tous les statuts' }, ...statuses.map(s => ({ value: s.id, label: s.nom }))]
   const categoryOptions = [{ value: '', label: 'Toutes les catégories' }, ...categories.map(c => ({ value: c.id, label: c.nom, prefix: c.icon }))]
   const priorityOptions = [{ value: '', label: 'Toutes les priorités' }, ...priorities.map(p => ({ value: p.id, label: p.nom }))]
-  const agentOptions    = [{ value: '', label: 'Tous les agents' },    ...agents.map(a     => ({ value: a.id,   label: a.nom_complet }))]
+  const agentOptions = [{ value: '', label: 'Tous les agents' }, ...agents.map(a => ({ value: a.id, label: a.nom_complet }))]
 
   return (
     <>
@@ -135,10 +139,10 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
           onClick={() => setIsOpen(v => !v)}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M3 6h18M3 12h18M3 18h18"/>
-            <circle cx="8" cy="6" r="2"/>
-            <circle cx="16" cy="12" r="2"/>
-            <circle cx="12" cy="18" r="2"/>
+            <path d="M3 6h18M3 12h18M3 18h18" />
+            <circle cx="8" cy="6" r="2" />
+            <circle cx="16" cy="12" r="2" />
+            <circle cx="12" cy="18" r="2" />
           </svg>
           Filtres
           {activeCount > 0 && (
@@ -146,7 +150,7 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
           )}
           <span className={`tf-chevron ${isOpen ? 'tf-chevron-up' : ''}`}>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M6 9l6 6 6-6"/>
+              <path d="M6 9l6 6 6-6" />
             </svg>
           </span>
         </button>
@@ -164,8 +168,8 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
               {activeCount > 0 && (
                 <button type="button" className="tf-clear" onClick={clear}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
                   Effacer tout
                 </button>
@@ -221,8 +225,8 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
                 <label className="tf-lbl">Recherche</label>
                 <div className="tf-search-wrap">
                   <svg className="tf-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <circle cx="11" cy="11" r="8"/>
-                    <path d="M21 21l-4.35-4.35"/>
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.35-4.35" />
                   </svg>
                   <input
                     type="text"
@@ -234,7 +238,7 @@ export default function TicketFilters({ filters = {}, onChange, showAgentFilter 
                   {localFilters.search && (
                     <button type="button" className="tf-search-clear" onClick={() => handle('search', '')}>
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                       </svg>
                     </button>
                   )}

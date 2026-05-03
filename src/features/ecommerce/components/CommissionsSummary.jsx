@@ -3,12 +3,13 @@
 import { useState } from 'react'
 
 const LEVEL_CONFIG = {
-  1: { label: 'Direct',   color: '#2B6FE8', bg: 'rgba(43,111,232,0.08)',  border: 'rgba(43,111,232,0.16)',  icon: '⇢' },
+  1: { label: 'Direct', color: '#2B6FE8', bg: 'rgba(43,111,232,0.08)', border: 'rgba(43,111,232,0.16)', icon: '⇢' },
   2: { label: 'Indirect', color: '#6C3FC8', bg: 'rgba(108,63,200,0.08)', border: 'rgba(108,63,200,0.16)', icon: '⇢⇢' },
 }
 
+
 // ─── Stat card ────────────────────────────────────────────────────────────────
-function CommStat({ label, value, color, accent, index }) {
+function CommStat({ label, value, color, accent, index, ratio = 0 }) {
   const [hovered, setHovered] = useState(false)
   const GRAD = `conic-gradient(from var(--angle,0deg), ${accent} 0%, ${accent}88 30%, ${accent} 55%, transparent 68%)`
 
@@ -26,7 +27,9 @@ function CommStat({ label, value, color, accent, index }) {
           {(value || 0).toLocaleString()}
           <span className="cs-currency">FCFA</span>
         </div>
-        <div className="cs-bar"><div className="cs-bar-fill" /></div>
+        <div className="cs-bar">
+          <div className="cs-bar-fill" style={{ width: `${ratio}%` }} />
+        </div>
       </div>
     </div>
   )
@@ -55,6 +58,8 @@ function CommRow({ comm }) {
 export default function CommissionsSummary({ commissions }) {
   if (!commissions || !commissions.totals) return null
   const { totals } = commissions
+  const ratio1 = totals.total > 0 ? (totals.niveau1 / totals.total) * 100 : 0
+  const ratio2 = totals.total > 0 ? (totals.niveau2 / totals.total) * 100 : 0
 
   return (
     <>
@@ -63,9 +68,9 @@ export default function CommissionsSummary({ commissions }) {
 
         {/* Stats grid */}
         <div className="cm-stats">
-          <CommStat index={0} label="Niveau 1 — Direct"   value={totals.niveau1} accent="#2B6FE8" />
-          <CommStat index={1} label="Niveau 2 — Indirect" value={totals.niveau2} accent="#6C3FC8" />
-          <CommStat index={2} label="Total commissions"   value={totals.total}   accent="#F97316" />
+          <CommStat index={0} label="Niveau 1 — Direct" value={totals.niveau1} accent="#2B6FE8" ratio={ratio1} />
+          <CommStat index={1} label="Niveau 2 — Indirect" value={totals.niveau2} accent="#6C3FC8" ratio={ratio2} />
+          <CommStat index={2} label="Total commissions" value={totals.total} accent="#F97316" ratio={100} />
         </div>
 
         {/* History */}
@@ -175,9 +180,10 @@ const CSS = `
     border-radius: 2px; overflow: hidden;
   }
   .cs-bar-fill {
-    height: 100%; width: 72%;
-    background: linear-gradient(90deg, var(--accent), transparent);
-    border-radius: 2px;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  border-radius: 2px;
+  transition: width 0.6s ease;  /* ✅ animation fluide */
   }
 
   /* ── History ── */

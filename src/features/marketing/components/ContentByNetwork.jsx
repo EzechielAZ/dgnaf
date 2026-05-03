@@ -20,14 +20,21 @@ const IconEmpty = () => (
     <line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
   </svg>
 )
+const IconSpinner = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    style={{ animation: 'cbn-spin 0.8s linear infinite' }}>
+    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+  </svg>
+)
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
   @keyframes fade-up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes cbn-spin { to { transform: rotate(360deg); } }
 
-  /* ── Header ───────────────────────────────────────────────── */
   .cbn-root { padding: 0; }
 
+  /* ── Header ───────────────────────────────────────────────── */
   .cbn-header {
     display: flex;
     align-items: center;
@@ -36,8 +43,6 @@ const CSS = `
     flex-wrap: wrap;
     animation: fade-up 0.35s ease both;
   }
-
-  /* Bouton retour */
   .cbn-back {
     display: inline-flex;
     align-items: center;
@@ -59,8 +64,6 @@ const CSS = `
     border-color: rgba(108,63,200,0.3);
     color: #A78BFA;
   }
-
-  /* Titre réseau */
   .cbn-title-wrap {
     display: flex;
     align-items: center;
@@ -91,8 +94,6 @@ const CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  /* Badge compteur */
   .cbn-count {
     font-size: 9.5px;
     font-family: 'Space Mono', monospace;
@@ -104,6 +105,47 @@ const CSS = `
     padding: 2px 8px;
     letter-spacing: 0.04em;
     flex-shrink: 0;
+  }
+
+  /* ── Scrollable pills ───────────────────────────────────────── */
+  .cbn-pills-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 0 2px;
+    margin-bottom: 20px;
+    scrollbar-width: none; -ms-overflow-style: none;
+    animation: fade-up 0.4s ease both;
+    animation-delay: 60ms;
+  }
+  .cbn-pills-scroll::-webkit-scrollbar { display: none; }
+
+  .cbn-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.42);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+    flex-shrink: 0;
+  }
+  .cbn-pill:hover {
+    background: rgba(108,63,200,0.08);
+    border-color: rgba(108,63,200,0.2);
+    color: #fff;
+  }
+  .cbn-pill--active {
+    background: rgba(108,63,200,0.12);
+    border-color: rgba(108,63,200,0.3);
+    color: #A78BFA;
   }
 
   /* ── Separator ─────────────────────────────────────────────── */
@@ -141,7 +183,22 @@ const CSS = `
     animation-delay: 80ms;
   }
 
-  /* ── Empty ─────────────────────────────────────────────────── */
+  /* ── Loading / Empty ──────────────────────────────────────── */
+  .cbn-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    gap: 12px;
+    color: rgba(255,255,255,0.15);
+  }
+  .cbn-loading-text {
+    font-size: 11.5px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.15);
+  }
   .cbn-empty {
     display: flex;
     flex-direction: column;
@@ -169,8 +226,18 @@ const CSS = `
 `
 
 // ─── CONTENT BY NETWORK ───────────────────────────────────────────────────────
-export default function ContentByNetwork({ network, contents, onBack }) {
+export default function ContentByNetwork({
+  network,
+  contents,
+  subtypes,
+  selectedSubtype,
+  onToggleSubtype,
+  onBack,
+  loading = false,
+}) {
   if (!network) return null
+
+  const hasSubtypes = subtypes && subtypes.length > 0
 
   return (
     <>
@@ -192,10 +259,33 @@ export default function ContentByNetwork({ network, contents, onBack }) {
             <h2 className="cbn-title">{network.nom}</h2>
           </div>
 
-          <span className="cbn-count">{contents.length} contenu{contents.length !== 1 ? 's' : ''}</span>
+          <span className="cbn-count">
+            {contents.length} contenu{contents.length !== 1 ? 's' : ''}
+          </span>
         </div>
 
-        {/* Separator */}
+        {/* Pills scrollables (subtypes) */}
+        {hasSubtypes && (
+          <div className="cbn-pills-scroll">
+            <button
+              className={`cbn-pill ${!selectedSubtype ? 'cbn-pill--active' : ''}`}
+              onClick={() => onToggleSubtype(null)}
+            >
+              Tous
+            </button>
+            {subtypes.map((sub) => (
+              <button
+                key={sub.id}
+                className={`cbn-pill ${selectedSubtype === sub.id ? 'cbn-pill--active' : ''}`}
+                onClick={() => onToggleSubtype(sub.id)}
+              >
+                {sub.nom || sub.code}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Separator (optionnel, après les pills) */}
         <div className="cbn-sep">
           <span className="cbn-sep-label">
             <IconShare />
@@ -204,12 +294,19 @@ export default function ContentByNetwork({ network, contents, onBack }) {
           <div className="cbn-sep-line" />
         </div>
 
-        {/* Grid ou Empty */}
-        {contents.length === 0 ? (
+        {/* Contenu : loading / empty / grid */}
+        {loading ? (
+          <div className="cbn-loading">
+            <IconSpinner />
+            <span className="cbn-loading-text">Chargement...</span>
+          </div>
+        ) : contents.length === 0 ? (
           <div className="cbn-empty">
             <span className="cbn-empty-icon"><IconEmpty /></span>
             <p className="cbn-empty-title">Aucun contenu</p>
-            <p className="cbn-empty-sub">Aucun support n'est disponible pour ce réseau pour le moment.</p>
+            <p className="cbn-empty-sub">
+              Aucun support n&apos;est disponible pour ce filtre.
+            </p>
           </div>
         ) : (
           <div className="cbn-grid">

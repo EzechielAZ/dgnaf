@@ -1,34 +1,45 @@
 import React from 'react'
-import ContentCard from './ContentCard'
 
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconBack = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <polyline points="15 18 9 12 15 6"/>
+    <polyline points="15 18 9 12 15 6" />
   </svg>
 )
 const IconBox = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
-    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-    <line x1="12" y1="22.08" x2="12" y2="12"/>
+    <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+    <line x1="12" y1="22.08" x2="12" y2="12" />
   </svg>
 )
 const IconEmpty = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
-    <rect x="3" y="3" width="18" height="18" rx="4"/>
-    <line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
+    <rect x="3" y="3" width="18" height="18" rx="4" />
+    <line x1="9" y1="9" x2="15" y2="15" /><line x1="15" y1="9" x2="9" y2="15" />
   </svg>
 )
 const IconPlaceholder = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+    <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+  </svg>
+)
+const IconChevron = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+)
+const IconSpinner = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    style={{ animation: 'cbp-spin 0.8s linear infinite' }}>
+    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
   </svg>
 )
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
   @keyframes fade-up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes cbp-spin { to { transform: rotate(360deg); } }
 
   .cbp-root { padding: 0; }
 
@@ -147,6 +158,91 @@ const CSS = `
     animation-delay: 80ms;
   }
 
+  /* ── Network card ──────────────────────────────────────────── */
+  .cbp-network-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    text-align: left;
+    width: 100%;
+    font-family: 'Bricolage Grotesque', sans-serif;
+  }
+  .cbp-network-card:hover {
+    background: rgba(108,63,200,0.08);
+    border-color: rgba(108,63,200,0.25);
+    transform: translateY(-1px);
+  }
+  .cbp-network-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .cbp-network-logo {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .cbp-network-logo img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+  .cbp-network-logo-ph {
+    color: rgba(255,255,255,0.2);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+  }
+  .cbp-network-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cbp-network-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .cbp-network-chevron {
+    color: rgba(255,255,255,0.2);
+    display: flex;
+    transition: color 0.2s;
+  }
+  .cbp-network-card:hover .cbp-network-chevron {
+    color: #A78BFA;
+  }
+
+  /* ── Loading ───────────────────────────────────────────────── */
+  .cbp-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    gap: 12px;
+    color: rgba(255,255,255,0.15);
+  }
+  .cbp-loading-text {
+    font-size: 11.5px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.15);
+  }
+
   /* ── Empty ─────────────────────────────────────────────────── */
   .cbp-empty {
     display: flex;
@@ -175,7 +271,7 @@ const CSS = `
 `
 
 // ─── CONTENT BY PRODUCT ───────────────────────────────────────────────────────
-export default function ContentByProduct({ product, contents, onBack }) {
+export default function ContentByProduct({ product, contents = [], networks = [], onSelectNetwork, onBack, loading }) {
   if (!product) return null
 
   return (
@@ -199,20 +295,25 @@ export default function ContentByProduct({ product, contents, onBack }) {
             <h2 className="cbp-title">{product.nom}</h2>
           </div>
 
-          <span className="cbp-count">{contents.length} contenu{contents.length !== 1 ? 's' : ''}</span>
+          <span className="cbp-count">{networks.length} réseau{networks.length !== 1 ? 'x' : ''}</span>
         </div>
 
         {/* Separator */}
         <div className="cbp-sep">
           <span className="cbp-sep-label">
             <IconBox />
-            Contenus disponibles
+            Réseaux disponibles
           </span>
           <div className="cbp-sep-line" />
         </div>
 
-        {/* Grid ou Empty */}
-        {contents.length === 0 ? (
+        {/* États : loading / empty / grid */}
+        {loading ? (
+          <div className="cbp-loading">
+            <IconSpinner />
+            <span className="cbp-loading-text">Chargement...</span>
+          </div>
+        ) : networks.length === 0 ? (
           <div className="cbp-empty">
             <span className="cbp-empty-icon"><IconEmpty /></span>
             <p className="cbp-empty-title">Aucun contenu</p>
@@ -220,9 +321,30 @@ export default function ContentByProduct({ product, contents, onBack }) {
           </div>
         ) : (
           <div className="cbp-grid">
-            {contents.map((content) => (
-              <ContentCard key={content.id} content={content} />
-            ))}
+            {networks.map((network) => {
+              const count = contents.filter(c => c.reseau_social_id === network.id).length
+              return (
+                <button
+                  key={network.id}
+                  className="cbp-network-card"
+                  onClick={() => onSelectNetwork(network)}
+                >
+                  <div className="cbp-network-left">
+                    <div className="cbp-network-logo">
+                      {network.icone
+                        ? <img src={network.icone} alt="" />
+                        : <span className="cbp-network-logo-ph">{network.nom?.charAt(0)}</span>
+                      }
+                    </div>
+                    <span className="cbp-network-name">{network.nom}</span>
+                  </div>
+                  <div className="cbp-network-right">
+                    <span className="cbp-count">{count} contenu{count !== 1 ? 's' : ''}</span>
+                    <span className="cbp-network-chevron"><IconChevron /></span>
+                  </div>
+                </button>
+              )
+            })}
           </div>
         )}
 

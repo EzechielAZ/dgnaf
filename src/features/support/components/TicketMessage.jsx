@@ -3,7 +3,6 @@
 // Typo: Cormorant Garamond (display) + Jost (body)
 
 import { useState } from 'react'
-import { useAuth } from '../../../features/auth/hooks/useAuth'
 
 // ── FileAttachment ─────────────────────────────────────────
 function FileAttachment({ attachment }) {
@@ -65,7 +64,6 @@ function FileAttachment({ attachment }) {
 
 // ── TicketMessage ──────────────────────────────────────────
 export default function TicketMessage({ message, isOwn = false, onReply }) {
-  const { user } = useAuth()
   const [replyOpen, setReplyOpen] = useState(false)
   const [replyText, setReplyText] = useState('')
 

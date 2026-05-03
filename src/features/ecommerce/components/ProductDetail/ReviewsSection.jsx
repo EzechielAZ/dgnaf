@@ -321,6 +321,7 @@ export default function ReviewsSection({
   productId,
   reviews,
   reviewStats,
+  hasPurchased,
   loading,
   pagination,
   userVotes,
@@ -484,46 +485,50 @@ export default function ReviewsSection({
 
         {/* Formulaire d'avis */}
         <div className="pd-review-form">
-          {user ? (
-            <form onSubmit={handleSubmit}>
-              <div className="pd-review-form-title">DONNEZ VOTRE AVIS</div>
-              <div className="pd-form-rating">
-                {[1,2,3,4,5].map(star => (
-                  <button
-                    key={star}
-                    type="button"
-                    className={`pd-star-input ${star <= rating ? 'active' : ''}`}
-                    onClick={() => handleRatingClick(star)}
-                    aria-label={`Noter ${star} étoiles`}
-                  >
-                    <Star size={22} fill={star <= rating ? '#DE6936' : 'none'} />
-                  </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                placeholder="Titre (optionnel)"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="pd-review-input"
-              />
-              <textarea
-                placeholder="Votre avis..."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="pd-review-textarea"
-                required
-              />
-              <button type="submit" className="pd-submit-btn" disabled={submitting || rating === 0 || !content.trim()}>
-                <Send size={14} /> Envoyer l'avis
-              </button>
-            </form>
-          ) : (
-            <div className="pd-login-message">
-              Connectez-vous pour laisser un avis
-            </div>
-          )}
-        </div>
+  {!user ? (
+    <div className="pd-login-message">
+      Connectez-vous pour laisser un avis
+    </div>
+  ) : !hasPurchased ? (
+    <div className="pd-login-message">
+      Achetez ce produit pour laisser un avis
+    </div>
+  ) : (
+    <form onSubmit={handleSubmit}>
+      <div className="pd-review-form-title">DONNEZ VOTRE AVIS</div>
+      <div className="pd-form-rating">
+        {[1,2,3,4,5].map(star => (
+          <button
+            key={star}
+            type="button"
+            className={`pd-star-input ${star <= rating ? 'active' : ''}`}
+            onClick={() => handleRatingClick(star)}
+            aria-label={`Noter ${star} étoiles`}
+          >
+            <Star size={22} fill={star <= rating ? '#DE6936' : 'none'} />
+          </button>
+        ))}
+      </div>
+      <input
+        type="text"
+        placeholder="Titre (optionnel)"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        className="pd-review-input"
+      />
+      <textarea
+        placeholder="Votre avis..."
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        className="pd-review-textarea"
+        required
+      />
+      <button type="submit" className="pd-submit-btn" disabled={submitting || rating === 0 || !content.trim()}>
+        <Send size={14} /> Envoyer l'avis
+      </button>
+    </form>
+  )}
+</div>
       </div>
     </>
   )

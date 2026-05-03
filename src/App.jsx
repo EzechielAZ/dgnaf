@@ -12,7 +12,8 @@ import { Login, Register, Logout } from './features/auth'
 import { Dashboard } from './features/dashboard'
 import { VideosPage, VideoWatchPage } from './features/videos'
 import { ReferralPage } from './features/referral'
-import { ShopPage, ProductPage, CommissionsPage } from './features/ecommerce'
+import { ShopPage, ProductPage} from './features/ecommerce'
+import GainsPage from './features/ecommerce/pages/GainsPage'
 import SearchPage from './features/ecommerce/search/pages/SearchPage'
 import CartPageMobile from './features/ecommerce/pages/CartPage'
 import CheckoutPage from './features/ecommerce/components/Checkout/CheckoutPage'
@@ -59,9 +60,8 @@ function App() {
               <Route path="/videos" element={<VideosPage />} />
               <Route path="/videos/:id" element={<VideoWatchPage />} />
               <Route path="/parrainage" element={<ReferralPage />} />
-              <Route path="/marketing" element={<MarketingHub />} />
               <Route path="/boutique" element={<ShopPage />} />
-              <Route path="/commissions" element={<CommissionsPage />} />
+              <Route path="/gains" element={<GainsPage />} />
               
               {/* Video Rewards : liste et lecteur direct */}
               <Route path="/video-rewards" element={<VideoRewardsPage />} />
@@ -86,6 +86,7 @@ function App() {
               <Route path="/age-restricted" element={<AgeRestricted />} />
 
               {/* ⭐ Ressources marketing par produit */}
+              <Route path="/marketing" element={<MarketingHub />} />
               <Route path="/produit/:productId/ressources-marketing" element={<ProductMarketingPage />} />
             </Route>
           </Route>

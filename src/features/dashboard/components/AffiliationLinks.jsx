@@ -46,7 +46,6 @@ export default function AffiliationLinks({ profile }) {
 
   const baseUrl = window.location.origin
   const links = [
-    { id: 'fondation',  url: `${baseUrl}/ref/fondation/${profile?.ref_code_fondation}` },
     { id: 'ecommerce',  url: `${baseUrl}/ref/ecommerce/${profile?.ref_code_ecommerce}` },
     ...(profile?.ref_code_ambassadeur
       ? [{ id: 'ambassadeur', url: `${baseUrl}/ref/ambassadeur/${profile.ref_code_ambassadeur}` }]

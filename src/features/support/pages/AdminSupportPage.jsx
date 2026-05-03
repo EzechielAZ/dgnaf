@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSupport } from '../hooks/useSupport'
 import TicketCard from '../components/TicketCard'
 import TicketFilters from '../components/TicketFilters'
@@ -6,6 +6,10 @@ import TicketFilters from '../components/TicketFilters'
 export default function AdminSupportPage() {
   const { tickets, loading, error, loadTickets } = useSupport()
   const [filters, setFilters] = useState({})
+
+  useEffect(() => {
+    loadTickets(filters)
+  }, [loadTickets, filters])
 
   const stats = {
     total: tickets.length,

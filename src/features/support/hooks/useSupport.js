@@ -8,8 +8,11 @@ export const useSupport = () => {
   const [categories, setCategories] = useState([])
   const [statuses, setStatuses] = useState([])
   const [priorities, setPriorities] = useState([])
+  const [urgentCost, setUrgentCost] = useState(null)
+  const [userPoints, setUserPoints] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
 
   const { user, isAdmin } = useAuth()
 
@@ -23,13 +26,21 @@ export const useSupport = () => {
       if (!catsRes.error) setCategories(catsRes.data || [])
       if (!statsRes.error) setStatuses(statsRes.data || [])
       if (!priosRes.error) setPriorities(priosRes.data || [])
+
+      const [costRes, pointsRes] = await Promise.all([
+        supportService.getUrgentCost(),
+        user ? supportService.getUserPoints(user.id) : { data: null }
+      ])
+      if (!costRes.error) setUrgentCost(costRes.data)
+      if (!pointsRes.error) setUserPoints(pointsRes.data)
+
     } catch (err) {
       console.error('Erreur chargement références:', err)
     } finally {
       // Les données de référence sont chargées — on peut afficher le formulaire
       setLoading(false)
     }
-  }, [])
+  }, [user])
 
   const loadTickets = useCallback(async (filters = {}) => {
     if (!user) return
@@ -38,7 +49,7 @@ export const useSupport = () => {
     try {
       const result = isAdmin
         ? await supportService.getAllTickets(filters)
-        : await supportService.getUserTickets(user.id)
+        : await supportService.getUserTickets(user.id, filters)
       if (result.error) throw result.error
       setTickets(result.data || [])
     } catch (err) {
@@ -137,6 +148,23 @@ export const useSupport = () => {
     }
   }
 
+  const markAsUrgent = async (ticketId) => {
+    if (!user) return { success: false, error: 'Non authentifié' }
+    if (urgentCost === null) return { success: false, error: 'Coût non chargé' }
+    try {
+      const { data, error } = await supportService.markAsUrgent(ticketId, user.id, urgentCost)
+      if (error) throw error
+      // Rafraîchir le solde de points localement
+      setUserPoints(prev => prev - urgentCost)
+      // Rafraîchir le ticket
+      await loadTicket(ticketId)
+      return { success: true, ticket: data }
+    } catch (err) {
+      console.error('Erreur urgence:', err)
+      return { success: false, error: err.message }
+    }
+  }
+
   useEffect(() => {
     loadReferenceData()
   }, [loadReferenceData])
@@ -149,12 +177,15 @@ export const useSupport = () => {
     priorities,
     loading,
     error,
+    urgentCost,
+    userPoints,
     loadTickets,
     loadTicket,
     createTicket,
     addMessage,
     updateTicketStatus,
     assignTicket,
-    addRating
+    addRating,
+    markAsUrgent
   }
 }

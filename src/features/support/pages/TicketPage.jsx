@@ -8,16 +8,21 @@ import { useSupport } from '../hooks/useSupport'
 import { useAuth } from '../../auth/hooks/useAuth'
 import TicketStatusBadge from '../components/TicketStatusBadge'
 import TicketPriorityBadge from '../components/TicketPriorityBadge'
+import TicketMessage from '../components/TicketMessage'
 
 export default function TicketPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user, isAdmin } = useAuth()
-  const { currentTicket, loading, error, loadTicket, addMessage, updateTicketStatus } = useSupport()
+  const { currentTicket, loading, error, loadTicket, addMessage, updateTicketStatus, urgentCost, userPoints, markAsUrgent } = useSupport()
   const [newMessage, setNewMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [mounted, setMounted] = useState(false)
   const messagesEndRef = useRef(null)
+  const [urgentModal, setUrgentModal] = useState(false)
+  const [urgentLoading, setUrgentLoading] = useState(false)
+  const [urgentError, setUrgentError] = useState(null)
+
 
   useEffect(() => {
     if (id) loadTicket(id)
@@ -35,6 +40,18 @@ export default function TicketPage() {
     await addMessage(id, newMessage)
     setNewMessage('')
     setSending(false)
+  }
+
+  const handleMarkAsUrgent = async () => {
+    setUrgentLoading(true)
+    setUrgentError(null)
+    const result = await markAsUrgent(id)
+    setUrgentLoading(false)
+    if (result.success) {
+      setUrgentModal(false)
+    } else {
+      setUrgentError(result.error)
+    }
   }
 
   // ── États intermédiaires ──────────────────────────────────
@@ -94,7 +111,7 @@ export default function TicketPage() {
         {/* ── Back ── */}
         <button className="tp-back" onClick={() => navigate('/support')}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 5l-7 7 7 7"/>
+            <path d="M19 12H5M12 5l-7 7 7 7" />
           </svg>
           Retour aux tickets
         </button>
@@ -128,6 +145,21 @@ export default function TicketPage() {
             {currentTicket.priority && (
               <TicketPriorityBadge priority={currentTicket.priority} />
             )}
+            {!currentTicket.is_urgent && !isAdmin && (
+              <button className="tp-urgent-btn" onClick={() => setUrgentModal(true)}>
+                ⚡ Traitement prioritaire — {urgentCost} pts
+              </button>
+            )}
+            {/* Badge "Urgent" si déjà activé */}
+            {currentTicket.is_urgent && (
+              <span className="tp-urgent-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 01-3.46 0" />
+                </svg>
+                Urgent
+              </span>
+            )}
           </div>
         </div>
 
@@ -150,31 +182,19 @@ export default function TicketPage() {
             {messages.length === 0 ? (
               <div className="tp-no-msg">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
                 </svg>
                 <span>Aucun message pour l'instant</span>
               </div>
             ) : (
-              messages.map((msg) => {
-                const isOwn = msg.user_id === user?.id
-                const time = new Date(msg.created_at).toLocaleString('fr-FR', {
-                  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-                })
-                return (
-                  <div key={msg.id} className={`tp-msg ${isOwn ? 'tp-msg-own' : ''}`}>
-                    <div className="tp-msg-avatar">
-                      {(msg.user?.nom_complet || '?').charAt(0).toUpperCase()}
-                    </div>
-                    <div className="tp-msg-body">
-                      <div className="tp-msg-head">
-                        <span className="tp-msg-author">{msg.user?.nom_complet || 'Inconnu'}</span>
-                        <span className="tp-msg-time">{time}</span>
-                      </div>
-                      <div className="tp-msg-content">{msg.message}</div>
-                    </div>
-                  </div>
-                )
-              })
+              messages.map((msg) => (
+                <TicketMessage
+                  key={msg.id}
+                  message={msg}
+                  isOwn={msg.user_id === user?.id}
+                  onReply={addMessage}
+                />
+              ))
             )}
             <div ref={messagesEndRef} />
           </div>
@@ -211,7 +231,7 @@ export default function TicketPage() {
                     <>
                       Envoyer
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
                       </svg>
                     </>
                   )}
@@ -220,6 +240,89 @@ export default function TicketPage() {
             </div>
           </form>
         </div>
+        {/* ── Modal Urgence ── */}
+        {urgentModal && (
+          <div className="tp-modal-overlay" onClick={() => !urgentLoading && setUrgentModal(false)}>
+            <div className="tp-modal" onClick={e => e.stopPropagation()}>
+
+              {/* Header modal */}
+              <div className="tp-modal-head">
+                <div className="tp-modal-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="tp-modal-title">Passer en urgence</h3>
+                  <p className="tp-modal-sub">Votre ticket sera traité en priorité</p>
+                </div>
+              </div>
+
+              {/* Infos coût */}
+              <div className="tp-modal-body">
+                <div className="tp-modal-row">
+                  <span className="tp-modal-label">Coût</span>
+                  <span className="tp-modal-value tp-modal-cost">{urgentCost} pts</span>
+                </div>
+                <div className="tp-modal-row">
+                  <span className="tp-modal-label">Votre solde</span>
+                  <span className={`tp-modal-value ${userPoints < urgentCost ? 'tp-modal-insufficient' : 'tp-modal-ok'}`}>
+                    {userPoints} pts
+                  </span>
+                </div>
+                <div className="tp-modal-sep" />
+                <div className="tp-modal-row">
+                  <span className="tp-modal-label">Solde après</span>
+                  <span className="tp-modal-value">
+                    {userPoints >= urgentCost ? userPoints - urgentCost : '—'} pts
+                  </span>
+                </div>
+              </div>
+
+              {/* Erreur */}
+              {urgentError && (
+                <div className="tp-modal-error">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                  {urgentError}
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="tp-modal-actions">
+                <button
+                  className="tp-modal-cancel"
+                  onClick={() => setUrgentModal(false)}
+                  disabled={urgentLoading}
+                >
+                  Annuler
+                </button>
+                <button
+                  className="tp-modal-confirm"
+                  onClick={handleMarkAsUrgent}
+                  disabled={urgentLoading || userPoints < urgentCost}
+                >
+                  {urgentLoading ? (
+                    <>
+                      <div className="tp-send-loader" />
+                      Traitement…
+                    </>
+                  ) : (
+                    <>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                      </svg>
+                      Confirmer — {urgentCost} pts
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   )
@@ -488,77 +591,7 @@ const CSS = `
     letter-spacing: 0.02em;
   }
 
-  /* Message bubble */
-  .tp-msg {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px;
-    border-radius: 10px;
-    transition: background 0.15s;
-  }
-
-  .tp-msg:hover { background: rgba(255,255,255,0.02); }
-
-  .tp-msg-own {
-    flex-direction: row-reverse;
-  }
-
-  .tp-msg-avatar {
-    width: 32px; height: 32px;
-    border-radius: 8px;
-    background: rgba(108,63,200,0.15);
-    border: 1px solid rgba(108,63,200,0.22);
-    display: grid;
-    place-items: center;
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 15px;
-    font-weight: 600;
-    color: #A78BFA;
-    flex-shrink: 0;
-  }
-
-  .tp-msg-own .tp-msg-avatar {
-    background: rgba(249,115,22,0.1);
-    border-color: rgba(249,115,22,0.2);
-    color: #FB923C;
-  }
-
-  .tp-msg-body { flex: 1; min-width: 0; }
-
-  .tp-msg-head {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-
-  .tp-msg-own .tp-msg-head { flex-direction: row-reverse; }
-
-  .tp-msg-author {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-    letter-spacing: 0.01em;
-  }
-
-  .tp-msg-time {
-    font-size: 10.5px;
-    font-weight: 300;
-    color: var(--dimmed);
-    letter-spacing: 0.02em;
-  }
-
-  .tp-msg-content {
-    font-size: 13.5px;
-    font-weight: 300;
-    line-height: 1.65;
-    color: var(--muted);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  .tp-msg-own .tp-msg-content { text-align: right; }
+  
 
   /* ── Reply form ── */
   .tp-reply {
@@ -671,6 +704,11 @@ const CSS = `
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  @keyframes tmIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
   /* ── Mobile ── */
   @media (max-width: 768px) {
     .tp-root { padding: 28px 20px 60px; }
@@ -686,11 +724,209 @@ const CSS = `
 
     .tp-messages { max-height: 320px; }
 
-    .tp-msg-own .tp-msg-content { text-align: left; }
-    .tp-msg-own { flex-direction: row; }
-    .tp-msg-own .tp-msg-head { flex-direction: row; }
-
     .tp-conv-head { padding: 16px 18px; }
     .tp-reply { padding: 14px 16px 18px; }
   }
+    /* ── Urgent button ── */
+.tp-urgent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(249,115,22,0.08);
+  border: 1px solid rgba(249,115,22,0.22);
+  border-radius: 100px;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #F97316;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  letter-spacing: 0.03em;
+}
+
+.tp-urgent-btn:hover {
+  background: rgba(249,115,22,0.14);
+  border-color: rgba(249,115,22,0.4);
+  transform: translateY(-1px);
+}
+
+.tp-urgent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  background: rgba(239,68,68,0.12);        /* rouge, pas orange */
+  border: 1px solid rgba(239,68,68,0.35);
+  border-radius: 6px;                       /* carré, pas pill */
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #EF4444;                           /* rouge vif */
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  animation: urgentPulse 2.5s ease-in-out infinite;  /* pulse discret */
+}
+
+/* ── Modal ── */
+.tp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4,3,10,0.85);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: tmIn 0.2s ease;
+}
+
+.tp-modal {
+  background: #0F0C20;
+  border: 1px solid rgba(249,115,22,0.2);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  animation: tmIn 0.25s ease;
+}
+
+.tp-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.tp-modal-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: rgba(249,115,22,0.1);
+  border: 1px solid rgba(249,115,22,0.22);
+  display: grid;
+  place-items: center;
+  color: #F97316;
+  flex-shrink: 0;
+}
+
+.tp-modal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  margin-bottom: 3px;
+}
+
+.tp-modal-sub {
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--dimmed);
+}
+
+.tp-modal-body {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tp-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tp-modal-label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dimmed);
+}
+
+.tp-modal-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tp-modal-cost { color: #F97316; }
+.tp-modal-ok   { color: #4ADE80; }
+.tp-modal-insufficient { color: #EF4444; }
+
+.tp-modal-sep {
+  height: 1px;
+  background: var(--border);
+}
+
+.tp-modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.18);
+  border-radius: 8px;
+  font-size: 12px;
+  color: rgba(239,68,68,0.85);
+  margin-bottom: 16px;
+}
+
+.tp-modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.tp-modal-cancel {
+  padding: 9px 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: 'Jost', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tp-modal-cancel:hover:not(:disabled) {
+  background: rgba(255,255,255,0.07);
+  color: var(--text);
+}
+
+.tp-modal-cancel:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tp-modal-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: linear-gradient(130deg, #F97316, #EF4444);
+  border: none;
+  border-radius: 8px;
+  font-family: 'Jost', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.18s, box-shadow 0.22s, opacity 0.18s;
+}
+
+.tp-modal-confirm:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(249,115,22,0.35);
+}
+
+.tp-modal-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
 `

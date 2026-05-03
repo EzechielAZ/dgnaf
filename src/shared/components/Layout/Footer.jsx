@@ -53,7 +53,7 @@ export default function Footer() {
                 </svg>
               </div>
               <span className="ft-logo-text">
-                DGNAF<span className="ft-logo-dot">.</span>
+                AFRIGNITY Market<span className="ft-logo-dot">.</span>
               </span>
             </Link>
             <p className="ft-tagline">

@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../../shared/lib/supabase'
 import { useMarketing } from '../hooks/useMarketing'
 import ContentLibrary from '../components/ContentLibrary'
+import ContentByProduct from '../components/ContentByProduct'
+import ContentByNetwork from '../components/ContentByNetwork'
 
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconMegaphone = () => (
@@ -9,21 +11,18 @@ const IconMegaphone = () => (
     <path d="M3 11l19-9-9 19-2-8-8-2z"/>
   </svg>
 )
-
 const IconSearch = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
     <circle cx="11" cy="11" r="8"/>
     <line x1="21" y1="21" x2="16.65" y2="16.65"/>
   </svg>
 )
-
 const IconClear = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <line x1="18" y1="6" x2="6" y2="18"/>
     <line x1="6" y1="6" x2="18" y2="18"/>
   </svg>
 )
-
 const IconSpinner = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
@@ -117,7 +116,7 @@ const CSS = `
     margin-bottom: 6px;
   }
 
-  /* ── Search bar ───────────────────────────────────────────── */
+  /* ── Search bar ────────────────────────────────────────────── */
   .mh-search {
     margin-bottom: 28px;
     animation: fade-up 0.4s ease both;
@@ -153,10 +152,7 @@ const CSS = `
     font-family: 'Bricolage Grotesque', sans-serif;
     outline: none;
   }
-  .mh-search-input::placeholder {
-    color: rgba(255,255,255,0.2);
-    font-weight: 300;
-  }
+  .mh-search-input::placeholder { color: rgba(255,255,255,0.2); font-weight: 300; }
   .mh-search-clear {
     display: flex;
     align-items: center;
@@ -169,9 +165,7 @@ const CSS = `
     flex-shrink: 0;
     transition: color 0.2s;
   }
-  .mh-search-clear:hover {
-    color: rgba(255,255,255,0.6);
-  }
+  .mh-search-clear:hover { color: rgba(255,255,255,0.6); }
   .mh-search-spinner {
     display: flex;
     align-items: center;
@@ -181,13 +175,8 @@ const CSS = `
     animation: spin 0.8s linear infinite;
   }
 
-  /* ── Content wrapper ──────────────────────────────────────── */
-  .mh-content {
-    animation: fade-up 0.4s ease both;
-    animation-delay: 80ms;
-  }
+  .mh-content { animation: fade-up 0.4s ease both; animation-delay: 80ms; }
 
-  /* ── Error state ──────────────────────────────────────────── */
   .mh-error {
     display: flex;
     flex-direction: column;
@@ -215,16 +204,8 @@ const CSS = `
     letter-spacing: 0.05em;
     transition: background 0.2s, border-color 0.2s;
   }
-  .mh-error-btn:hover {
-    background: rgba(108,63,200,0.2);
-    border-color: rgba(108,63,200,0.4);
-  }
-
-  .mh-sep {
-    height: 1px;
-    background: rgba(255,255,255,0.04);
-    margin-bottom: 20px;
-  }
+  .mh-error-btn:hover { background: rgba(108,63,200,0.2); border-color: rgba(108,63,200,0.4); }
+  .mh-sep { height: 1px; background: rgba(255,255,255,0.04); margin-bottom: 20px; }
 
   @media (max-width: 640px) {
     .mh-main { padding: 18px 14px; }
@@ -236,82 +217,139 @@ const CSS = `
   }
 `
 
-// ─── MARKETING HUB (avec recherche Supabase) ─────────────────────────────────
+// ─── MARKETING HUB ───────────────────────────────────────────────────────────
 export default function MarketingHub() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState([])
-  const [searching, setSearching] = useState(false)
-  const [debouncedQuery, setDebouncedQuery] = useState('')
-
   const {
-    products: allProducts,
+    products,
     contents,
-    selectedProduct,
-    loading: productsLoading,
+    initialLoading,
+    loading,
     error,
-    filterByProduct,
-    resetFilters,
+    loadContentsForProduct,
+    clearContents,
   } = useMarketing()
 
-  // Debounce la recherche
+  // ── Navigation state ───────────────────────────────────────────
+  const [selectedProduct, setSelectedProduct] = useState(null) // objet produit complet
+  const [selectedNetwork, setSelectedNetwork] = useState(null) // objet réseau complet
+  const [selectedSubtype, setSelectedSubtype] = useState(null) // id du subtype
+
+  // ── Search (barre de recherche produits) ───────────────────────
+  const [searchQuery, setSearchQuery]     = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [searching, setSearching]         = useState(false)
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery)
-    }, 400)
-    return () => clearTimeout(timer)
+    const t = setTimeout(() => setDebouncedQuery(searchQuery), 400)
+    return () => clearTimeout(t)
   }, [searchQuery])
 
-  // Recherche dans Supabase quand le debouncedQuery change
   useEffect(() => {
-    const searchProducts = async () => {
-      if (!debouncedQuery.trim()) {
-        setSearchResults([])
-        return
-      }
-
+    const doSearch = async () => {
+      if (!debouncedQuery.trim()) { setSearchResults([]); return }
       setSearching(true)
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('products')
           .select('id, nom, image_principale')
           .ilike('nom', `%${debouncedQuery}%`)
           .eq('statut', 'actif')
           .limit(20)
-
-        if (error) throw error
         setSearchResults(data || [])
-      } catch (err) {
-        console.error('Erreur recherche:', err)
-        setSearchResults([])
-      } finally {
-        setSearching(false)
-      }
+      } catch { setSearchResults([]) }
+      finally { setSearching(false) }
     }
-
-    searchProducts()
+    doSearch()
   }, [debouncedQuery])
 
-  const handleClearSearch = () => {
+  // ── Données dérivées ───────────────────────────────────────────
+
+  // Réseaux uniques présents dans les contenus du produit sélectionné
+  const networksForProduct = useMemo(() => {
+    const seen = new Set()
+    const result = []
+    for (const c of contents) {
+      if (c.reseau_social && !seen.has(c.reseau_social_id)) {
+        seen.add(c.reseau_social_id)
+        result.push({ id: c.reseau_social_id, ...c.reseau_social })
+      }
+    }
+    return result
+  }, [contents])
+
+  // Contenus filtrés pour le réseau sélectionné
+  const contentsForNetwork = useMemo(() => {
+    if (!selectedNetwork) return []
+    return contents.filter(c => c.reseau_social_id === selectedNetwork.id)
+  }, [contents, selectedNetwork])
+
+  // Subtypes uniques présents dans les contenus du réseau courant
+  const subtypesForNetwork = useMemo(() => {
+    const seen = new Set()
+    const result = []
+    for (const c of contentsForNetwork) {
+      if (c.subtype && !seen.has(c.subtype_id)) {
+        seen.add(c.subtype_id)
+        result.push({ id: c.subtype_id, ...c.subtype })
+      }
+    }
+    return result
+  }, [contentsForNetwork])
+
+  // Contenus finaux filtrés par subtype (si chip sélectionné)
+  const filteredContents = useMemo(() => {
+    if (!selectedSubtype) return contentsForNetwork
+    return contentsForNetwork.filter(c => c.subtype_id === selectedSubtype)
+  }, [contentsForNetwork, selectedSubtype])
+
+  // ── Handlers de navigation ─────────────────────────────────────
+  const handleSelectProduct = (product) => {
+    setSelectedProduct(product)
+    setSelectedNetwork(null)
+    setSelectedSubtype(null)
+    loadContentsForProduct(product.id)
     setSearchQuery('')
     setSearchResults([])
   }
 
-  const handleSelectProduct = (productId) => {
-    filterByProduct(productId)
-    handleClearSearch()
+  const handleSelectNetwork = (network) => {
+    setSelectedNetwork(network)
+    setSelectedSubtype(null)
   }
 
-  // Afficher les résultats de recherche OU tous les produits
-  const displayProducts = searchQuery.trim() ? searchResults : allProducts
-  const isSearching = searching || (searchQuery.trim() && !searchResults.length && !searching)
+  const handleToggleSubtype = (subtypeId) => {
+    setSelectedSubtype(prev => prev === subtypeId ? null : subtypeId)
+  }
 
-  if (error) return (
+  const handleBackToProducts = () => {
+    setSelectedProduct(null)
+    setSelectedNetwork(null)
+    setSelectedSubtype(null)
+    clearContents()
+  }
+
+  const handleBackToNetworks = () => {
+    setSelectedNetwork(null)
+    setSelectedSubtype(null)
+  }
+
+  // ── Produits affichés (recherche ou liste complète) ─────────────
+  const displayProducts = searchQuery.trim() ? searchResults : products
+  const isSearching     = searching 
+
+  // ── Vue active ──────────────────────────────────────────────────
+  // ContentByNetwork > ContentByProduct > ContentLibrary
+  const showSearch     = !selectedProduct
+  const activeView     = selectedNetwork ? 'network' : selectedProduct ? 'product' : 'library'
+
+  if (error && activeView === 'library') return (
     <div className="mh-root">
       <style>{CSS}</style>
       <div className="mh-main">
         <div className="mh-error">
           <p className="mh-error-code">{error}</p>
-          <button className="mh-error-btn" onClick={resetFilters}>RETRY</button>
+          <button className="mh-error-btn" onClick={handleBackToProducts}>RETRY</button>
         </div>
       </div>
     </div>
@@ -322,6 +360,7 @@ export default function MarketingHub() {
       <style>{CSS}</style>
       <main className="mh-main">
 
+        {/* Header */}
         <div className="mh-top">
           <div>
             <p className="mh-greeting">
@@ -330,56 +369,66 @@ export default function MarketingHub() {
             </p>
             <h1 className="mh-title">Supports Marketing</h1>
           </div>
-          <div className="mh-meta">
-            <span className="mh-date">
-              {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </span>
-            <div className="mh-badge">
-              <span className="mh-badge-dot" />
-              <IconMegaphone />
-              Hub actif
-            </div>
-          </div>
         </div>
 
         <div className="mh-sep" />
 
-        {/* Search Bar */}
-        <div className="mh-search">
-          <div className="mh-search-wrapper">
-            <span className="mh-search-icon">
-              <IconSearch />
-            </span>
-            <input
-              type="text"
-              className="mh-search-input"
-              placeholder="Rechercher un produit..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searching && (
-              <span className="mh-search-spinner">
-                <IconSpinner />
-              </span>
-            )}
-            {searchQuery && !searching && (
-              <button className="mh-search-clear" onClick={handleClearSearch}>
-                <IconClear />
-              </button>
-            )}
+        {/* Search bar — visible uniquement sur la vue produits */}
+        {showSearch && (
+          <div className="mh-search">
+            <div className="mh-search-wrapper">
+              <span className="mh-search-icon"><IconSearch /></span>
+              <input
+                type="text"
+                className="mh-search-input"
+                placeholder="Rechercher un produit..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
+              {searching && (
+                <span className="mh-search-spinner"><IconSpinner /></span>
+              )}
+              {searchQuery && !searching && (
+                <button className="mh-search-clear" onClick={() => { setSearchQuery(''); setSearchResults([]) }}>
+                  <IconClear />
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Library */}
+        {/* Contenu principal */}
         <div className="mh-content">
-          <ContentLibrary
-            products={displayProducts}
-            contents={contents}
-            selectedProduct={selectedProduct}
-            onSelectProduct={handleSelectProduct}
-            onReset={resetFilters}
-            loading={productsLoading || isSearching}
-          />
+          {activeView === 'network' && (
+            <ContentByNetwork
+              network={selectedNetwork}
+              contents={filteredContents}
+              subtypes={subtypesForNetwork}
+              selectedSubtype={selectedSubtype}
+              onToggleSubtype={handleToggleSubtype}
+              onBack={handleBackToNetworks}
+              loading={loading}
+            />
+          )}
+
+          {activeView === 'product' && (
+            <ContentByProduct
+              product={selectedProduct}
+              contents={contents}
+              networks={networksForProduct}
+              onSelectNetwork={handleSelectNetwork}
+              onBack={handleBackToProducts}
+              loading={loading}
+            />
+          )}
+
+          {activeView === 'library' && (
+            <ContentLibrary
+              products={displayProducts}
+              onSelectProduct={handleSelectProduct}
+              loading={initialLoading || isSearching}
+            />
+          )}
         </div>
 
       </main>

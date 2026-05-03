@@ -2,43 +2,37 @@ import { useState, useEffect, useCallback } from 'react'
 import { marketingService } from '../services/marketingService'
 
 export const useMarketing = () => {
-  const [socialNetworks, setSocialNetworks] = useState([])
-  const [products, setProducts] = useState([])
-  const [contents, setContents] = useState([])
-  const [selectedNetwork, setSelectedNetwork] = useState(null)
-  const [selectedProduct, setSelectedProduct] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [products, setProducts]             = useState([])
+  const [contents, setContents]             = useState([])
+  const [initialLoading, setInitialLoading] = useState(true)
+  const [loading, setLoading]               = useState(false)
+  const [error, setError]                   = useState(null)
 
-  // Charger les réseaux sociaux et les produits au montage
+  // Charger les produits au montage uniquement
   useEffect(() => {
-    const loadInitialData = async () => {
-      setLoading(true)
+    const load = async () => {
+      setError(null)
       try {
-        const [networksRes, productsRes] = await Promise.all([
-          marketingService.getSocialNetworks(),
-          marketingService.getProducts()
-        ])
-        if (networksRes.error) throw networksRes.error
-        if (productsRes.error) throw productsRes.error
-        setSocialNetworks(networksRes.data || [])
-        setProducts(productsRes.data || [])
+        const res = await marketingService.getProducts()
+        if (res.error) throw res.error
+        setProducts(res.data || [])
       } catch (err) {
         setError(err.message)
       } finally {
-        setLoading(false)
+        setInitialLoading(false)
       }
     }
-    loadInitialData()
+    load()
   }, [])
 
-  // Charger les contenus en fonction des filtres
-  const loadContents = useCallback(async (filters = {}) => {
+  // Charger tous les contenus d'un produit (tous réseaux confondus)
+  const loadContentsForProduct = useCallback(async (productId) => {
     setLoading(true)
+    setError(null)
     try {
-      const { data, error } = await marketingService.getMarketingContents(filters)
-      if (error) throw error
-      setContents(data || [])
+      const res = await marketingService.getMarketingContents({ produitId: productId })
+      if (res.error) throw res.error
+      setContents(res.data || [])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -46,36 +40,15 @@ export const useMarketing = () => {
     }
   }, [])
 
-  // Fonctions de filtrage
-  const filterByNetwork = (networkId) => {
-    setSelectedNetwork(networkId)
-    setSelectedProduct(null)
-    loadContents({ reseauSocialId: networkId })
-  }
-
-  const filterByProduct = (productId) => {
-    setSelectedProduct(productId)
-    setSelectedNetwork(null)
-    loadContents({ produitId: productId })
-  }
-
-  const resetFilters = () => {
-    setSelectedNetwork(null)
-    setSelectedProduct(null)
-    loadContents({})
-  }
+  const clearContents = useCallback(() => setContents([]), [])
 
   return {
-    socialNetworks,
     products,
     contents,
-    selectedNetwork,
-    selectedProduct,
+    initialLoading,
     loading,
     error,
-    filterByNetwork,
-    filterByProduct,
-    resetFilters,
-    loadContents
+    loadContentsForProduct,
+    clearContents,
   }
 }

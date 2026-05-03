@@ -813,7 +813,7 @@ export const productService = {
     const total = data.length
     if (total === 0) {
       return {
-        stats: { average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } },
+        stats: { average: 0, total: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
         error: null
       }
     }
@@ -821,7 +821,7 @@ export const productService = {
     const sum = data.reduce((acc, r) => acc + r.rating, 0)
     const average = parseFloat((sum / total).toFixed(2))
 
-    const distribution = { 1:0, 2:0, 3:0, 4:0, 5:0 }
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
     data.forEach(r => { distribution[r.rating]++ })
 
     return {
@@ -870,7 +870,10 @@ export const productService = {
       product_id: item.product_id,
       quantite: item.quantity || item.quantite,
       prix_unitaire: item.price_at_add || item.prix_unitaire,
-      marge_unitaire: item.marge_unitaire || (item.prix_vente - item.prix_revient)
+      marge_unitaire: item.marge_unitaire || (item.prix_vente - item.prix_revient),
+      nom_produit: item.product?.nom || item.nom_produit || null,
+      image_url: item.product?.thumbnailUrl || item.product?.image_principale || item.image_url || null,
+      sku: item.product?.sku || item.sku || null,
     }))
 
     const { error: itemsError } = await supabase
@@ -1044,23 +1047,27 @@ export const productService = {
     const { data, error } = await supabase
       .from('commissions')
       .select(`
-        *,
-        order_item:order_item_id (
-          product:product_id (
-            nom
-          )
-        )
-      `)
+    *,
+    order_item:order_item_id (
+      product:product_id (
+        nom
+      )
+    )
+  `)
       .eq('user_id', userId)
+      .neq('statut', 'annulee')  // ✅ exclure les annulées
       .order('date_calcul', { ascending: false })
 
     if (error) return { data: null, error }
 
     const totals = { niveau1: 0, niveau2: 0, total: 0 }
     data.forEach(comm => {
-      if (comm.niveau === 1) totals.niveau1 += Number(comm.montant)
-      if (comm.niveau === 2) totals.niveau2 += Number(comm.montant)
-      totals.total += Number(comm.montant)
+      // Seules les commissions validées ou payées comptent dans les totaux
+      if (['validee', 'payee'].includes(comm.statut)) {
+        if (comm.niveau === 1) totals.niveau1 += Number(comm.montant)
+        if (comm.niveau === 2) totals.niveau2 += Number(comm.montant)
+        totals.total += Number(comm.montant)
+      }
     })
 
     return { data: { list: data, totals }, error: null }
@@ -1151,7 +1158,7 @@ function _normalizeProductComplete(product) {
     .sort((a, b) => new Date(b.date_publication) - new Date(a.date_publication))
 
   const categoryObject = product.categorie || null
-  const categoryName   = categoryObject?.nom || null
+  const categoryName = categoryObject?.nom || null
 
   const { categorie, ...rest } = product
 
