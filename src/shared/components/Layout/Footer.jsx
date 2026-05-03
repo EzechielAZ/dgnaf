@@ -60,17 +60,6 @@ export default function Footer() {
               Plateforme communautaire pour gagner des points, parrainer vos proches et découvrir nos produits.
             </p>
 
-            {/* Status badges */}
-            <div className="ft-badges">
-              <span className="ft-badge ft-badge-violet">
-                <span className="ft-badge-dot ft-badge-dot-violet" />
-                Premium
-              </span>
-              <span className="ft-badge ft-badge-orange">
-                <span className="ft-badge-dot ft-badge-dot-orange" />
-                Communauté
-              </span>
-            </div>
           </div>
 
           {/* Navigation */}
@@ -128,7 +117,7 @@ export default function Footer() {
         <div className="ft-bottom">
           <p className="ft-copy">
             © {new Date().getFullYear()}&nbsp;
-            <strong>DGNAF</strong>.
+            <strong>AfrignityMARKET</strong>.
             Tous droits réservés.
           </p>
           <p className="ft-made">
