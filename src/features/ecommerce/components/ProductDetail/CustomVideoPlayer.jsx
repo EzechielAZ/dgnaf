@@ -13,48 +13,48 @@ const fmt = (s) => {
 
 const IPlay = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <path d="M5 3.5L14.5 9L5 14.5V3.5Z" fill="currentColor"/>
+    <path d="M5 3.5L14.5 9L5 14.5V3.5Z" fill="currentColor" />
   </svg>
 )
 const IPause = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <rect x="4"    y="3" width="3.5" height="12" fill="currentColor"/>
-    <rect x="10.5" y="3" width="3.5" height="12" fill="currentColor"/>
+    <rect x="4" y="3" width="3.5" height="12" fill="currentColor" />
+    <rect x="10.5" y="3" width="3.5" height="12" fill="currentColor" />
   </svg>
 )
 const IReplay = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <path d="M9 3C5.686 3 3 5.686 3 9s2.686 6 6 6 6-2.686 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square"/>
-    <path d="M13 3.5L9 5.5V1.5L13 3.5Z" fill="currentColor"/>
+    <path d="M9 3C5.686 3 3 5.686 3 9s2.686 6 6 6 6-2.686 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" />
+    <path d="M13 3.5L9 5.5V1.5L13 3.5Z" fill="currentColor" />
   </svg>
 )
 const IVolume = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <path d="M2 5.5H5L9 2.5V13.5L5 10.5H2V5.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="miter"/>
-    <path d="M11 5.5C11.8 6.3 12.3 7.1 12.3 8C12.3 8.9 11.8 9.7 11 10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square"/>
-    <path d="M13 3.5C14.5 4.8 15.3 6.4 15.3 8C15.3 9.6 14.5 11.2 13 12.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square"/>
+    <path d="M2 5.5H5L9 2.5V13.5L5 10.5H2V5.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="miter" />
+    <path d="M11 5.5C11.8 6.3 12.3 7.1 12.3 8C12.3 8.9 11.8 9.7 11 10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
+    <path d="M13 3.5C14.5 4.8 15.3 6.4 15.3 8C15.3 9.6 14.5 11.2 13 12.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
   </svg>
 )
 const IMute = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <path d="M2 5.5H5L9 2.5V13.5L5 10.5H2V5.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="miter"/>
-    <path d="M12 5.5L15 8.5M15 5.5L12 8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square"/>
+    <path d="M2 5.5H5L9 2.5V13.5L5 10.5H2V5.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="miter" />
+    <path d="M12 5.5L15 8.5M15 5.5L12 8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
   </svg>
 )
 const IFullscreen = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <path d="M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square"/>
+    <path d="M1.5 5.5V1.5H5.5M10.5 1.5H14.5V5.5M14.5 10.5V14.5H10.5M5.5 14.5H1.5V10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
   </svg>
 )
 const IExitFullscreen = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <path d="M5.5 1.5V5.5H1.5M14.5 5.5H10.5V1.5M10.5 14.5V10.5H14.5M1.5 10.5H5.5V14.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square"/>
+    <path d="M5.5 1.5V5.5H1.5M14.5 5.5H10.5V1.5M10.5 14.5V10.5H14.5M1.5 10.5H5.5V14.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" />
   </svg>
 )
 const IPip = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <rect x="1" y="3" width="14" height="10" stroke="currentColor" strokeWidth="1.2"/>
-    <rect x="8" y="7.5" width="6" height="4.5" fill="currentColor" opacity="0.6"/>
+    <rect x="1" y="3" width="14" height="10" stroke="currentColor" strokeWidth="1.2" />
+    <rect x="8" y="7.5" width="6" height="4.5" fill="currentColor" opacity="0.6" />
   </svg>
 )
 
@@ -63,7 +63,7 @@ const IPip = () => (
 const Spinner = () => (
   <div className="cvp-spinner" aria-label="Chargement…">
     <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
-      <circle cx="19" cy="19" r="16" stroke="rgba(255,255,255,0.07)" strokeWidth="1.5"/>
+      <circle cx="19" cy="19" r="16" stroke="rgba(255,255,255,0.07)" strokeWidth="1.5" />
       <circle
         cx="19" cy="19" r="16"
         stroke="rgba(255,255,255,0.88)"
@@ -73,7 +73,7 @@ const Spinner = () => (
         className="cvp-spinner-arc"
       />
     </svg>
-    <div className="cvp-spinner-glow"/>
+    <div className="cvp-spinner-glow" />
   </div>
 )
 
@@ -81,7 +81,7 @@ const Spinner = () => (
 
 const SeekIndicator = ({ side, delta, animKey }) => (
   <div key={animKey} className={`cvp-seek-ind cvp-seek-ind--${side}`}>
-    <div className="cvp-seek-ripple"/>
+    <div className="cvp-seek-ripple" />
     <div className="cvp-seek-chevrons">
       {side === 'left'
         ? <><span>‹</span><span>‹</span><span>‹</span></>
@@ -436,18 +436,21 @@ export default function CustomVideoPlayer({
   src,
   poster,
   autoPlay = true,
-  loop     = false,
+  loop = false,
   onUserInteract,
+  onVideoPlay,
+  onVideoPause,
+  onVideoEnded,
   videoId,
   onWatchComplete,
   minWatchSeconds = 30,
 }) {
-  const rootRef       = useRef(null)
-  const videoRef      = useRef(null)
-  const progressRef   = useRef(null)
-  const hideTimer     = useRef(null)
-  const flashTimer    = useRef(null)
-  const tapRef        = useRef({ time: 0, side: null, timer: null })
+  const rootRef = useRef(null)
+  const videoRef = useRef(null)
+  const progressRef = useRef(null)
+  const hideTimer = useRef(null)
+  const flashTimer = useRef(null)
+  const tapRef = useRef({ time: 0, side: null, timer: null })
   const interactedRef = useRef(false)
 
   // ── CORRECTION : on stocke playing dans un ref pour éviter
@@ -455,40 +458,41 @@ export default function CustomVideoPlayer({
   const playingRef = useRef(false)
 
   // [POINTS] tracking du temps regardé
-  const watchedSecondsRef  = useRef(0)
-  const lastUpdateRef      = useRef(0)
-  const watchReportedRef   = useRef(false)
+  const watchedSecondsRef = useRef(0)
+  const lastUpdateRef = useRef(0)
+  const lastReportedRef = useRef(0)
 
-  const [playing,      setPlaying]      = useState(false)
-  const [ended,        setEnded]        = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [ended, setEnded] = useState(false)
   // CORRECTION : on affiche le spinner uniquement sur "waiting" réseau,
   // pas sur le chargement initial (on démarre dès que canplay est dispo)
-  const [waiting,      setWaiting]      = useState(false)
-  const [progress,     setProgress]     = useState(0)
-  const [buffered,     setBuffered]     = useState(0)
-  const [current,      setCurrent]      = useState(0)
-  const [duration,     setDuration]     = useState(0)
-  const [volume,       setVolume]       = useState(1)
-  const [muted,        setMuted]        = useState(false)
-  const [fullscreen,   setFullscreen]   = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [buffered, setBuffered] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolume] = useState(1)
+  const [muted, setMuted] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
   const [ctrlsVisible, setCtrlsVisible] = useState(false)
-  const [cursorVis,    setCursorVis]    = useState(false)
-  const [tooltipX,     setTooltipX]     = useState(0)
-  const [tooltipTime,  setTooltipTime]  = useState('0:00')
-  const [flashActive,  setFlashActive]  = useState(false)
-  const [seekInd,      setSeekInd]      = useState(null)
+  const [cursorVis, setCursorVis] = useState(false)
+  const [tooltipX, setTooltipX] = useState(0)
+  const [tooltipTime, setTooltipTime] = useState('0:00')
+  const [flashActive, setFlashActive] = useState(false)
+  const [seekInd, setSeekInd] = useState(null)
 
   // [POINTS] Report de progression
   const reportWatchProgress = useCallback(() => {
     if (!videoId || !onWatchComplete) return
-    if (watchedSecondsRef.current >= minWatchSeconds && !watchReportedRef.current) {
-      onWatchComplete(watchedSecondsRef.current)
-      watchReportedRef.current = true
+    const delta = watchedSecondsRef.current - lastReportedRef.current
+    if (delta >= minWatchSeconds) {
+      lastReportedRef.current = watchedSecondsRef.current
+      onWatchComplete(delta)
     }
   }, [videoId, onWatchComplete, minWatchSeconds])
 
   const updateWatchedTime = useCallback((currentTime) => {
-    const now  = Math.floor(currentTime)
+    const now = Math.floor(currentTime)
     const last = lastUpdateRef.current
     if (now > last) {
       watchedSecondsRef.current += now - last
@@ -500,8 +504,8 @@ export default function CustomVideoPlayer({
   // Reset tracking quand la src change
   useEffect(() => {
     watchedSecondsRef.current = 0
-    lastUpdateRef.current     = 0
-    watchReportedRef.current  = false
+    lastUpdateRef.current = 0
+    lastReportedRef.current = 0
   }, [src])
 
   useEffect(() => {
@@ -514,7 +518,7 @@ export default function CustomVideoPlayer({
     const v = videoRef.current
     if (!v) return
 
-    v.muted  = false
+    v.muted = false
     v.volume = volume
 
     // CORRECTION streaming : on lance la lecture dès que le navigateur
@@ -522,36 +526,45 @@ export default function CustomVideoPlayer({
     const onCanPlay = () => {
       setWaiting(false)
       if (autoPlay && v.paused && !playingRef.current) {
-        v.play().catch(() => {})
+        v.play().catch(() => { })
       }
     }
 
-    const onPlay  = () => {
+    const onPlay = () => {
       playingRef.current = true
       setPlaying(true)
       setEnded(false)
+      onVideoPlay?.()
     }
     const onPause = () => {
       playingRef.current = false
       setPlaying(false)
       reportWatchProgress()
+      onVideoPause?.()      // ← stopTick
     }
     const onEnded = () => {
       playingRef.current = false
       setPlaying(false)
       setEnded(true)
       reportWatchProgress()
+      onVideoEnded?.()
     }
 
     // "waiting" = le buffer est vide, on doit attendre des données réseau
-    const onWaiting = () => setWaiting(true)
+    const onWaiting = () => {
+      setWaiting(true)
+      onVideoPause?.()   // stopTick
+    }
     // "playing" event (pas l'état) = la lecture reprend après waiting
-    const onPlaying = () => setWaiting(false)
+    const onPlaying = () => {
+      setWaiting(false)
+      onVideoPlay?.()    // startTick
+    }
 
     const onMeta = () => setDuration(v.duration || 0)
 
     const onTime = () => {
-      const d  = v.duration || 0
+      const d = v.duration || 0
       const ct = v.currentTime
       setCurrent(ct)
       setProgress(d ? ct / d : 0)
@@ -563,31 +576,31 @@ export default function CustomVideoPlayer({
 
     const onFs = () => setFullscreen(!!document.fullscreenElement)
 
-    v.addEventListener('canplay',        onCanPlay)
-    v.addEventListener('play',           onPlay)
-    v.addEventListener('pause',          onPause)
-    v.addEventListener('ended',          onEnded)
-    v.addEventListener('waiting',        onWaiting)
-    v.addEventListener('playing',        onPlaying)
+    v.addEventListener('canplay', onCanPlay)
+    v.addEventListener('play', onPlay)
+    v.addEventListener('pause', onPause)
+    v.addEventListener('ended', onEnded)
+    v.addEventListener('waiting', onWaiting)
+    v.addEventListener('playing', onPlaying)
     v.addEventListener('loadedmetadata', onMeta)
-    v.addEventListener('timeupdate',     onTime)
-    v.addEventListener('progress',       onTime)
+    v.addEventListener('timeupdate', onTime)
+    v.addEventListener('progress', onTime)
     document.addEventListener('fullscreenchange', onFs)
 
     return () => {
-      v.removeEventListener('canplay',        onCanPlay)
-      v.removeEventListener('play',           onPlay)
-      v.removeEventListener('pause',          onPause)
-      v.removeEventListener('ended',          onEnded)
-      v.removeEventListener('waiting',        onWaiting)
-      v.removeEventListener('playing',        onPlaying)
+      v.removeEventListener('canplay', onCanPlay)
+      v.removeEventListener('play', onPlay)
+      v.removeEventListener('pause', onPause)
+      v.removeEventListener('ended', onEnded)
+      v.removeEventListener('waiting', onWaiting)
+      v.removeEventListener('playing', onPlaying)
       v.removeEventListener('loadedmetadata', onMeta)
-      v.removeEventListener('timeupdate',     onTime)
-      v.removeEventListener('progress',       onTime)
+      v.removeEventListener('timeupdate', onTime)
+      v.removeEventListener('progress', onTime)
       document.removeEventListener('fullscreenchange', onFs)
     }
-  // CORRECTION : plus `playing` dans les dépendances → le useEffect
-  // ne se remonte plus à chaque toggle play/pause
+    // CORRECTION : plus `playing` dans les dépendances → le useEffect
+    // ne se remonte plus à chaque toggle play/pause
   }, [src, autoPlay, updateWatchedTime, reportWatchProgress])
 
   // ── Visibilité contrôles ────────────────────────────────────────────────────
@@ -604,7 +617,7 @@ export default function CustomVideoPlayer({
 
   useEffect(() => { showControls() }, [showControls])
 
-  const handleMouseMove  = useCallback(() => showControls(), [showControls])
+  const handleMouseMove = useCallback(() => showControls(), [showControls])
   const handleMouseLeave = useCallback(() => {
     clearTimeout(hideTimer.current)
     setCtrlsVisible(false)
@@ -630,11 +643,11 @@ export default function CustomVideoPlayer({
     // On lit playingRef pour avoir l'état instantané sans dépendance React
     if (ended) {
       v.currentTime = 0
-      v.play().catch(() => {})
+      v.play().catch(() => { })
     } else if (playingRef.current) {
       v.pause()
     } else {
-      v.play().catch(() => {})
+      v.play().catch(() => { })
     }
     triggerFlash()
     showControls()
@@ -661,12 +674,12 @@ export default function CustomVideoPlayer({
   }, [showControls, notifyInteract])
 
   const handleVideoClick = useCallback((e) => {
-    const now  = Date.now()
+    const now = Date.now()
     const rect = rootRef.current?.getBoundingClientRect()
     if (!rect) return
     const side = (e.clientX - rect.left) < rect.width / 2 ? 'left' : 'right'
 
-    const last     = tapRef.current
+    const last = tapRef.current
     const isDouble = (now - last.time) < 280 && side === last.side
 
     if (isDouble) {
@@ -712,10 +725,10 @@ export default function CustomVideoPlayer({
   }
   const handleVolume = (e) => {
     const val = parseFloat(e.target.value)
-    const v   = videoRef.current
+    const v = videoRef.current
     if (!v) return
     v.volume = val
-    v.muted  = val === 0
+    v.muted = val === 0
     setVolume(val)
     setMuted(val === 0)
   }
@@ -724,7 +737,7 @@ export default function CustomVideoPlayer({
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) rootRef.current?.requestFullscreen?.()
-    else                              document.exitFullscreen?.()
+    else document.exitFullscreen?.()
   }
 
   // ── PiP ─────────────────────────────────────────────────────────────────────
@@ -732,8 +745,8 @@ export default function CustomVideoPlayer({
   const togglePip = async () => {
     try {
       if (document.pictureInPictureElement) await document.exitPictureInPicture()
-      else                                  await videoRef.current?.requestPictureInPicture()
-    } catch (_) {}
+      else await videoRef.current?.requestPictureInPicture()
+    } catch (_) { }
   }
 
   // ── Clavier ─────────────────────────────────────────────────────────────────
@@ -741,11 +754,11 @@ export default function CustomVideoPlayer({
   useEffect(() => {
     const onKey = (e) => {
       if (document.activeElement !== document.body && !rootRef.current?.contains(document.activeElement)) return
-      if (e.code === 'Space')      { e.preventDefault(); doTogglePlay() }
+      if (e.code === 'Space') { e.preventDefault(); doTogglePlay() }
       if (e.code === 'ArrowRight') { videoRef.current && (videoRef.current.currentTime += 5) }
-      if (e.code === 'ArrowLeft')  { videoRef.current && (videoRef.current.currentTime -= 5) }
-      if (e.key  === 'm')          { toggleMute() }
-      if (e.key  === 'f')          { toggleFullscreen() }
+      if (e.code === 'ArrowLeft') { videoRef.current && (videoRef.current.currentTime -= 5) }
+      if (e.key === 'm') { toggleMute() }
+      if (e.key === 'f') { toggleFullscreen() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -771,7 +784,7 @@ export default function CustomVideoPlayer({
         className={[
           'cvp-root',
           ctrlsVisible ? 'cvp-controls-visible' : '',
-          cursorVis    ? 'cvp-cursor-visible'   : '',
+          cursorVis ? 'cvp-cursor-visible' : '',
         ].join(' ')}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -817,9 +830,9 @@ export default function CustomVideoPlayer({
             onMouseMove={handleProgressMove}
           >
             <div className="cvp-progress-track">
-              <div className="cvp-progress-buffered" style={{ width: `${buffered * 100}%` }}/>
-              <div className="cvp-progress-fill"     style={{ width: `${progress * 100}%` }}/>
-              <div className="cvp-progress-thumb"    style={{ left:  `${progress * 100}%` }}/>
+              <div className="cvp-progress-buffered" style={{ width: `${buffered * 100}%` }} />
+              <div className="cvp-progress-fill" style={{ width: `${progress * 100}%` }} />
+              <div className="cvp-progress-thumb" style={{ left: `${progress * 100}%` }} />
             </div>
             <div className="cvp-time-tooltip" style={{ left: `${tooltipX}%` }}>
               {tooltipTime}
@@ -845,7 +858,7 @@ export default function CustomVideoPlayer({
               </div>
             </div>
 
-            <div className="cvp-sep"/>
+            <div className="cvp-sep" />
 
             <span className="cvp-time">
               <span className="cvp-time-current">{fmt(current)}</span>
@@ -857,7 +870,7 @@ export default function CustomVideoPlayer({
               {'pictureInPictureEnabled' in document && (
                 <button className="cvp-btn" onClick={togglePip}><IPip /></button>
               )}
-              <div className="cvp-sep"/>
+              <div className="cvp-sep" />
               <button className="cvp-btn" onClick={toggleFullscreen}>
                 {fullscreen ? <IExitFullscreen /> : <IFullscreen />}
               </button>

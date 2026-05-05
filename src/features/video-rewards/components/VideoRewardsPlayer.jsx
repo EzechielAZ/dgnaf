@@ -66,7 +66,8 @@ export default function VideoRewardsPlayer({
   } = useVideoRewards()
 
   // ── State (plus de `submitted`, ni `localPoints` permanent) ────────────────
-  const [pointsJustAwarded, setPointsJustAwarded] = useState(0) // points de la dernière récompense
+  const [sessionPoints, setSessionPoints] = useState(0)
+  const firstGainRef = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toastVisible, setToastVisible] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
@@ -107,16 +108,9 @@ export default function VideoRewardsPlayer({
   const startTick = useCallback(() => {
     if (watchIntervalRef.current) return
     watchIntervalRef.current = setInterval(() => {
-      setWatchedSec(s => {
-        const next = s + 1
-        if (next >= minWatchSeconds) {
-          clearInterval(watchIntervalRef.current)
-          watchIntervalRef.current = null
-        }
-        return next
-      })
+      setWatchedSec(s => s + 1)
     }, 1000)
-  }, [minWatchSeconds])
+  }, [])
 
   const stopTick = useCallback(() => {
     clearInterval(watchIntervalRef.current)
@@ -133,14 +127,16 @@ export default function VideoRewardsPlayer({
 
   // ── Watch complete – récompense multiple (pas de blocage permanent) ────────
   const handleWatchComplete = async (watchedSeconds) => {
-    if (isSubmitting) return  // évite les appels simultanés
+    if (isSubmitting) return
     setIsSubmitting(true)
     try {
       const result = await onComplete?.(watchedSeconds)
       if (result?.success && result.points_awarded > 0) {
-        setPointsJustAwarded(result.points_awarded)
-        showToast(`+${result.points_awarded} points gagnés !`)
-        setTimeout(() => setPointsJustAwarded(0), 2000)
+        setSessionPoints(prev => prev + result.points_awarded)
+        if (!firstGainRef.current) {
+          firstGainRef.current = true
+          showToast('Points en cours d\'accumulation !')
+        }
       } else if (result?.message) {
         console.warn('Points non attribués:', result.message)
       }
@@ -151,14 +147,7 @@ export default function VideoRewardsPlayer({
     }
   }
 
-  // ── Récompense externe (depuis lastPointsAwarded) ──────────────────────────
-  useEffect(() => {
-    if (lastPointsAwarded > 0) {
-      setPointsJustAwarded(lastPointsAwarded)
-      showToast(`+${lastPointsAwarded} points gagnés !`)
-      setTimeout(() => setPointsJustAwarded(0), 2000)
-    }
-  }, [lastPointsAwarded, showToast])
+
 
   // ── Like ──────────────────────────────────────────────────────────────────
   const handleLike = async () => {
@@ -250,9 +239,9 @@ export default function VideoRewardsPlayer({
           </div>
 
           {/* Badge dynamique : affiche les points juste gagnés, sinon 0 */}
-          <div className={`vrp-pts-chip${pointsJustAwarded > 0 ? ' vrp-pts-chip--active' : ''}`}>
+          <div className={`vrp-pts-chip${sessionPoints > 0 ? ' vrp-pts-chip--active' : ''}`}>
             <Trophy size={11} strokeWidth={2.5} />
-            <span>{pointsJustAwarded > 0 ? pointsJustAwarded : 0}</span>
+            <span>{sessionPoints}</span>
             <span className="vrp-pts-chip-unit">pts</span>
           </div>
         </header>
@@ -479,7 +468,7 @@ export default function VideoRewardsPlayer({
                     {pointsPerSecond} pt{pointsPerSecond > 1 ? 's' : ''} / seconde
                   </p>
                   <p className="vrp-reward-sub">
-                    Seuil minimum : {minWatchSeconds}s · plafond {maxPointsPerVideo} pts
+                    Seuil minimum : {minWatchSeconds}s · Aucun plafond de points
                   </p>
                 </div>
               </div>
@@ -500,15 +489,6 @@ export default function VideoRewardsPlayer({
           </div>
         )}
 
-        {/* ── Loading overlay ───────────────────────────────────────────────── */}
-        {isSubmitting && (
-          <div className="vrp-overlay">
-            <div className="vrp-overlay-card">
-              <Loader2 size={22} className="vrp-spin" />
-              <span>Enregistrement…</span>
-            </div>
-          </div>
-        )}
 
         <style>{CSS}</style>
       </div>
