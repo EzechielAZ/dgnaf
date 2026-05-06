@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/videos/:videoId",
+      "source": "/video-rewards/play/:videoId",
       "destination": "/api/og?videoId=:videoId"
     },
     {
