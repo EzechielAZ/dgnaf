@@ -15,8 +15,8 @@ const SK = ({ children }) => (
 // ─── SVG Icons ────────────────────────────────────────────────────────────────
 const IconRefresh = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-    <path d="M23 4v6h-6M1 20v-6h6"/>
-    <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+    <path d="M23 4v6h-6M1 20v-6h6" />
+    <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
   </svg>
 )
 
@@ -46,11 +46,11 @@ const PointsSummary = ({ points }) => (
   <div className="gp-points">
     <PointRow label="Points personnels" value={points?.personnel} accent="#A78BFA" />
     <div className="gp-pt-sep" />
-    <PointRow label="Parrainage direct"  value={points?.direct}    accent="#60A5FA" />
+    <PointRow label="Parrainage direct" value={points?.direct} accent="#60A5FA" />
     <div className="gp-pt-sep" />
-    <PointRow label="Réseau élargi"      value={points?.indirect}  accent="#F97316" />
+    <PointRow label="Réseau élargi" value={points?.indirect} accent="#F97316" />
     <div className="gp-pt-sep" />
-    <PointRow label="Total"              value={points?.total}     accent="#4ADE80" />
+    <PointRow label="Total" value={points?.total} accent="#4ADE80" />
   </div>
 )
 
@@ -84,7 +84,7 @@ function GainsSkeleton() {
 
 // ─── GainsPage ────────────────────────────────────────────────────────────────
 export default function GainsPage() {
-  const {  loading: loadingComm, error: errorComm, loadUserCommissions } = useProducts()
+  const { loading: loadingComm, error: errorComm, loadUserCommissions } = useProducts()
   const { points, loading: loadingPoints, refresh: refreshPoints } = useDashboard()
   const {
     stats, conversions, retraits, rate, minUsd,
@@ -131,19 +131,21 @@ export default function GainsPage() {
           </Section>
 
           {/* ── Section 2 : Commissions ── */}
-          <Section num="02" title="Commissions" delay={80}>
-            {errorComm ? (
-              <div className="gp-error">
-                <p>{errorComm}</p>
-                <button className="gp-retry" onClick={loadUserCommissions}>Réessayer</button>
-              </div>
-            ) : (
-              <CommissionsSummary commissions={commissions} />
-            )}
-          </Section>
+          {false &&
+            <Section num="02" title="Commissions" delay={80}>
+              {errorComm ? (
+                <div className="gp-error">
+                  <p>{errorComm}</p>
+                  <button className="gp-retry" onClick={loadUserCommissions}>Réessayer</button>
+                </div>
+              ) : (
+                <CommissionsSummary commissions={commissions} />
+              )}
+            </Section>
+          }
 
           {/* ── Section 3 : Wallet ── */}
-          <Section num="03" title="Wallet Crypto" delay={160}>
+          <Section num="02" title="Wallet Crypto" delay={80}>
             {errorWallet ? (
               <div className="gp-error">
                 <p>{errorWallet}</p>
