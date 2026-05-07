@@ -5,10 +5,16 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+body {
+  background: #080610;
+  font-family: 'DM Sans', sans-serif;
 }
 
 .animate-fadeInUp {
