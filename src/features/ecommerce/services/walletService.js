@@ -29,11 +29,11 @@ export const walletService = {
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
 
-    if (filters.type)                   query = query.eq('type', filters.type)
-    if (filters.statut)                 query = query.eq('statut', filters.statut)
+    if (filters.type) query = query.eq('type', filters.type)
+    if (filters.statut) query = query.eq('statut', filters.statut)
     if (filters.withdrawable_immediately !== undefined)
-                                        query = query.eq('withdrawable_immediately', filters.withdrawable_immediately)
-    if (filters.limit)                  query = query.limit(filters.limit)
+      query = query.eq('withdrawable_immediately', filters.withdrawable_immediately)
+    if (filters.limit) query = query.limit(filters.limit)
 
     const { data, error } = await query
     if (error) return { data: [], error }
@@ -106,12 +106,12 @@ export const walletService = {
     const { data: transaction, error: txError } = await supabase
       .from('wallet_transactions')
       .insert({
-        wallet_id:               wallet.id,
-        user_id:                 userId,
-        type:                    'conversion',
-        montant_usd:             usdAmount,
-        points_utilises:         pointsAmount,
-        statut:                  'en_attente',
+        wallet_id: wallet.id,
+        user_id: userId,
+        type: 'conversion',
+        montant_usd: usdAmount,
+        points_utilises: pointsAmount,
+        statut: 'en_attente',
         withdrawable_immediately: false,  // ← points : délai obligatoire
       })
       .select()
@@ -140,11 +140,11 @@ export const walletService = {
     const debits = ['personnel', 'direct', 'indirect']
       .filter(cat => totals[cat] > 0 && grandTotal > 0)
       .map(cat => ({
-        user_id:     userId,
-        montant:     -Math.round((totals[cat] / grandTotal) * pointsAmount),
-        categorie:   cat,
+        user_id: userId,
+        montant: -Math.round((totals[cat] / grandTotal) * pointsAmount),
+        categorie: cat,
         source_type: 'conversion',
-        source_id:   transaction.id,
+        source_id: transaction.id,
       }))
       .filter(d => d.montant < 0)
 
@@ -154,9 +154,9 @@ export const walletService = {
     await supabase
       .from('wallets')
       .update({
-        solde_points_usd:    wallet.solde_points_usd + usdAmount,
-        total_converti_usd:  wallet.total_converti_usd + usdAmount,
-        updated_at:          new Date()
+        solde_points_usd: wallet.solde_points_usd + usdAmount,
+        total_converti_usd: wallet.total_converti_usd + usdAmount,
+        updated_at: new Date()
       })
       .eq('id', wallet.id)
 
@@ -178,12 +178,12 @@ export const walletService = {
     const { data: transaction, error: txError } = await supabase
       .from('wallet_transactions')
       .insert({
-        wallet_id:               wallet.id,
-        user_id:                 userId,
-        type:                    'commission',
-        montant_usd:             montantUsd,
-        commission_id:           commissionId,
-        statut:                  'valide',          // validée d'office
+        wallet_id: wallet.id,
+        user_id: userId,
+        type: 'commission',
+        montant_usd: montantUsd,
+        commission_id: commissionId,
+        statut: 'valide',          // validée d'office
         withdrawable_immediately: true,             // ← pas de délai
       })
       .select()
@@ -195,9 +195,9 @@ export const walletService = {
     const { error: walletUpdateError } = await supabase
       .from('wallets')
       .update({
-        solde_commissions_usd:  wallet.solde_commissions_usd + montantUsd,
-        total_commissions_usd:  wallet.total_commissions_usd + montantUsd,
-        updated_at:             new Date()
+        solde_commissions_usd: wallet.solde_commissions_usd + montantUsd,
+        total_commissions_usd: wallet.total_commissions_usd + montantUsd,
+        updated_at: new Date()
       })
       .eq('id', wallet.id)
 
@@ -207,7 +207,7 @@ export const walletService = {
     await supabase
       .from('commissions')
       .update({
-        statut:               'validee',
+        statut: 'validee',
         wallet_transaction_id: transaction.id
       })
       .eq('id', commissionId)
@@ -273,14 +273,14 @@ export const walletService = {
     const { data: transaction, error: txError } = await supabase
       .from('wallet_transactions')
       .insert({
-        wallet_id:               wallet.id,
-        user_id:                 userId,
-        type:                    'retrait',
-        montant_usd:             amountUsd,
-        statut:                  'en_attente',
+        wallet_id: wallet.id,
+        user_id: userId,
+        type: 'retrait',
+        montant_usd: amountUsd,
+        statut: 'en_attente',
         retrait_source,
         withdrawable_immediately: retrait_source === 'commission',
-        notes:                   JSON.stringify(paymentInfo)
+        notes: JSON.stringify(paymentInfo)
       })
       .select()
       .single()
@@ -290,15 +290,15 @@ export const walletService = {
     // Débiter le bon solde
     const updatePayload = retrait_source === 'points'
       ? {
-          solde_points_usd:  wallet.solde_points_usd - amountUsd,
-          total_retire_usd:  wallet.total_retire_usd + amountUsd,
-          updated_at:        new Date()
-        }
+        solde_points_usd: wallet.solde_points_usd - amountUsd,
+        total_retire_usd: wallet.total_retire_usd + amountUsd,
+        updated_at: new Date()
+      }
       : {
-          solde_commissions_usd: wallet.solde_commissions_usd - amountUsd,
-          total_retire_usd:      wallet.total_retire_usd + amountUsd,
-          updated_at:            new Date()
-        }
+        solde_commissions_usd: wallet.solde_commissions_usd - amountUsd,
+        total_retire_usd: wallet.total_retire_usd + amountUsd,
+        updated_at: new Date()
+      }
 
     const { error: debitError } = await supabase
       .from('wallets')
@@ -324,16 +324,16 @@ export const walletService = {
 
     if (walletRes.error) return { data: null, error: walletRes.error }
 
-    const wallet       = walletRes.data
+    const wallet = walletRes.data
     const transactions = transactionsRes.data || []
-    const rate         = rateRes.data || 1
-    const minUsd       = minUsdRes.data || 50
+    const rate = rateRes.data || 1
+    const minUsd = minUsdRes.data || 50
 
     // Filtrer par type
     const conversions = transactions.filter(t => t.type === 'conversion')
     const commissions = transactions.filter(t => t.type === 'commission')
-    const retraits    = transactions.filter(t => t.type === 'retrait')
-    const bonus       = transactions.filter(t => t.type === 'bonus')
+    const retraits = transactions.filter(t => t.type === 'retrait')
+    const bonus = transactions.filter(t => t.type === 'bonus')
 
     // Date de déblocage des points
     let dateDeblocage = wallet.date_deblocage_retrait
@@ -364,21 +364,23 @@ export const walletService = {
         rate,
         minUsd,
         stats: {
-          // ── Points ─────────────────────────────
-          solde_points_usd:       wallet.solde_points_usd,
-          total_converti:         wallet.total_converti_usd,
+          // ── Wallet USD (Points) ─────────────────
+          total_converti_usd: wallet.total_converti_usd,
+          total_retire_points: wallet.total_converti_usd - wallet.solde_points_usd,  // ← dérivé
+          solde_points_usd: wallet.solde_points_usd,
           points_retrait_debloque: wallet.retrait_debloque,
-          date_deblocage_points:  dateDeblocage,
+          date_deblocage_points: dateDeblocage,
 
-          // ── Commissions ────────────────────────
-          solde_commissions_usd:  wallet.solde_commissions_usd,
-          total_commissions_usd:  wallet.total_commissions_usd,
+          // ── Wallet Commissions ──────────────────
+          total_commissions_usd: wallet.total_commissions_usd,
+          commissions_retirees: wallet.total_commissions_usd - wallet.solde_commissions_usd,  // ← dérivé
+          solde_commissions_usd: wallet.solde_commissions_usd,
 
-          // ── Synthèse ───────────────────────────
-          total_retirable_now:    totalRetirableNow,
-          total_retire:           wallet.total_retire_usd,
-          nb_conversions:         conversions.length,
-          nb_retraits:            retraits.length,
+          // ── Synthèse ────────────────────────────
+          total_retirable_now: (wallet.retrait_debloque ? wallet.solde_points_usd : 0) + wallet.solde_commissions_usd,
+          total_retire: wallet.total_retire_usd,
+          nb_conversions: conversions.length,
+          nb_retraits: retraits.length,
         }
       },
       error: null

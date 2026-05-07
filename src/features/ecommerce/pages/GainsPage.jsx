@@ -143,7 +143,7 @@ export default function GainsPage() {
           </Section>
 
           {/* ── Section 3 : Wallet ── */}
-          <Section num="03" title="Wallet USD" delay={160}>
+          <Section num="03" title="Wallet Crypto" delay={160}>
             {errorWallet ? (
               <div className="gp-error">
                 <p>{errorWallet}</p>

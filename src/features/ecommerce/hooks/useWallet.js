@@ -11,16 +11,18 @@ export const useWallet = () => {
   const [minUsd, setMinUsd] = useState(50)
   const [commissions, setCommissions] = useState([])
   const [stats, setStats] = useState({
+    total_converti_usd: 0,
+    total_retire_points: 0,
     solde_points_usd: 0,
-    solde_commissions_usd: 0,
-    total_commissions_usd: 0,
-    total_converti: 0,
-    total_retire: 0,
-    total_retirable_now: 0,
-    nb_conversions: 0,
-    nb_retraits: 0,
     points_retrait_debloque: false,
     date_deblocage_points: null,
+    total_commissions_usd: 0,
+    commissions_retirees: 0,
+    solde_commissions_usd: 0,
+    total_retirable_now: 0,
+    total_retire: 0,
+    nb_conversions: 0,
+    nb_retraits: 0,
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
