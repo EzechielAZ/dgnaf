@@ -1,4 +1,6 @@
 const { createClient } = require('@supabase/supabase-js')
+const fs = require('fs')
+const path = require('path')
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -6,15 +8,26 @@ const supabase = createClient(
 )
 
 const BOT_AGENTS = /facebookexternalhit|Twitterbot|LinkedInBot|TelegramBot|WhatsApp/i
-
 const esc = (str) => (str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 module.exports = async function handler(req, res) {
   const ua = req.headers['user-agent'] || ''
   const { videoId } = req.query
 
-  if (!BOT_AGENTS.test(ua) || !videoId) {
-    return res.redirect(302, videoId ? `/video-rewards/play/${videoId}` : '/')
+  // Utilisateur humain → sert le SPA directement, pas de redirect
+  if (!BOT_AGENTS.test(ua)) {
+    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
+    const html = fs.readFileSync(indexPath, 'utf-8')
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    return res.send(html)
+  }
+
+  // Bot sans videoId → page d'accueil générique
+  if (!videoId) {
+    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
+    const html = fs.readFileSync(indexPath, 'utf-8')
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    return res.send(html)
   }
 
   const { data: video, error } = await supabase
@@ -23,7 +36,12 @@ module.exports = async function handler(req, res) {
     .eq('id', videoId)
     .single()
 
-  if (error || !video) return res.redirect(302, '/')
+  if (error || !video) {
+    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
+    const html = fs.readFileSync(indexPath, 'utf-8')
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    return res.send(html)
+  }
 
   const pageUrl = `${process.env.APP_URL}/video-rewards/play/${videoId}`
 
