@@ -2,13 +2,12 @@
 import { useNavigate } from 'react-router-dom'
 import { IconDot, IconX, IconWarn, IconStar, PlayCircle } from './icons'
 
-export default function ProductInfo({ product, inStock, isLowStock, videoUrl }) {
+export default function ProductInfo({ product, inStock, isLowStock, videoId }) {
   const navigate = useNavigate()
 
   const handleWatchVideos = () => {
-    // Naviguer directement vers la vidéo de présentation
-    if (videoUrl) {
-      navigate(`/video-rewards/watch`, { state: { videoUrl, product } })
+    if (videoId) {
+      navigate(`/video-rewards/play/${videoId}`)
     }
   }
 
@@ -45,7 +44,7 @@ export default function ProductInfo({ product, inStock, isLowStock, videoUrl }) 
       <div className="pd-divider" />
 
       {/* Bouton Gagnez des points - uniquement si une vidéo existe */}
-      {videoUrl && (
+      {videoId && (
         <button className="pd-points-btn" onClick={handleWatchVideos}>
           <span className="pd-points-icon"><PlayCircle /></span>
           <div className="pd-points-content">

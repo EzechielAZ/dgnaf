@@ -8,9 +8,9 @@ const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numer
 // ─── Status badge ─────────────────────────────────────────────────────────────
 const STATUS_CFG = {
   en_attente: { label: 'En attente', color: '#F97316', bg: 'rgba(249,115,22,0.08)', border: 'rgba(249,115,22,0.18)' },
-  valide:     { label: 'Validé',     color: '#4ADE80', bg: 'rgba(74,222,128,0.08)',  border: 'rgba(74,222,128,0.18)' },
-  refuse:     { label: 'Refusé',     color: '#EF4444', bg: 'rgba(239,68,68,0.08)',   border: 'rgba(239,68,68,0.18)' },
-  annule:     { label: 'Annulé',     color: '#6B7280', bg: 'rgba(107,114,128,0.08)', border: 'rgba(107,114,128,0.18)' },
+  valide: { label: 'Validé', color: '#4ADE80', bg: 'rgba(74,222,128,0.08)', border: 'rgba(74,222,128,0.18)' },
+  refuse: { label: 'Refusé', color: '#EF4444', bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.18)' },
+  annule: { label: 'Annulé', color: '#6B7280', bg: 'rgba(107,114,128,0.08)', border: 'rgba(107,114,128,0.18)' },
 }
 
 const StatusBadge = ({ statut }) => {
@@ -45,12 +45,12 @@ const TxRow = ({ tx, type }) => {
         }}>
           {isConversion ? (
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/>
-              <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+              <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 014-4h14" />
+              <polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 01-4 4H3" />
             </svg>
           ) : (
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
             </svg>
           )}
         </div>
@@ -93,8 +93,8 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
         <div className="ws-modal-head">
           <div className="ws-modal-icon" style={{ background: 'rgba(108,63,200,0.1)', border: '1px solid rgba(108,63,200,0.22)', color: '#A78BFA' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/>
-              <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+              <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 014-4h14" />
+              <polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 01-4 4H3" />
             </svg>
           </div>
           <div>
@@ -131,7 +131,7 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
         {(error || insufficient) && (
           <div className="ws-modal-error">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             {insufficient ? 'Solde de points insuffisant' : error}
           </div>
@@ -166,7 +166,7 @@ function WithdrawModal({ solde, minUsd, onConfirm, onClose, loading, error }) {
         <div className="ws-modal-head">
           <div className="ws-modal-icon" style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.22)', color: '#4ADE80' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
             </svg>
           </div>
           <div>
@@ -204,7 +204,7 @@ function WithdrawModal({ solde, minUsd, onConfirm, onClose, loading, error }) {
         {(error || insufficient || belowMin) && (
           <div className="ws-modal-error">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             {insufficient ? 'Solde insuffisant' : belowMin ? `Minimum : $${minUsd}` : error}
           </div>
@@ -227,9 +227,9 @@ function WithdrawModal({ solde, minUsd, onConfirm, onClose, loading, error }) {
 }
 
 // ─── WalletSummary ────────────────────────────────────────────────────────────
-export default function WalletSummary({ wallet, stats, conversions, retraits, rate, minUsd, userPoints, converting, withdrawing, convertError, withdrawError, onConvert, onWithdraw }) {
+export default function WalletSummary({ wallet, stats, conversions, commissions, retraits, rate, minUsd, userPoints, converting, withdrawing, convertError, withdrawError, onConvert, onWithdraw }) {
 
-  const [showConvert, setShowConvert]   = useState(false)
+  const [showConvert, setShowConvert] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
 
   const handleConvert = async (pts) => {
@@ -237,13 +237,14 @@ export default function WalletSummary({ wallet, stats, conversions, retraits, ra
     if (result.success) setShowConvert(false)
   }
 
-  const handleWithdraw = async (amt) => {
-    const result = await onWithdraw(amt)
+  const handleWithdraw = async (amt, retrait_source) => {
+    const result = await onWithdraw(amt, retrait_source)  // ← passer la source
     if (result.success) setShowWithdraw(false)
   }
 
   const allTx = [
     ...conversions.map(t => ({ ...t, _type: 'conversion' })),
+    ...commissions.map(t => ({ ...t, _type: 'commission' })),  // ← ajouter
     ...retraits.map(t => ({ ...t, _type: 'retrait' })),
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 
@@ -254,28 +255,18 @@ export default function WalletSummary({ wallet, stats, conversions, retraits, ra
 
         {/* Stats */}
         <div className="ws-stats">
-          <WalletStat index={0} label="Solde disponible"  value={fmtUsd(stats.solde_disponible)}  accent="#4ADE80" />
-          <WalletStat index={1} label="Total converti"    value={fmtUsd(stats.total_converti)}    accent="#A78BFA" />
-          <WalletStat index={2} label="Total retiré"      value={fmtUsd(stats.total_retire)}      accent="#2B6FE8" />
+          <WalletStat index={0} label="Solde commissions" value={fmtUsd(stats.solde_commissions_usd)} accent="#4ADE80" />
+          <WalletStat index={1} label="Solde points (USD)" value={fmtUsd(stats.solde_points_usd)} accent="#A78BFA" />
+          <WalletStat index={2} label="Total retiré" value={fmtUsd(stats.total_retire)} accent="#2B6FE8" />
+          <WalletStat index={3} label="Retirable maintenant" value={fmtUsd(stats.total_retirable_now)} accent="#4ADE80" />
         </div>
 
         {/* Retrait débloqué ou non */}
-        <div className={`ws-unlock ${stats.retrait_debloque ? 'ws-unlock--ok' : 'ws-unlock--pending'}`}>
-          {stats.retrait_debloque ? (
-            <>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 13l4 4L19 7"/>
-              </svg>
-              Retrait débloqué
-            </>
+        <div className={`ws-unlock ${stats.points_retrait_debloque ? 'ws-unlock--ok' : 'ws-unlock--pending'}`}>
+          {stats.points_retrait_debloque ? (
+            <>✓ Retrait des points débloqué</>
           ) : (
-            <>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2"/>
-                <path d="M7 11V7a5 5 0 0110 0v4"/>
-              </svg>
-              Retrait disponible le {fmtDate(stats.date_deblocage)}
-            </>
+            <>🔒 Points retirables le {fmtDate(stats.date_deblocage_points)}</>
           )}
         </div>
 
@@ -283,18 +274,18 @@ export default function WalletSummary({ wallet, stats, conversions, retraits, ra
         <div className="ws-actions">
           <button className="ws-btn ws-btn--convert" onClick={() => setShowConvert(true)}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/>
-              <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+              <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 014-4h14" />
+              <polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 01-4 4H3" />
             </svg>
             Convertir des points
           </button>
           <button
             className="ws-btn ws-btn--withdraw"
             onClick={() => setShowWithdraw(true)}
-            disabled={!stats.retrait_debloque}
+            disabled={stats.total_retirable_now <= 0}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
             </svg>
             Demander un retrait
           </button>
@@ -329,7 +320,7 @@ export default function WalletSummary({ wallet, stats, conversions, retraits, ra
 
         {showWithdraw && (
           <WithdrawModal
-            solde={stats.solde_disponible}
+            solde={stats.total_retirable_now}
             minUsd={minUsd}
             onConfirm={handleWithdraw}
             onClose={() => setShowWithdraw(false)}

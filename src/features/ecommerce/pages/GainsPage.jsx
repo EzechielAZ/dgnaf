@@ -84,13 +84,13 @@ function GainsSkeleton() {
 
 // ─── GainsPage ────────────────────────────────────────────────────────────────
 export default function GainsPage() {
-  const { commissions, loading: loadingComm, error: errorComm, loadUserCommissions } = useProducts()
+  const {  loading: loadingComm, error: errorComm, loadUserCommissions } = useProducts()
   const { points, loading: loadingPoints, refresh: refreshPoints } = useDashboard()
   const {
     stats, conversions, retraits, rate, minUsd,
     loading: loadingWallet, error: errorWallet,
     converting, withdrawing, convertError, withdrawError,
-    loadWallet, convertPoints, requestWithdrawal
+    loadWallet, convertPoints, requestWithdrawal, commissions
   } = useWallet()
 
   const loading = loadingComm || loadingPoints || loadingWallet
@@ -153,6 +153,7 @@ export default function GainsPage() {
               <WalletSummary
                 stats={stats}
                 conversions={conversions}
+                commissions={commissions}
                 retraits={retraits}
                 rate={rate}
                 minUsd={minUsd}

@@ -4,10 +4,10 @@ export const referralService = {
   // Traiter une inscription via lien de parrainage
   async processReferralSignup(parrainCode, nouveauUserId, module) {
     console.log('🔵 [processReferralSignup] DÉMARRAGE', { parrainCode, nouveauUserId, module })
-    
+
     // 1. Trouver le parrain grâce à son code
     const field = module === 'fondation' ? 'ref_code_fondation' : 'ref_code_ecommerce'
-    
+
     const { data: parrain, error: parrainError } = await supabase
       .from('users')
       .select('id')
@@ -41,7 +41,7 @@ export const referralService = {
   // Mettre à jour la table de closure referral_paths
   async updateReferralPaths(parrainId, filleulId) {
     console.log('🔵 [updateReferralPaths]', { parrainId, filleulId })
-    
+
     // Ajouter la relation directe (depth 1)
     await supabase
       .from('referral_paths')
@@ -73,56 +73,64 @@ export const referralService = {
   // Récupérer l'arbre de parrainage complet d'un utilisateur
   async getReferralTree(userId, maxDepth = 3) {
     console.log('🔵 [getReferralTree]', { userId, maxDepth })
-    
+
     const { data, error } = await supabase
       .from('referral_paths')
       .select(`
-        descendant_id,
-        depth,
-        descendant:descendant_id (
-          id,
-          nom_complet,
-          email,
-          date_inscription
-        )
-      `)
+      descendant_id,
+      depth,
+      descendant:descendant_id (
+        id,
+        nom_complet,
+        email,
+        date_inscription
+      )
+    `)
       .eq('ancestor_id', userId)
       .lte('depth', maxDepth)
       .order('depth')
-      .order('descendant_id')
 
     if (error) return { data: null, error }
 
-    // Organiser en arbre
-    const tree = {
-      id: userId,
-      children: []
-    }
-
+    const tree = { id: userId, children: [] }
     const nodes = new Map()
     nodes.set(userId, tree)
 
+    if (!data || data.length === 0) return { data: tree, error: null }
+
+    // 1. Construire tous les nœuds d'abord
     data.forEach(rel => {
-      if (!nodes.has(rel.descendant_id) && rel.descendant) {
-        const node = {
+      if (rel.descendant && !nodes.has(rel.descendant_id)) {
+        nodes.set(rel.descendant_id, {
           id: rel.descendant_id,
           ...rel.descendant,
           depth: rel.depth,
           children: []
-        }
-        nodes.set(rel.descendant_id, node)
+        })
+      }
+    })
 
-        // Trouver le parent (ancêtre de depth-1)
-        const parentPath = data.find(p => 
-          p.descendant_id === rel.descendant_id && p.depth === rel.depth - 1
-        )
-        
-        if (parentPath) {
-          const parent = nodes.get(parentPath.ancestor_id)
-          if (parent) {
-            parent.children.push(node)
-          }
-        }
+    // 2. Récupérer les arêtes directes (depth=1) entre tous ces nœuds
+    const descendantIds = data.map(r => r.descendant_id)
+
+    const { data: edges, error: edgesError } = await supabase
+      .from('referral_paths')
+      .select('ancestor_id, descendant_id')
+      .in('ancestor_id', [userId, ...descendantIds])
+      .in('descendant_id', descendantIds)
+      .eq('depth', 1)
+
+    if (edgesError) {
+      console.error('❌ [getReferralTree] Erreur edges:', edgesError)
+      return { data: null, error: edgesError }
+    }
+
+    // 3. Accrocher chaque enfant à son parent via les arêtes directes
+    ; (edges || []).forEach(edge => {
+      const parent = nodes.get(edge.ancestor_id)
+      const child = nodes.get(edge.descendant_id)
+      if (parent && child) {
+        parent.children.push(child)
       }
     })
 
@@ -132,7 +140,7 @@ export const referralService = {
   // Récupérer les statistiques détaillées de parrainage (VERSION SANS RPC)
   async getDetailedReferralStats(userId) {
     console.log('🔵 [getDetailedReferralStats] DÉMARRAGE', { userId })
-    
+
     const stats = {
       level1: 0,
       level2: 0,
@@ -211,13 +219,13 @@ export const referralService = {
 
     } catch (err) {
       console.error('❌ [getDetailedReferralStats] Exception:', err)
-      return { 
-        data: { 
-          counts: { level1: 0, level2: 0, level3: 0, total: 0 }, 
-          points: [], 
-          recent: [] 
-        }, 
-        error: err 
+      return {
+        data: {
+          counts: { level1: 0, level2: 0, level3: 0, total: 0 },
+          points: [],
+          recent: []
+        },
+        error: err
       }
     }
   },
@@ -225,7 +233,7 @@ export const referralService = {
   // Récupérer le parrain d'un utilisateur (VERSION CORRIGÉE)
   async getSponsor(userId) {
     console.log('🔵 [getSponsor]', { userId })
-    
+
     try {
       // Requête plus simple sans la jointure complexe
       const { data, error } = await supabase
@@ -267,9 +275,9 @@ export const referralService = {
   // Vérifier si un code de parrainage est valide
   async validateReferralCode(code, module) {
     console.log('🔵 [validateReferralCode]', { code, module })
-    
+
     const field = module === 'fondation' ? 'ref_code_fondation' : 'ref_code_ecommerce'
-    
+
     const { data, error } = await supabase
       .from('users')
       .select('id, nom_complet')

@@ -357,8 +357,6 @@ export default function ProductDetail({
     alert(`🔗 Lien copié : ${url}`)
   }
 
-  // URL de la vidéo de présentation pour le bouton "Gagnez des points"
-  const presentationVideoUrl = mainVideo?.url || null
 
   return (
     <>
@@ -522,7 +520,7 @@ export default function ProductDetail({
                 product={product} 
                 inStock={inStock} 
                 isLowStock={isLowStock}
-                videoUrl={mainVideo?.id}
+                videoId={mainVideo?.id}
                 hasPurchased={hasPurchased}
               />
 

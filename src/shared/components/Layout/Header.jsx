@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuthContext } from '../../contexts/AuthContext'
+import { createPortal } from 'react-dom'
 import logo from '../../../assets/logo.svg'
 
 // ─── NAV LINKS (desktop + menu) ───────────────────────────────────────────────
@@ -121,11 +122,6 @@ export default function Header() {
   // Fermer au changement de route
   useEffect(() => { setMenuOpen(false); setNotifOpen(false) }, [location.pathname])
 
-  // Bloquer le scroll sur mobile
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [menuOpen])
 
   return (
     <>
@@ -196,7 +192,7 @@ export default function Header() {
                   </button>
 
                   {/* ── DROPDOWN ── */}
-                  {menuOpen && (
+                  {menuOpen && createPortal (
                     <div className="hdr-menu">
 
                       {/* User card */}
@@ -266,7 +262,8 @@ export default function Header() {
                         </button>
                       </div>
 
-                    </div>
+                    </div>,
+                    document.body
                   )}
                 </div>
 
@@ -475,17 +472,17 @@ const CSS = `
   }
 
   /* ── DROPDOWN ─────────────────────────────────────────────── */
-  .hdr-menu {
-    position: absolute; top: calc(100% + 8px); right: 0;
-    width: 248px;
-    background: #0D0A1C;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 16px;
-    overflow: hidden;
-    z-index: 300;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,200,0.06);
-    animation: hdr-menu-in 0.22s cubic-bezier(0.16,1,0.3,1) both;
-  }
+ .hdr-menu {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 248px;
+  background: #0D0A1C;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  /* overflow: hidden retiré — géré par overflow-y sur mobile */
+  z-index: 300;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,200,0.06);
+  animation: hdr-menu-in 0.22s cubic-bezier(0.16,1,0.3,1) both;
+}
 
   /* User card */
   .hdr-menu-user {
@@ -642,11 +639,24 @@ const CSS = `
     .hdr-sep { display: none; }
   }
   @media (max-width: 640px) {
-    .hdr-in        { padding: 0 16px; height: 50px; }
-    .hdr-logo      { margin-right: 0; gap: 7px; }
-    .hdr-logo-img  { height: 24px; }
-    .hdr-logo-text { font-size: 14px; letter-spacing: 0.08em; }
-    .hdr-actions   { gap: 6px; }
-    .hdr-menu      { width: calc(100vw - 32px); right: 0; border-radius: 16px; }
+  .hdr-in        { padding: 0 16px; height: 50px; }
+  .hdr-logo      { margin-right: 0; gap: 7px; }
+  .hdr-logo-img  { height: 24px; }
+  .hdr-logo-text { font-size: 14px; letter-spacing: 0.08em; }
+  .hdr-actions   { gap: 6px; }
+
+  .hdr-menu {
+    position: fixed;          /* ← sort du flux du header */
+    top: 58px;                /* ← juste sous le header (height 50px + 8px gap) */
+    right: 16px;
+    left: 16px;
+    width: auto;              /* ← prend toute la largeur - 32px */
+    max-height: calc(100dvh - 74px);
+    overflow-y: scroll;       /* scroll plutôt que auto — plus fiable sur iOS */
+    -webkit-overflow-scrolling: touch;  /* ← clé pour iOS Safari */
+    overscroll-behavior: contain;
+    border-radius: 16px;
   }
+  .hdr-menu::-webkit-scrollbar { display: none; }
+}
 `

@@ -257,6 +257,33 @@ export default function VideoPlayerPage() {
     load()
   }, [videoId])
 
+  useEffect(() => {
+  if (!video) return
+
+  const setMeta = (property, content) => {
+    let el = document.querySelector(`meta[property="${property}"]`)
+    if (!el) {
+      el = document.createElement('meta')
+      el.setAttribute('property', property)
+      document.head.appendChild(el)
+    }
+    el.setAttribute('content', content)
+  }
+
+  setMeta('og:title', video.titre)
+  setMeta('og:description', video.description || 'Regardez et gagnez des points !')
+  setMeta('og:image', video.thumbnail_url || '')
+  setMeta('og:url', window.location.href)
+  setMeta('og:type', 'video.other')
+
+  // Cleanup
+  return () => {
+    ['og:title', 'og:description', 'og:image', 'og:url', 'og:type'].forEach(prop => {
+      document.querySelector(`meta[property="${prop}"]`)?.remove()
+    })
+  }
+}, [video])
+
   const handleComplete = async (watchedSeconds) => {
     if (!user || !video) return { success: false, points_awarded: 0, message: 'Non connecté' }
     const result = await videoRewardsService.recordWatch(user.id, video.id, watchedSeconds)

@@ -3,28 +3,32 @@ import { walletService } from '../services/walletService'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 
 export const useWallet = () => {
-  const [wallet, setWallet]           = useState(null)
+  const [wallet, setWallet] = useState(null)
   const [conversions, setConversions] = useState([])
-  const [retraits, setRetraits]       = useState([])
-  const [bonus, setBonus]             = useState([])
-  const [rate, setRate]               = useState(1)
-  const [minUsd, setMinUsd]           = useState(50)
-  const [stats, setStats]             = useState({
-    solde_disponible: 0,
+  const [retraits, setRetraits] = useState([])
+  const [bonus, setBonus] = useState([])
+  const [rate, setRate] = useState(1)
+  const [minUsd, setMinUsd] = useState(50)
+  const [commissions, setCommissions] = useState([])
+  const [stats, setStats] = useState({
+    solde_points_usd: 0,
+    solde_commissions_usd: 0,
+    total_commissions_usd: 0,
     total_converti: 0,
     total_retire: 0,
+    total_retirable_now: 0,
     nb_conversions: 0,
     nb_retraits: 0,
-    retrait_debloque: false,
-    date_deblocage: null,
+    points_retrait_debloque: false,
+    date_deblocage_points: null,
   })
-  const [loading, setLoading]                 = useState(true)
-  const [error, setError]                     = useState(null)
-  const [converting, setConverting]           = useState(false)
-  const [withdrawing, setWithdrawing]         = useState(false)
-  const [convertError, setConvertError]       = useState(null)
-  const [withdrawError, setWithdrawError]     = useState(null)
-  const [convertSuccess, setConvertSuccess]   = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [converting, setConverting] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
+  const [convertError, setConvertError] = useState(null)
+  const [withdrawError, setWithdrawError] = useState(null)
+  const [convertSuccess, setConvertSuccess] = useState(false)
   const [withdrawSuccess, setWithdrawSuccess] = useState(false)
 
   const { user } = useAuthContext()
@@ -38,12 +42,13 @@ export const useWallet = () => {
       const { data, error } = await walletService.getWalletSummary(user.id)
       if (error) throw error
       setWallet(data.wallet)
-      setConversions(data.conversions)
-      setRetraits(data.retraits)
-      setBonus(data.bonus)
+      setConversions(data.conversions || [])
+      setRetraits(data.retraits || [])
+      setBonus(data.bonus || [])
       setRate(data.rate)
       setMinUsd(data.minUsd)
       setStats(data.stats)
+      setCommissions(data.commissions || [])
     } catch (err) {
       console.error('Erreur chargement wallet:', err)
       setError(err.message)
@@ -72,13 +77,13 @@ export const useWallet = () => {
     }
   }
 
-  const requestWithdrawal = async (amountUsd, paymentInfo = {}) => {
+  const requestWithdrawal = async (amountUsd, retrait_source = 'commission', paymentInfo = {}) => {
     if (!user) return { success: false, error: 'Non authentifié' }
     setWithdrawing(true)
     setWithdrawError(null)
     setWithdrawSuccess(false)
     try {
-      const { data, error } = await walletService.requestWithdrawal(user.id, amountUsd, paymentInfo)
+      const { data, error } = await walletService.requestWithdrawal(user.id, amountUsd, retrait_source, paymentInfo)
       if (error) throw error
       setWithdrawSuccess(true)
       await loadWallet()
@@ -99,6 +104,7 @@ export const useWallet = () => {
   return {
     wallet,
     conversions,
+    commissions,
     retraits,
     bonus,
     rate,

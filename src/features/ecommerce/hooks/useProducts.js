@@ -7,27 +7,27 @@ export const useProducts = () => {
   const [currentProduct, setCurrentProduct] = useState(null)
   const [productVideos, setProductVideos] = useState([])
   const [orders, setOrders] = useState([])
-  const [commissions, setCommissions] = useState({ 
-    list: [], 
-    totals: { niveau1: 0, niveau2: 0, total: 0 } 
+  const [commissions, setCommissions] = useState({
+    list: [],
+    totals: { niveau1: 0, niveau2: 0, total: 0 }
   })
-  
+
   // États pour les avis (reviews)
   const [reviews, setReviews] = useState([])
-  const [reviewStats, setReviewStats] = useState({ average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } })
+  const [reviewStats, setReviewStats] = useState({ average: 0, total: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } })
   const [loadingReviews, setLoadingReviews] = useState(false)
   const [reviewPagination, setReviewPagination] = useState({ page: 1, totalPages: 1, limit: 10, sort: 'newest', rating: null })
   const [userReviewVotes, setUserReviewVotes] = useState({}) // { reviewId: vote }
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  
+
   // États du panier persistant
   const [cart, setCart] = useState([])
   const [cartId, setCartId] = useState(null)
   const [appliedCoupon, setAppliedCoupon] = useState(null)
   const [cartLoading, setCartLoading] = useState(false)
-  
+
   const { user } = useAuthContext()
 
   const [sessionId] = useState(() => {
@@ -46,7 +46,7 @@ export const useProducts = () => {
     setCartLoading(true)
     try {
       let cartData = null
-      
+
       if (user) {
         const { data } = await productService.getActiveCart(user.id)
         cartData = data
@@ -57,7 +57,7 @@ export const useProducts = () => {
 
       if (cartData) {
         setCartId(cartData.id)
-        
+
         const items = cartData.cart_items?.map(item => ({
           id: item.id,
           product_id: item.product.id,
@@ -70,7 +70,7 @@ export const useProducts = () => {
         })) || []
 
         setCart(items)
-        
+
         if (cartData.cart_coupons?.length > 0) {
           setAppliedCoupon(cartData.cart_coupons[0])
         }
@@ -108,7 +108,7 @@ export const useProducts = () => {
   const addToCart = async (product, quantite = 1, variantData = {}) => {
     try {
       const currentCartId = await ensureCart()
-      
+
       const { data, error } = await productService.addToCart(
         currentCartId,
         product,
@@ -117,7 +117,7 @@ export const useProducts = () => {
       )
 
       if (error) throw error
-      
+
       await loadCart()
     } catch (err) {
       console.error('Erreur ajout au panier:', err)
@@ -185,7 +185,7 @@ export const useProducts = () => {
   }
 
   const getCartSubtotal = () => getCartTotal()
-  
+
   const getCartTotalWithDiscount = () => {
     const subtotal = getCartTotal()
     if (appliedCoupon) {
@@ -231,67 +231,67 @@ export const useProducts = () => {
   // ============================================================
   // Dans useProducts.js, remplacer la fonction checkout existante par celle-ci :
 
-const checkout = async () => {
-  if (!user) {
-    return { success: false, error: 'Connectez-vous pour finaliser votre commande' }
-  }
-  if (cart.length === 0) {
-    return { success: false, error: 'Panier vide' }
-  }
-
-  try {
-    const total = getCartTotalWithDiscount()
-    const items = cart.map(item => ({
-      product_id: item.product_id,
-      quantite: item.quantite,
-      prix_unitaire: item.prix_unitaire,
-      marge_unitaire: item.marge_unitaire
-    }))
-
-    const { data, error } = await productService.createOrder(
-      user.id, 
-      items, 
-      total,
-      cartId
-    )
-
-    if (error) throw error
-
-    // ⚠️ NE PLUS VIDER LE PANIER ICI
-    // setCart([]); setCartId(null); setAppliedCoupon(null); // à supprimer
-    // Ne pas recharger les commandes non plus
-
-    return { success: true, orderId: data.id }
-  } catch (err) {
-    return { success: false, error: err.message }
-  }
-}
-
-const buyNow = async (product, quantity = 1) => {
-  if (!user) return { success: false, error: 'Connectez-vous pour acheter' }
-
-  try {
-    const item = {
-      product_id:    product.id,
-      quantite:      quantity,
-      prix_unitaire: product.prix_vente,
-      marge_unitaire: product.prix_vente - (product.prix_revient || 0),
-      product,
+  const checkout = async () => {
+    if (!user) {
+      return { success: false, error: 'Connectez-vous pour finaliser votre commande' }
+    }
+    if (cart.length === 0) {
+      return { success: false, error: 'Panier vide' }
     }
 
-    const { data, error } = await productService.createOrder(
-      user.id,
-      [item],
-      product.prix_vente * quantity,
-      null  // pas de cartId, achat direct
-    )
+    try {
+      const total = getCartTotalWithDiscount()
+      const items = cart.map(item => ({
+        product_id: item.product_id,
+        quantite: item.quantite,
+        prix_unitaire: item.prix_unitaire,
+        marge_unitaire: item.marge_unitaire
+      }))
 
-    if (error) throw error
-    return { success: true, orderId: data.id }
-  } catch (err) {
-    return { success: false, error: err.message }
+      const { data, error } = await productService.createOrder(
+        user.id,
+        items,
+        total,
+        cartId
+      )
+
+      if (error) throw error
+
+      // ⚠️ NE PLUS VIDER LE PANIER ICI
+      // setCart([]); setCartId(null); setAppliedCoupon(null); // à supprimer
+      // Ne pas recharger les commandes non plus
+
+      return { success: true, orderId: data.id }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
   }
-}
+
+  const buyNow = async (product, quantity = 1) => {
+    if (!user) return { success: false, error: 'Connectez-vous pour acheter' }
+
+    try {
+      const item = {
+        product_id: product.id,
+        quantite: quantity,
+        prix_unitaire: product.prix_vente,
+        marge_unitaire: product.prix_vente - (product.prix_revient || 0),
+        product,
+      }
+
+      const { data, error } = await productService.createOrder(
+        user.id,
+        [item],
+        product.prix_vente * quantity,
+        null  // pas de cartId, achat direct
+      )
+
+      if (error) throw error
+      return { success: true, orderId: data.id }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  }
 
   // ============================================================
   // PRODUITS (avec données complètes)
@@ -336,15 +336,16 @@ const buyNow = async (product, quantity = 1) => {
     if (!productId) return
     setLoadingReviews(true)
     try {
-      const { page = 1, limit = 10, sort = 'newest', rating = null } = { ...reviewPagination, ...options }
+      // ← Ne plus spreader reviewPagination ici, utiliser des valeurs par défaut fixes
+      const { page = 1, limit = 10, sort = 'newest', rating = null } = options
+
       const { data, error, count, totalPages } = await productService.getProductReviews(productId, {
         page, limit, sort, rating
       })
       if (error) throw error
       setReviews(data || [])
       setReviewPagination(prev => ({ ...prev, page, totalPages, limit, sort, rating }))
-      
-      // Charger les votes de l'utilisateur pour chaque avis
+
       if (user && data?.length) {
         const votesMap = {}
         await Promise.all(data.map(async (review) => {
@@ -358,7 +359,7 @@ const buyNow = async (product, quantity = 1) => {
     } finally {
       setLoadingReviews(false)
     }
-  }, [reviewPagination, user])
+  }, [user])
 
   const loadReviewStats = useCallback(async (productId) => {
     if (!productId) return
@@ -435,17 +436,17 @@ const buyNow = async (product, quantity = 1) => {
   }, [user])
 
   const loadUserCommissions = useCallback(async () => {
-  if (!user) return
-  setError(null)
-  try {
-    const { data, error } = await productService.getUserCommissions(user.id)
-    if (error) throw error
-    setCommissions(data)
-  } catch (err) {
-    console.error('Erreur chargement commissions:', err)
-    setError(err.message) // ← CommissionsPage voit maintenant l'erreur
-  }
-}, [user])
+    if (!user) return
+    setError(null)
+    try {
+      const { data, error } = await productService.getUserCommissions(user.id)
+      if (error) throw error
+      setCommissions(data)
+    } catch (err) {
+      console.error('Erreur chargement commissions:', err)
+      setError(err.message) // ← CommissionsPage voit maintenant l'erreur
+    }
+  }, [user])
 
   // ============================================================
   // EFFETS
@@ -479,13 +480,13 @@ const buyNow = async (product, quantity = 1) => {
     error,
     loadProducts,
     loadProduct,
-    
+
     // Commandes et commissions
     orders,
     commissions,
     loadUserOrders,
     loadUserCommissions,
-    
+
     // Panier
     cart,
     cartId,
@@ -498,16 +499,16 @@ const buyNow = async (product, quantity = 1) => {
     getCartTotal,
     getCartSubtotal,
     getCartTotalWithDiscount,
-    
+
     // Checkout
     checkout,
 
     buyNow,
-    
+
     // Codes promo
     applyCoupon,
     removeCoupon,
-    
+
     // Rafraîchissement
     refreshCart: loadCart,
 

@@ -264,26 +264,7 @@ export default function ContentByNetwork({
           </span>
         </div>
 
-        {/* Pills scrollables (subtypes) */}
-        {hasSubtypes && (
-          <div className="cbn-pills-scroll">
-            <button
-              className={`cbn-pill ${!selectedSubtype ? 'cbn-pill--active' : ''}`}
-              onClick={() => onToggleSubtype(null)}
-            >
-              Tous
-            </button>
-            {subtypes.map((sub) => (
-              <button
-                key={sub.id}
-                className={`cbn-pill ${selectedSubtype === sub.id ? 'cbn-pill--active' : ''}`}
-                onClick={() => onToggleSubtype(sub.id)}
-              >
-                {sub.nom || sub.code}
-              </button>
-            ))}
-          </div>
-        )}
+        
 
         {/* Separator (optionnel, après les pills) */}
         <div className="cbn-sep">

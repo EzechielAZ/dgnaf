@@ -384,7 +384,7 @@ export default function ReviewsSection({
             <div className="pd-reviews-average">
               <div className="pd-average-number">{reviewStats.average.toFixed(1)}</div>
               <div className="pd-average-stars">
-                {[1,2,3,4,5].map(star => (
+                {[1, 2, 3, 4, 5].map(star => (
                   <span key={star} className={star <= Math.round(reviewStats.average) ? 'pd-star-filled' : 'pd-star-empty'}>
                     <Star size={14} fill={star <= Math.round(reviewStats.average) ? '#DE6936' : 'none'} />
                   </span>
@@ -393,7 +393,7 @@ export default function ReviewsSection({
               <div className="pd-total-reviews">{reviewStats.total} avis</div>
             </div>
             <div className="pd-rating-bars">
-              {[5,4,3,2,1].map(star => {
+              {[5, 4, 3, 2, 1].map(star => {
                 const count = reviewStats.distribution?.[star] || 0
                 const percent = reviewStats.total ? (count / reviewStats.total) * 100 : 0
                 return (
@@ -419,59 +419,66 @@ export default function ReviewsSection({
           </div>
         </div>
 
+        {loading && reviews.length > 0 && (
+          <div className="pd-reviews-loading" style={{ padding: '12px', fontSize: '11px' }}>
+            Mise à jour...
+          </div>
+        )}
         {/* Liste des avis */}
         <div className="pd-reviews-list">
-          {loading && reviews.length === 0 && (
+          {loading && reviews.length === 0 ? (
             <div className="pd-reviews-loading">Chargement des avis...</div>
-          )}
-          {!loading && reviews.length === 0 && (
-            <div className="pd-reviews-empty">Aucun avis pour le moment. Soyez le premier à donner votre avis !</div>
-          )}
-          {reviews.map(review => (
-            <div key={review.id} className="pd-review-item">
-              <div className="pd-review-header">
-                <div className="pd-review-user">
-                  <div className="pd-avatar">
-                    {getAvatarInitial(review.user?.nom_complet)}
-                  </div>
-                  <div>
-                    <span className="pd-review-name">{review.user?.nom_complet || 'Anonyme'}</span>
-                    <span className="pd-review-date"> · {formatDate(review.created_at)}</span>
-                  </div>
-                </div>
-                <div className="pd-review-rating">
-                  {[1,2,3,4,5].map(star => (
-                    <span key={star} className={star <= review.rating ? 'pd-star-filled' : 'pd-star-empty'}>
-                      <Star size={13} fill={star <= review.rating ? '#DE6936' : 'none'} />
-                    </span>
-                  ))}
-                </div>
-              </div>
-              {review.title && <div className="pd-review-title">{review.title}</div>}
-              <div className="pd-review-content">{review.content}</div>
-              <div className="pd-review-helpful">
-                <button
-                  className={`pd-helpful-btn ${userVotes[review.id] === 1 ? 'active' : ''}`}
-                  onClick={() => onVoteReview(review.id, 1)}
-                  disabled={!user}
-                >
-                  <ThumbsUp size={12} /> Utile ({review.helpful_count || 0})
-                </button>
-                <button
-                  className={`pd-helpful-btn ${userVotes[review.id] === -1 ? 'active' : ''}`}
-                  onClick={() => onVoteReview(review.id, -1)}
-                  disabled={!user}
-                >
-                  <ThumbsDown size={12} /> Pas utile ({review.not_helpful_count || 0})
-                </button>
-              </div>
-              {review.admin_response && (
-                <div className="pd-review-reply">
-                  <strong>Réponse de l'équipe :</strong> {review.admin_response}
-                </div>
-              )}
+          ) : !loading && reviews.length === 0 ? (
+            <div className="pd-reviews-empty">
+              Aucun avis pour le moment. Soyez le premier à donner votre avis !
             </div>
-          ))}
+          ) : (
+            reviews.map(review => (
+              <div key={review.id} className="pd-review-item">
+                <div className="pd-review-header">
+                  <div className="pd-review-user">
+                    <div className="pd-avatar">
+                      {getAvatarInitial(review.user?.nom_complet)}
+                    </div>
+                    <div>
+                      <span className="pd-review-name">{review.user?.nom_complet || 'Anonyme'}</span>
+                      <span className="pd-review-date"> · {formatDate(review.created_at)}</span>
+                    </div>
+                  </div>
+                  <div className="pd-review-rating">
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <span key={star} className={star <= review.rating ? 'pd-star-filled' : 'pd-star-empty'}>
+                        <Star size={13} fill={star <= review.rating ? '#DE6936' : 'none'} />
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {review.title && <div className="pd-review-title">{review.title}</div>}
+                <div className="pd-review-content">{review.content}</div>
+                <div className="pd-review-helpful">
+                  <button
+                    className={`pd-helpful-btn ${userVotes[review.id] === 1 ? 'active' : ''}`}
+                    onClick={() => onVoteReview(review.id, 1)}
+                    disabled={!user}
+                  >
+                    <ThumbsUp size={12} /> Utile ({review.helpful_count || 0})
+                  </button>
+                  <button
+                    className={`pd-helpful-btn ${userVotes[review.id] === -1 ? 'active' : ''}`}
+                    onClick={() => onVoteReview(review.id, -1)}
+                    disabled={!user}
+                  >
+                    <ThumbsDown size={12} /> Pas utile ({review.not_helpful_count || 0})
+                  </button>
+                </div>
+                {review.admin_response && (
+                  <div className="pd-review-reply">
+                    <strong>Réponse de l'équipe :</strong> {review.admin_response}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         {/* Pagination / Charger plus */}
@@ -485,50 +492,50 @@ export default function ReviewsSection({
 
         {/* Formulaire d'avis */}
         <div className="pd-review-form">
-  {!user ? (
-    <div className="pd-login-message">
-      Connectez-vous pour laisser un avis
-    </div>
-  ) : !hasPurchased ? (
-    <div className="pd-login-message">
-      Achetez ce produit pour laisser un avis
-    </div>
-  ) : (
-    <form onSubmit={handleSubmit}>
-      <div className="pd-review-form-title">DONNEZ VOTRE AVIS</div>
-      <div className="pd-form-rating">
-        {[1,2,3,4,5].map(star => (
-          <button
-            key={star}
-            type="button"
-            className={`pd-star-input ${star <= rating ? 'active' : ''}`}
-            onClick={() => handleRatingClick(star)}
-            aria-label={`Noter ${star} étoiles`}
-          >
-            <Star size={22} fill={star <= rating ? '#DE6936' : 'none'} />
-          </button>
-        ))}
-      </div>
-      <input
-        type="text"
-        placeholder="Titre (optionnel)"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="pd-review-input"
-      />
-      <textarea
-        placeholder="Votre avis..."
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        className="pd-review-textarea"
-        required
-      />
-      <button type="submit" className="pd-submit-btn" disabled={submitting || rating === 0 || !content.trim()}>
-        <Send size={14} /> Envoyer l'avis
-      </button>
-    </form>
-  )}
-</div>
+          {!user ? (
+            <div className="pd-login-message">
+              Connectez-vous pour laisser un avis
+            </div>
+          ) : !hasPurchased ? (
+            <div className="pd-login-message">
+              Achetez ce produit pour laisser un avis
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <div className="pd-review-form-title">DONNEZ VOTRE AVIS</div>
+              <div className="pd-form-rating">
+                {[1, 2, 3, 4, 5].map(star => (
+                  <button
+                    key={star}
+                    type="button"
+                    className={`pd-star-input ${star <= rating ? 'active' : ''}`}
+                    onClick={() => handleRatingClick(star)}
+                    aria-label={`Noter ${star} étoiles`}
+                  >
+                    <Star size={22} fill={star <= rating ? '#DE6936' : 'none'} />
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                placeholder="Titre (optionnel)"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="pd-review-input"
+              />
+              <textarea
+                placeholder="Votre avis..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="pd-review-textarea"
+                required
+              />
+              <button type="submit" className="pd-submit-btn" disabled={submitting || rating === 0 || !content.trim()}>
+                <Send size={14} /> Envoyer l'avis
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </>
   )

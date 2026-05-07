@@ -162,7 +162,7 @@ export default function ReferralPage() {
               <GlowCard color="subtle" className="rr-tree-card">
                 <div className="rr-tree-header">
                   <h2 className="rr-tree-title">Arbre de parrainage</h2>
-                  <span className="rr-tree-badge">Niveaux 1–3</span>
+                  <span className="rr-tree-badge">Niveaux 1–2</span>
                 </div>
                 <div className="rr-tree-container">
                   <ReferralTree tree={tree} />

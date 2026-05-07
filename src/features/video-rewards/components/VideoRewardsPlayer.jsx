@@ -158,7 +158,10 @@ export default function VideoRewardsPlayer({
   }
 
   // ── Share & Copy ─────────────────────────────────────────────────────────
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
+  // Remplace la ligne shareUrl existante
+  const shareUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/api/og?videoId=${video.id}`
+    : ''
   const shareText = `🎬 ${video.titre} — Regardez et gagnez des points !`
 
   const handleShare = (net) => {
@@ -166,7 +169,7 @@ export default function VideoRewardsPlayer({
     const t = encodeURIComponent(shareText)
     const map = {
       whatsapp: `https://wa.me/?text=${t}%20${u}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}&quote=${t}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`, // ← retire &quote=
       telegram: `https://t.me/share/url?url=${u}&text=${t}`,
     }
     window.open(map[net], '_blank', 'noopener,noreferrer')

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../../shared/lib/supabase'
 import { useMarketing } from '../hooks/useMarketing'
+import ContentBySubtype from '../components/ContentBySubtype'
 import ContentLibrary from '../components/ContentLibrary'
 import ContentByProduct from '../components/ContentByProduct'
 import ContentByNetwork from '../components/ContentByNetwork'
@@ -8,24 +9,24 @@ import ContentByNetwork from '../components/ContentByNetwork'
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconMegaphone = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M3 11l19-9-9 19-2-8-8-2z"/>
+    <path d="M3 11l19-9-9 19-2-8-8-2z" />
   </svg>
 )
 const IconSearch = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="11" cy="11" r="8"/>
-    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
   </svg>
 )
 const IconClear = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="18" y1="6" x2="6" y2="18"/>
-    <line x1="6" y1="6" x2="18" y2="18"/>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 )
 const IconSpinner = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
   </svg>
 )
 
@@ -235,9 +236,9 @@ export default function MarketingHub() {
   const [selectedSubtype, setSelectedSubtype] = useState(null) // id du subtype
 
   // ── Search (barre de recherche produits) ───────────────────────
-  const [searchQuery, setSearchQuery]     = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
-  const [searching, setSearching]         = useState(false)
+  const [searching, setSearching] = useState(false)
   const [debouncedQuery, setDebouncedQuery] = useState('')
 
   useEffect(() => {
@@ -270,9 +271,10 @@ export default function MarketingHub() {
     const seen = new Set()
     const result = []
     for (const c of contents) {
-      if (c.reseau_social && !seen.has(c.reseau_social_id)) {
-        seen.add(c.reseau_social_id)
-        result.push({ id: c.reseau_social_id, ...c.reseau_social })
+      const networkId = c.reseau_social?.id   // ← utilise l'objet joint
+      if (c.reseau_social && networkId && !seen.has(networkId)) {
+        seen.add(networkId)
+        result.push(c.reseau_social)           // déjà { id, nom, icone }
       }
     }
     return result
@@ -281,7 +283,7 @@ export default function MarketingHub() {
   // Contenus filtrés pour le réseau sélectionné
   const contentsForNetwork = useMemo(() => {
     if (!selectedNetwork) return []
-    return contents.filter(c => c.reseau_social_id === selectedNetwork.id)
+    return contents.filter(c => c.reseau_social?.id === selectedNetwork.id) // ← idem
   }, [contents, selectedNetwork])
 
   // Subtypes uniques présents dans les contenus du réseau courant
@@ -289,18 +291,28 @@ export default function MarketingHub() {
     const seen = new Set()
     const result = []
     for (const c of contentsForNetwork) {
-      if (c.subtype && !seen.has(c.subtype_id)) {
-        seen.add(c.subtype_id)
-        result.push({ id: c.subtype_id, ...c.subtype })
+      const subtypeId = c.subtype?.id          // ← utilise l'objet joint
+      if (c.subtype && subtypeId && !seen.has(subtypeId)) {
+        seen.add(subtypeId)
+        result.push(c.subtype)                 // déjà { id, nom, code, icone }
       }
     }
     return result
   }, [contentsForNetwork])
 
-  // Contenus finaux filtrés par subtype (si chip sélectionné)
+  const contentsCountBySubtype = useMemo(() => {
+    const map = {}
+    for (const c of contentsForNetwork) {
+      const sid = c.subtype?.id               // ← idem
+      if (sid) map[sid] = (map[sid] || 0) + 1
+    }
+    return map
+  }, [contentsForNetwork])
+
+  // Contenus finaux
   const filteredContents = useMemo(() => {
-    if (!selectedSubtype) return contentsForNetwork
-    return contentsForNetwork.filter(c => c.subtype_id === selectedSubtype)
+    if (!selectedSubtype || selectedSubtype === 'all') return contentsForNetwork
+    return contentsForNetwork.filter(c => c.subtype?.id === selectedSubtype) // ← idem
   }, [contentsForNetwork, selectedSubtype])
 
   // ── Handlers de navigation ─────────────────────────────────────
@@ -318,8 +330,12 @@ export default function MarketingHub() {
     setSelectedSubtype(null)
   }
 
-  const handleToggleSubtype = (subtypeId) => {
-    setSelectedSubtype(prev => prev === subtypeId ? null : subtypeId)
+  const handleSelectSubtype = (subtype) => {
+    setSelectedSubtype(subtype.id ?? 'all')
+  }
+
+  const handleBackToSubtypes = () => {
+    setSelectedSubtype(null)
   }
 
   const handleBackToProducts = () => {
@@ -336,12 +352,18 @@ export default function MarketingHub() {
 
   // ── Produits affichés (recherche ou liste complète) ─────────────
   const displayProducts = searchQuery.trim() ? searchResults : products
-  const isSearching     = searching 
+  const isSearching = searching
 
   // ── Vue active ──────────────────────────────────────────────────
   // ContentByNetwork > ContentByProduct > ContentLibrary
-  const showSearch     = !selectedProduct
-  const activeView     = selectedNetwork ? 'network' : selectedProduct ? 'product' : 'library'
+  const showSearch = !selectedProduct
+  const activeView = selectedSubtype
+    ? 'contents'
+    : selectedNetwork
+      ? 'subtype'
+      : selectedProduct
+        ? 'product'
+        : 'library'
 
   if (error && activeView === 'library') return (
     <div className="mh-root">
@@ -399,13 +421,25 @@ export default function MarketingHub() {
 
         {/* Contenu principal */}
         <div className="mh-content">
-          {activeView === 'network' && (
+          {activeView === 'contents' && (
             <ContentByNetwork
               network={selectedNetwork}
               contents={filteredContents}
+              subtypes={[]}
+              selectedSubtype={null}
+              onToggleSubtype={() => { }}
+              onBack={handleBackToSubtypes}
+              loading={loading}
+            />
+          )}
+
+          {activeView === 'subtype' && (
+            <ContentBySubtype
+              network={selectedNetwork}
               subtypes={subtypesForNetwork}
-              selectedSubtype={selectedSubtype}
-              onToggleSubtype={handleToggleSubtype}
+              contentsCountBySubtype={contentsCountBySubtype}
+              totalContents={contentsForNetwork.length}
+              onSelectSubtype={handleSelectSubtype}
               onBack={handleBackToNetworks}
               loading={loading}
             />

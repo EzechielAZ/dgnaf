@@ -17,17 +17,20 @@ export const marketingService = {
     let query = supabase
       .from('marketing_contents')
       .select(`
-        *,
-        reseau_social:reseau_social_id ( id, nom, icone ),
-        subtype:subtype_id ( id, nom, code, icone ),
-        produit:produit_id ( id, nom, image_principale )
-      `)
+    id, type, contenu, module, date_publication, statut, updated_at,
+    reseau_social_id,
+    subtype_id,
+    produit_id,
+    reseau_social:reseau_social_id ( id, nom, icone ),
+    subtype:subtype_id ( id, nom, code, icone ),
+    produit:produit_id ( id, nom, image_principale )
+  `)
       .eq('statut', 'publie')
       .order('date_publication', { ascending: false })
 
     if (reseauSocialId) query = query.eq('reseau_social_id', reseauSocialId)
-    if (module)         query = query.eq('module', module)
-    if (produitId)      query = query.eq('produit_id', produitId)
+    if (module) query = query.eq('module', module)
+    if (produitId) query = query.eq('produit_id', produitId)
 
     const { data, error } = await query
     if (error) return { data: null, error }
