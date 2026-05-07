@@ -1,6 +1,4 @@
 const { createClient } = require('@supabase/supabase-js')
-const fs = require('fs')
-const path = require('path')
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -14,21 +12,15 @@ module.exports = async function handler(req, res) {
   const ua = req.headers['user-agent'] || ''
   const { videoId } = req.query
 
-  // Utilisateur humain → sert le SPA directement, pas de redirect
+  // Non-bot → redirect direct vers le SPA (plus de boucle)
   if (!BOT_AGENTS.test(ua)) {
-    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
-    const html = fs.readFileSync(indexPath, 'utf-8')
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    return res.send(html)
+    return res.redirect(302, videoId
+      ? `/video-rewards/play/${videoId}`
+      : '/'
+    )
   }
 
-  // Bot sans videoId → page d'accueil générique
-  if (!videoId) {
-    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
-    const html = fs.readFileSync(indexPath, 'utf-8')
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    return res.send(html)
-  }
+  if (!videoId) return res.redirect(302, '/')
 
   const { data: video, error } = await supabase
     .from('videos')
@@ -36,14 +28,9 @@ module.exports = async function handler(req, res) {
     .eq('id', videoId)
     .single()
 
-  if (error || !video) {
-    const indexPath = path.join(process.cwd(), 'dist', 'index.html')
-    const html = fs.readFileSync(indexPath, 'utf-8')
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    return res.send(html)
-  }
+  if (error || !video) return res.redirect(302, '/')
 
-  const pageUrl = `${process.env.APP_URL}/video-rewards/play/${videoId}`
+  const pageUrl = `${process.env.APP_URL}/api/og?videoId=${videoId}`
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   return res.send(`<!DOCTYPE html>
@@ -55,7 +42,7 @@ module.exports = async function handler(req, res) {
   <meta property="og:image" content="${esc(video.thumbnail_url)}" />
   <meta property="og:url" content="${pageUrl}" />
   <meta property="og:type" content="video.other" />
-  <meta http-equiv="refresh" content="0;url=${pageUrl}" />
+  <meta http-equiv="refresh" content="0;url=/video-rewards/play/${videoId}" />
 </head>
 <body></body>
 </html>`)
