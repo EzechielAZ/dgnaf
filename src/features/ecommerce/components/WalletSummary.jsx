@@ -117,7 +117,7 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
   const parsed     = parseInt(points) || 0
   const usd        = parsed > 0 ? (parsed / rate).toFixed(2) : '0.00'
   const insufficient = parsed > userPoints
-  const belowMin     = parsed > 0 && parsed < rate
+  const belowMin = parsed > 0 && parsed < 10
 
   return (
     <div className="ws-overlay" onClick={() => !loading && onClose()}>
@@ -139,9 +139,9 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
             <input
               type="number"
               className="ws-modal-input"
-              placeholder={`Minimum ${fmtPts(rate)} pts`}
+              placeholder="Minimum 10 pts"
               value={points}
-              min={rate}
+              min={10}
               max={userPoints}
               onChange={e => setPoints(e.target.value)}
               autoFocus
@@ -156,7 +156,7 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
         {(error || insufficient || belowMin) && (
           <div className="ws-modal-error">
             {insufficient ? 'Solde de points insuffisant'
-              : belowMin ? `Minimum ${fmtPts(rate)} points`
+              : belowMin ? 'Minimum 10 points'
               : error}
           </div>
         )}
@@ -167,7 +167,7 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
             className="ws-btn-primary"
             style={{ '--pb': 'linear-gradient(130deg,#6C3FC8,#2B6FE8)', '--ps': 'rgba(108,63,200,0.35)' }}
             onClick={() => onConfirm(parsed)}
-            disabled={loading || parsed < rate || insufficient}
+            disabled={loading || parsed < 10 || insufficient}
           >
             {loading
               ? <><div className="ws-loader" /> Conversion…</>

@@ -41,7 +41,7 @@ const MENU_EXTRAS = [
   {
     to: '/panier', label: 'Panier',
     icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" /></svg>,
-    badge: null, // peut être un cartCount dynamique
+    badge: null,
   },
   {
     to: '/chatbot', label: 'Assistant IA',
@@ -94,7 +94,9 @@ export default function Header() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 })
   const menuRef = useRef(null)
+  const menuPortalRef = useRef(null)
   const notifRef = useRef(null)
 
   const handleLogout = async () => {
@@ -109,17 +111,31 @@ export default function Header() {
   const fullName = profile?.nom_complet || displayName
   const initiale = displayName.charAt(0).toUpperCase()
 
-  // Fermer au clic extérieur
+  // ── Calcule la position du menu au moment de l'ouverture ──────────────────
+  const handleBurgerClick = () => {
+    if (!menuOpen && menuRef.current) {
+      const rect = menuRef.current.getBoundingClientRect()
+      setMenuPos({
+        top: rect.bottom + 8,
+        right: window.innerWidth - rect.right,
+      })
+    }
+    setMenuOpen(o => !o)
+  }
+
+  // ── Fermer au clic extérieur (menu portalé inclus) ────────────────────────
   useEffect(() => {
     const handler = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+      const outsideMenu = menuRef.current && !menuRef.current.contains(e.target)
+      const outsidePortal = menuPortalRef.current && !menuPortalRef.current.contains(e.target)
+      if (outsideMenu && outsidePortal) setMenuOpen(false)
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Fermer au changement de route
+  // ── Fermer au changement de route ─────────────────────────────────────────
   useEffect(() => { setMenuOpen(false); setNotifOpen(false) }, [location.pathname])
 
 
@@ -183,7 +199,7 @@ export default function Header() {
                 <div className="hdr-menu-wrap" ref={menuRef}>
                   <button
                     className={`hdr-burger ${menuOpen ? 'hdr-burger-open' : ''}`}
-                    onClick={() => setMenuOpen(o => !o)}
+                    onClick={handleBurgerClick}
                     aria-label="Menu"
                     aria-expanded={menuOpen}
                   >
@@ -191,9 +207,13 @@ export default function Header() {
                     <HamburgerIcon open={menuOpen} />
                   </button>
 
-                  {/* ── DROPDOWN ── */}
-                  {menuOpen && createPortal (
-                    <div className="hdr-menu">
+                  {/* ── DROPDOWN (portalé dans body, positionné en fixed) ── */}
+                  {menuOpen && createPortal(
+                    <div
+                      className="hdr-menu"
+                      ref={menuPortalRef}
+                      style={{ top: menuPos.top, right: menuPos.right }}
+                    >
 
                       {/* User card */}
                       <div className="hdr-menu-user">
@@ -330,11 +350,11 @@ const CSS = `
 
   /* ── Nav desktop ──────────────────────────────────────────── */
   .hdr-nav {
-  flex: 1; display: flex; align-items: center;
-  justify-content: center; gap: 2px;
-  overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+    flex: 1; display: flex; align-items: center;
+    justify-content: center; gap: 2px;
+    overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
   .hdr-nav::-webkit-scrollbar { display: none; }
   .hdr-nav-item {
@@ -472,17 +492,16 @@ const CSS = `
   }
 
   /* ── DROPDOWN ─────────────────────────────────────────────── */
- .hdr-menu {
-  position: absolute; top: calc(100% + 8px); right: 0;
-  width: 248px;
-  background: #0D0A1C;
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  /* overflow: hidden retiré — géré par overflow-y sur mobile */
-  z-index: 300;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,200,0.06);
-  animation: hdr-menu-in 0.22s cubic-bezier(0.16,1,0.3,1) both;
-}
+  .hdr-menu {
+    position: fixed;
+    width: 248px;
+    background: #0D0A1C;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    z-index: 300;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,200,0.06);
+    animation: hdr-menu-in 0.22s cubic-bezier(0.16,1,0.3,1) both;
+  }
 
   /* User card */
   .hdr-menu-user {
@@ -639,24 +658,23 @@ const CSS = `
     .hdr-sep { display: none; }
   }
   @media (max-width: 640px) {
-  .hdr-in        { padding: 0 16px; height: 50px; }
-  .hdr-logo      { margin-right: 0; gap: 7px; }
-  .hdr-logo-img  { height: 24px; }
-  .hdr-logo-text { font-size: 14px; letter-spacing: 0.08em; }
-  .hdr-actions   { gap: 6px; }
+    .hdr-in        { padding: 0 16px; height: 50px; }
+    .hdr-logo      { margin-right: 0; gap: 7px; }
+    .hdr-logo-img  { height: 24px; }
+    .hdr-logo-text { font-size: 14px; letter-spacing: 0.08em; }
+    .hdr-actions   { gap: 6px; }
 
-  .hdr-menu {
-    position: fixed;          /* ← sort du flux du header */
-    top: 58px;                /* ← juste sous le header (height 50px + 8px gap) */
-    right: 16px;
-    left: 16px;
-    width: auto;              /* ← prend toute la largeur - 32px */
-    max-height: calc(100dvh - 74px);
-    overflow-y: scroll;       /* scroll plutôt que auto — plus fiable sur iOS */
-    -webkit-overflow-scrolling: touch;  /* ← clé pour iOS Safari */
-    overscroll-behavior: contain;
-    border-radius: 16px;
+    .hdr-menu {
+      top: 58px !important;
+      right: 16px !important;
+      left: 16px;
+      width: auto;
+      max-height: calc(100dvh - 74px);
+      overflow-y: scroll;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      border-radius: 16px;
+    }
+    .hdr-menu::-webkit-scrollbar { display: none; }
   }
-  .hdr-menu::-webkit-scrollbar { display: none; }
-}
 `
