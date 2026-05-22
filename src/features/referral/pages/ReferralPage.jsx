@@ -148,7 +148,7 @@ export default function ReferralPage() {
               <span className="rr-live" />
               Réseau · Parrainage
             </p>
-            <h1 className="rr-title">Mon réseau de parrainage</h1>
+            <h1 className="rr-title">Mon réseau de partenaires</h1>
           </div>
           <button className="rr-refresh" onClick={loadReferralData} title="Rafraîchir">
             <IconRefresh />
@@ -247,7 +247,7 @@ export default function ReferralPage() {
                       </svg>
                       Arbre
                     </div>
-                    <h2 className="rr-card-title">Arbre de parrainage</h2>
+                    <h2 className="rr-card-title">Arbre relationnel</h2>
                   </div>
                   <span className="rr-level-badge">Niveaux 1–2</span>
                 </div>

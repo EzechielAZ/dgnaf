@@ -494,7 +494,7 @@ export default function Accueil() {
               </div>
               <h1>
                 Gagnez.<br />
-                Parrainez.<br />
+                Recommandez.<br />
                 <em>Prospérez.</em>
               </h1>
               <div className="hero-rule" />
@@ -571,7 +571,7 @@ export default function Accueil() {
                 <div className="ca ca-tl" />
                 <div className="feat-num">02</div>
                 <div className="feat-icon feat-icon-blue">👥</div>
-                <h3 className="feat-name">Parrainez vos amis</h3>
+                <h3 className="feat-name">Recommandez vos amis</h3>
                 <p className="feat-desc">Invitez votre réseau et percevez des commissions sur deux niveaux. Plus votre communauté grandit, plus vos revenus augmentent.</p>
                 <span className="feat-tag feat-tag-blue">2 niveaux actifs</span>
               </div>

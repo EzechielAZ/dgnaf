@@ -1,18 +1,26 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import CommissionsAccessDenied from './CommissionsAccessDenied'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmtUsd  = (v) => `$${(Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const fmtPts  = (v) => (Number(v) || 0).toLocaleString('fr-FR')
+const fmtAmount = (v, currency, xofToUsd) => {
+  const n = Number(v) || 0
+  if (currency === 'USD') {
+    return `$${(n * xofToUsd).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+  return `${n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} XOF`
+}
+const fmtPts = (v) => (Number(v) || 0).toLocaleString('fr-FR')
 const fmtDate = (d) => d
   ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   : '—'
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 const STATUS_CFG = {
-  en_attente: { label: 'En attente', color: '#F59E0B', bg: 'rgba(245,158,11,0.07)',  border: 'rgba(245,158,11,0.16)' },
-  valide:     { label: 'Validé',     color: '#34D399', bg: 'rgba(52,211,153,0.07)',  border: 'rgba(52,211,153,0.16)' },
-  refuse:     { label: 'Refusé',     color: '#F87171', bg: 'rgba(248,113,113,0.07)', border: 'rgba(248,113,113,0.16)' },
-  annule:     { label: 'Annulé',     color: '#6B7280', bg: 'rgba(107,114,128,0.07)', border: 'rgba(107,114,128,0.16)' },
+  en_attente: { label: 'En attente', color: '#F59E0B', bg: 'rgba(245,158,11,0.07)', border: 'rgba(245,158,11,0.16)' },
+  valide: { label: 'Validé', color: '#34D399', bg: 'rgba(52,211,153,0.07)', border: 'rgba(52,211,153,0.16)' },
+  refuse: { label: 'Refusé', color: '#F87171', bg: 'rgba(248,113,113,0.07)', border: 'rgba(248,113,113,0.16)' },
+  annule: { label: 'Annulé', color: '#6B7280', bg: 'rgba(107,114,128,0.07)', border: 'rgba(107,114,128,0.16)' },
 }
 
 const StatusBadge = ({ statut }) => {
@@ -34,52 +42,52 @@ const StatusBadge = ({ statut }) => {
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const IconConvert = ({ size = 12 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/>
-    <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+    <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 014-4h14" />
+    <polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 01-4 4H3" />
   </svg>
 )
 const IconCommission = ({ size = 12 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="12" y1="1" x2="12" y2="23"/>
-    <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+    <line x1="12" y1="1" x2="12" y2="23" />
+    <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
   </svg>
 )
 const IconWithdraw = ({ size = 12 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-    <polyline points="7 10 12 15 17 10"/>
-    <line x1="12" y1="15" x2="12" y2="3"/>
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
   </svg>
 )
 const IconLock = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <rect x="3" y="11" width="18" height="11" rx="2"/>
-    <path d="M7 11V7a5 5 0 0110 0v4"/>
+    <rect x="3" y="11" width="18" height="11" rx="2" />
+    <path d="M7 11V7a5 5 0 0110 0v4" />
   </svg>
 )
 const IconCheck = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <path d="M5 13l4 4L19 7"/>
+    <path d="M5 13l4 4L19 7" />
   </svg>
 )
 
 // ─── Transaction row ──────────────────────────────────────────────────────────
 const TX_ICON_CFG = {
-  conversion:  { bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.15)', color: '#A78BFA' },
-  commission:  { bg: 'rgba(52,211,153,0.08)',  border: 'rgba(52,211,153,0.15)',  color: '#34D399' },
-  retrait:     { bg: 'rgba(43,111,232,0.08)',  border: 'rgba(43,111,232,0.15)',  color: '#60A5FA' },
-  bonus:       { bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.15)',  color: '#F59E0B' },
+  conversion: { bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.15)', color: '#A78BFA' },
+  commission: { bg: 'rgba(52,211,153,0.08)', border: 'rgba(52,211,153,0.15)', color: '#34D399' },
+  retrait: { bg: 'rgba(43,111,232,0.08)', border: 'rgba(43,111,232,0.15)', color: '#60A5FA' },
+  bonus: { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.15)', color: '#F59E0B' },
 }
 
-const TxRow = ({ tx, type }) => {
+const TxRow = ({ tx, type, fmt }) => {
   const cfg = TX_ICON_CFG[type] || TX_ICON_CFG.retrait
 
   const label = {
-    conversion: `${fmtPts(tx.points_utilises)} pts → ${fmtUsd(tx.montant_usd)}`,
-    commission: `Commission Niv.${tx.commission?.niveau ?? '?'} · ${fmtUsd(tx.montant_usd)}`,
-    retrait:    `Retrait ${fmtUsd(tx.montant_usd)}`,
-    bonus:      `Bonus ${fmtUsd(tx.montant_usd)}`,
-  }[type] ?? fmtUsd(tx.montant_usd)
+    conversion: `${fmtPts(tx.points_utilises)} pts → ${fmt(tx.montant_usd)}`,
+    commission: `Commission Niv.${tx.commission?.niveau ?? '?'} · ${fmt(tx.montant_usd)}`,
+    retrait: `Retrait ${fmt(tx.montant_usd)}`,
+    bonus: `Bonus ${fmt(tx.montant_usd)}`,
+  }[type] ?? fmt(tx.montant_usd)
 
   return (
     <div className="ws-tx-row">
@@ -114,8 +122,8 @@ const StatStrip = ({ items }) => (
 // ─── Convert Modal ────────────────────────────────────────────────────────────
 function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) {
   const [points, setPoints] = useState('')
-  const parsed     = parseInt(points) || 0
-  const usd        = parsed > 0 ? (parsed / rate).toFixed(2) : '0.00'
+  const parsed = parseInt(points) || 0
+  const usd = parsed > 0 ? (parsed / rate).toFixed(2) : '0.00'
   const insufficient = parsed > userPoints
   const belowMin = parsed > 0 && parsed < 10
 
@@ -157,7 +165,7 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
           <div className="ws-modal-error">
             {insufficient ? 'Solde de points insuffisant'
               : belowMin ? 'Minimum 10 points'
-              : error}
+                : error}
           </div>
         )}
 
@@ -183,20 +191,20 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
 // ─── Withdraw Modal ───────────────────────────────────────────────────────────
 function WithdrawModal({
   soldeCommissions, soldePoints, pointsDebloque,
-  minUsd, onConfirm, onClose, loading, error
+  minUsd, onConfirm, onClose, loading, error, fmt
 }) {
   const [source, setSource] = useState('commission')
   const [amount, setAmount] = useState('')
 
-  const solde      = source === 'commission' ? soldeCommissions : soldePoints
-  const parsed     = parseFloat(amount) || 0
+  const solde = source === 'commission' ? soldeCommissions : soldePoints
+  const parsed = parseFloat(amount) || 0
   const insufficient = parsed > solde
-  const belowMin     = parsed > 0 && parsed < minUsd
+  const belowMin = parsed > 0 && parsed < minUsd
   const pointsBlocked = source === 'points' && !pointsDebloque
 
   const srcCfg = {
     commission: { color: '#34D399', accent: 'rgba(52,211,153,0.12)', border: 'rgba(52,211,153,0.25)' },
-    points:     { color: '#A78BFA', accent: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)' },
+    points: { color: '#A78BFA', accent: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)' },
   }
   const sc = srcCfg[source]
 
@@ -210,7 +218,7 @@ function WithdrawModal({
           </div>
           <div>
             <h3 className="ws-modal-title">Demander un retrait</h3>
-            <p className="ws-modal-sub">Minimum {fmtUsd(minUsd)} · Choisissez la source</p>
+            <p className="ws-modal-sub">Minimum {fmt(minUsd)} · Choisissez la source</p>
           </div>
         </div>
 
@@ -218,7 +226,7 @@ function WithdrawModal({
         <div className="ws-source-grid">
           {[
             { key: 'commission', label: 'Commissions', solde: soldeCommissions, color: '#34D399', locked: false },
-            { key: 'points',     label: 'Points USD',  solde: soldePoints,      color: '#A78BFA', locked: !pointsDebloque },
+            { key: 'points', label: 'Points USD', solde: soldePoints, color: '#A78BFA', locked: !pointsDebloque },
           ].map(opt => (
             <button
               key={opt.key}
@@ -229,7 +237,7 @@ function WithdrawModal({
             >
               <span className="ws-source-opt-label">{opt.label}</span>
               <span className="ws-source-opt-value" style={{ color: opt.locked ? 'rgba(255,255,255,0.2)' : opt.color }}>
-                {fmtUsd(opt.solde)}
+                {fmt(opt.solde)}
               </span>
               {opt.locked && (
                 <span className="ws-source-opt-lock">
@@ -247,7 +255,7 @@ function WithdrawModal({
 
         <div className="ws-modal-body">
           <div className="ws-modal-field">
-            <label className="ws-modal-field-label">Montant à retirer (USD)</label>
+            <label className="ws-modal-field-label">Montant à retirer </label>
             <input
               type="number"
               className="ws-modal-input"
@@ -262,15 +270,15 @@ function WithdrawModal({
           </div>
           <div className="ws-modal-preview">
             <span className="ws-modal-preview-label">Solde après retrait</span>
-            <span className="ws-modal-preview-value">{fmtUsd(Math.max(0, solde - parsed))}</span>
+            <span className="ws-modal-preview-value">{fmt(Math.max(0, solde - parsed))}</span>
           </div>
         </div>
 
         {(error || insufficient || belowMin) && (
           <div className="ws-modal-error">
             {insufficient ? 'Solde insuffisant'
-              : belowMin ? `Minimum ${fmtUsd(minUsd)}`
-              : error}
+              : belowMin ? `Minimum ${fmt(minUsd)}`
+                : error}
           </div>
         )}
 
@@ -289,7 +297,7 @@ function WithdrawModal({
           >
             {loading
               ? <><div className="ws-loader" /> Traitement…</>
-              : <>Retirer {parsed > 0 ? fmtUsd(parsed) : ''}</>
+              : <>Retirer {parsed > 0 ? fmt(parsed) : ''}</>
             }
           </button>
         </div>
@@ -302,14 +310,18 @@ function WithdrawModal({
 export default function WalletSummary({
   wallet, stats, conversions, commissions, retraits, bonus = [],
   rate, minUsd, userPoints,
+  currency = 'XOF', xofToUsd = 0.00165,
   converting, withdrawing, convertError, withdrawError,
   onConvert, onWithdraw,
 }) {
-  const [showConvert,  setShowConvert]  = useState(false)
+  const [showConvert, setShowConvert] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
-  const [histTab, setHistTab]           = useState('all')
+  const [histTab, setHistTab] = useState('all')
+  const [activeCurrency, setActiveCurrency] = useState(currency)
 
-  const handleConvert  = async (pts) => { const r = await onConvert(pts);         if (r.success) setShowConvert(false)  }
+  const fmt = (v) => fmtAmount(v, activeCurrency, xofToUsd)
+
+  const handleConvert = async (pts) => { const r = await onConvert(pts); if (r.success) setShowConvert(false) }
   const handleWithdraw = async (amt, src) => { const r = await onWithdraw(amt, src); if (r.success) setShowWithdraw(false) }
 
   const allTx = [
@@ -321,12 +333,25 @@ export default function WalletSummary({
 
   const filteredTx = histTab === 'all' ? allTx : allTx.filter(t => t._type === histTab)
 
-  const canWithdraw = stats.total_retirable_now > 0
+  const canWithdraw = stats.has_unlock_product && stats.total_retirable_now > 0
 
   return (
     <>
       <style>{CSS}</style>
       <div className="ws-root">
+
+        {/* ── Toggle devise ── */}
+        <div className="ws-currency-toggle">
+          {['XOF', 'USD'].map(c => (
+            <button
+              key={c}
+              className={`ws-currency-btn ${activeCurrency === c ? 'ws-currency-btn--active' : ''}`}
+              onClick={() => setActiveCurrency(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
 
         {/* ── Wallet USD — Points ── */}
         <div className="ws-card ws-card--points">
@@ -334,49 +359,56 @@ export default function WalletSummary({
             <div className="ws-card-header-left">
               <div className="ws-card-tag" style={{ '--ct': '#A78BFA', '--cb': 'rgba(167,139,250,0.1)' }}>
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
                 Points
               </div>
-              <h2 className="ws-card-title">Wallet USD</h2>
+              <h2 className="ws-card-title">Wallet Crypto</h2>
             </div>
             <div className={`ws-lock-badge ${stats.points_retrait_debloque ? 'ws-lock-badge--ok' : 'ws-lock-badge--locked'}`}>
               {stats.points_retrait_debloque
                 ? <><IconCheck size={10} /> Débloqué</>
-                : <><IconLock  size={10} /> {fmtDate(stats.date_deblocage_points)}</>
+                : <><IconLock size={10} /> {fmtDate(stats.date_deblocage_points)}</>
               }
             </div>
           </div>
           <StatStrip items={[
-            { label: 'Total converti',  value: fmtUsd(stats.total_converti_usd),  accent: '#A78BFA' },
-            { label: 'Total retiré',    value: fmtUsd(stats.total_retire_points),  accent: '#F59E0B' },
-            { label: 'Solde',           value: fmtUsd(stats.solde_points_usd),     accent: '#34D399' },
+            { label: 'Total converti', value: fmt(stats.total_converti_usd), accent: '#A78BFA' },
+            { label: 'Total retiré', value: fmt(stats.total_retire_points), accent: '#F59E0B' },
+            { label: 'Solde', value: fmt(stats.solde_points_usd), accent: '#34D399' },
           ]} />
         </div>
 
         {/* ── Wallet Commissions ── */}
-        <div className="ws-card ws-card--commissions">
-          <div className="ws-card-header">
-            <div className="ws-card-header-left">
-              <div className="ws-card-tag" style={{ '--ct': '#34D399', '--cb': 'rgba(52,211,153,0.1)' }}>
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <line x1="12" y1="1" x2="12" y2="23"/>
-                  <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-                </svg>
-                Commissions
+        {!stats.has_unlock_product ? (
+            <CommissionsAccessDenied
+              criteriaLabel="Critère principal :"
+              criteriaText="Effectuer un premier achat"
+              onUnlock={() => {}}
+            />
+        ) : (
+          <div className="ws-card ws-card--commissions">
+            <div className="ws-card-header">
+              <div className="ws-card-header-left">
+                <div className="ws-card-tag" style={{ '--ct': '#34D399', '--cb': 'rgba(52,211,153,0.1)' }}>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <line x1="12" y1="1" x2="12" y2="23" />
+                    <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
+                  </svg>
+                  Commissions
+                </div>
+                <h2 className="ws-card-title">Wallet FIAT</h2>
               </div>
-              <h2 className="ws-card-title">Wallet Commissions</h2>
+              <div className="ws-lock-badge ws-lock-badge--ok">
+                <IconCheck size={10} /> Disponible
+              </div>
             </div>
-            <div className="ws-lock-badge ws-lock-badge--ok">
-              <IconCheck size={10} /> Retrait immédiat
-            </div>
-          </div>
-          <StatStrip items={[
-            { label: 'Total gagné',   value: fmtUsd(stats.total_commissions_usd), accent: '#2B6FE8' },
-            { label: 'Total retiré',  value: fmtUsd(stats.commissions_retirees),  accent: '#F59E0B' },
-            { label: 'Solde',         value: fmtUsd(stats.solde_commissions_usd), accent: '#34D399' },
-          ]} />
-        </div>
+            <StatStrip items={[
+              { label: 'Total gagné', value: fmt(stats.total_commissions_usd), accent: '#2B6FE8' },
+              { label: 'Total retiré', value: fmt(stats.commissions_retirees), accent: '#F59E0B' },
+              { label: 'Solde', value: fmt(stats.solde_commissions_usd), accent: '#34D399' },
+            ]} />
+          </div>)}
 
         {/* ── Actions ── */}
         <div className="ws-actions">
@@ -390,7 +422,7 @@ export default function WalletSummary({
             disabled={!canWithdraw}
           >
             <IconWithdraw size={13} />
-            Retirer · {fmtUsd(stats.total_retirable_now)}
+            Retirer · {fmt(stats.total_retirable_now)}
           </button>
         </div>
 
@@ -401,10 +433,10 @@ export default function WalletSummary({
               <span className="ws-history-title">Historique</span>
               <div className="ws-hist-tabs">
                 {[
-                  { key: 'all',        label: 'Tout' },
+                  { key: 'all', label: 'Tout' },
                   { key: 'commission', label: 'Commissions' },
                   { key: 'conversion', label: 'Conversions' },
-                  { key: 'retrait',    label: 'Retraits' },
+                  { key: 'retrait', label: 'Retraits' },
                 ].map(t => (
                   <button
                     key={t.key}
@@ -422,7 +454,7 @@ export default function WalletSummary({
             ) : (
               <div className="ws-history-list">
                 {filteredTx.slice(0, 12).map(tx => (
-                  <TxRow key={tx.id} tx={tx} type={tx._type} />
+                  <TxRow key={tx.id} tx={tx} type={tx._type} fmt={fmt} />
                 ))}
               </div>
             )}
@@ -448,6 +480,7 @@ export default function WalletSummary({
           soldeCommissions={stats.solde_commissions_usd}
           soldePoints={stats.solde_points_usd}
           pointsDebloque={stats.points_retrait_debloque}
+          fmt={fmt}
           minUsd={minUsd}
           onConfirm={handleWithdraw}
           onClose={() => setShowWithdraw(false)}
@@ -1033,4 +1066,31 @@ const CSS = `
     .ws-source-grid { grid-template-columns: 1fr; }
     .ws-modal { padding: 18px 16px; }
   }
+  .ws-currency-toggle {
+  display: flex;
+  gap: 4px;
+  align-self: flex-end;
+}
+
+.ws-currency-btn {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.25);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ws-currency-btn:hover { color: rgba(255,255,255,0.5); }
+
+.ws-currency-btn--active {
+  color: #fff;
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.1);
+}
 `

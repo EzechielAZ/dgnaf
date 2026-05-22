@@ -57,7 +57,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="ft-tagline">
-              Votre marché pour prospérer ensemble !
+              Your marketplace where we grow together !
             </p>
 
           </div>

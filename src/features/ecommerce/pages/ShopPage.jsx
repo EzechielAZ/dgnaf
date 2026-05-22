@@ -4,6 +4,7 @@ import { useProducts } from '../hooks/useProducts'
 import SearchBanner from '../search/components/SearchBanner'
 import ProductGrid from '../components/ProductGrid'
 import CartSidebar from '../components/CartSidebar'
+import { Link } from 'react-router-dom'
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 /**
@@ -16,47 +17,56 @@ import CartSidebar from '../components/CartSidebar'
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconCart = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+    <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
   </svg>
 )
 
 const IconCheck = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <path d="M20 6L9 17l-5-5"/>
+    <path d="M20 6L9 17l-5-5" />
   </svg>
 )
 
 const IconClose = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+)
+
+const IconOrders = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+    <rect x="9" y="3" width="6" height="4" rx="1"/>
+    <line x1="9" y1="12" x2="15" y2="12"/>
+    <line x1="9" y1="16" x2="13" y2="16"/>
   </svg>
 )
 
 const IconTag = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
-    <line x1="7" y1="7" x2="7.01" y2="7"/>
+    <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" />
+    <line x1="7" y1="7" x2="7.01" y2="7" />
   </svg>
 )
 
 const IconError = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
   </svg>
 )
 
 // ─── HELPER ───────────────────────────────────────────────────────────────────
 const useMediaQuery = (query) => {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
-  
+
   useState(() => {
     const mediaQuery = window.matchMedia(query)
     const handler = (e) => setMatches(e.matches)
     mediaQuery.addEventListener('change', handler)
     return () => mediaQuery.removeEventListener('change', handler)
   })
-  
+
   return matches
 }
 
@@ -66,19 +76,19 @@ export default function ShopPage() {
   const navigate = useNavigate()
   const [showCart, setShowCart] = useState(false)
   const [checkoutMessage, setCheckoutMessage] = useState(null)
-  
+
   const isMobile = useMediaQuery('(max-width: 640px)')
   const isTablet = useMediaQuery('(min-width: 641px) and (max-width: 1023px)')
-  
+
   const {
-    products, 
-    cart, 
+    products,
+    cart,
     cartLoading,
     appliedCoupon,
-    loading, 
+    loading,
     error,
-    addToCart, 
-    removeFromCart, 
+    addToCart,
+    removeFromCart,
     updateQuantity,
     getCartSubtotal,
     getCartTotalWithDiscount,
@@ -88,18 +98,18 @@ export default function ShopPage() {
   } = useProducts()
 
   const added = searchParams.get('added')
-  
-  const cartCount = useMemo(() => 
+
+  const cartCount = useMemo(() =>
     cart.reduce((acc, i) => acc + (i.quantite ?? 1), 0),
     [cart]
   )
-  
-  const subtotal = useMemo(() => 
+
+  const subtotal = useMemo(() =>
     getCartSubtotal?.() ?? 0,
     [getCartSubtotal, cart]
   )
-  
-  const totalWithDiscount = useMemo(() => 
+
+  const totalWithDiscount = useMemo(() =>
     getCartTotalWithDiscount?.() ?? subtotal,
     [getCartTotalWithDiscount, subtotal, cart]
   )
@@ -149,12 +159,14 @@ export default function ShopPage() {
             </div>
 
             <div className="sp-actions">
-              {!loading && !error && products?.length > 0 && (
-                <span className="sp-count">
-                  <IconTag />
-                  {products.length} produit{products.length > 1 ? 's' : ''}
-                </span>
-              )}
+              <Link
+                to="/commandes"
+                className="sp-cart-btn"
+                title="Commandes"
+                aria-label="Voir mes commandes"
+              >
+                <IconOrders />
+              </Link>
               <button
                 className={`sp-cart-btn ${cartCount > 0 ? 'sp-cart-has' : ''}`}
                 onClick={handleCartOpen}
@@ -183,8 +195,8 @@ export default function ShopPage() {
           {checkoutMessage && (
             <div className={`sp-toast ${checkoutMessage.success ? 'sp-toast-success' : 'sp-toast-error'}`}>
               {checkoutMessage.success ? <IconCheck /> : <IconError />}
-              {checkoutMessage.success 
-                ? `Commande #${checkoutMessage.orderId?.slice(0, 8)} créée avec succès !` 
+              {checkoutMessage.success
+                ? `Commande #${checkoutMessage.orderId?.slice(0, 8)} créée avec succès !`
                 : checkoutMessage.error}
             </div>
           )}

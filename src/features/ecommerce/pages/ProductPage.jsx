@@ -165,7 +165,7 @@ const ProductSkeleton = () => (
 // ─── BOTTOM SHEET ─────────────────────────────────────────────────────────────
 const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, onBuyNow, navigate }) => {
   const [quantity, setQuantity] = useState(1)
-  const [adding, setAdding]     = useState(false)
+  const [adding, setAdding] = useState(false)
   const [buyingNow, setBuyingNow] = useState(false)
 
   const increment = () => { if (quantity < product.stock) setQuantity(q => q + 1) }
@@ -208,7 +208,7 @@ const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, onBuyNow, na
     }
   }
 
-  const thumbnail     = product.primaryImage?.image_url || product.image_principale || ''
+  const thumbnail = product.primaryImage?.image_url || product.image_principale || ''
   const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
 
   return (
@@ -263,7 +263,7 @@ const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, onBuyNow, na
                 {buyingNow ? <span className="spinner-small" /> : (
                   <>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M5 12l5 5L20 7"/>
+                      <path d="M5 12l5 5L20 7" />
                     </svg>
                     Acheter maintenant
                   </>
@@ -279,7 +279,7 @@ const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, onBuyNow, na
 
 // ─── PRODUCT PAGE ─────────────────────────────────────────────────────────────
 export default function ProductPage() {
-  const { id }   = useParams()
+  const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuthContext()
 
@@ -302,10 +302,10 @@ export default function ProductPage() {
   } = useProducts()
 
   const [productLoading, setProductLoading] = useState(true)
-  const [hasPurchased,   setHasPurchased]   = useState(false)
-  const [showFab,        setShowFab]        = useState(true)
-  const [lastScrollY,    setLastScrollY]    = useState(0)
-  const [sheetOpen,      setSheetOpen]      = useState(false)
+  const [hasPurchased, setHasPurchased] = useState(false)
+  const [showFab, setShowFab] = useState(true)
+  const [lastScrollY, setLastScrollY] = useState(0)
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -317,10 +317,13 @@ export default function ProductPage() {
     if (!user?.id || !currentProduct?.id) return
     supabase
       .from('order_items')
-      .select('id, order:order_id(payment_status)')
+      .select('id, order:order_id(user_id, payment_status)')
       .eq('product_id', currentProduct.id)
       .then(({ data }) => {
-        setHasPurchased(!!data?.some(item => item.order?.payment_status === 'paye'))
+        setHasPurchased(!!data?.some(item =>
+          item.order?.payment_status === 'paye' &&
+          item.order?.user_id === user.id
+        ))
       })
   }, [user?.id, currentProduct?.id])
 
@@ -576,7 +579,7 @@ export default function ProductPage() {
               </button>
               <button className="floating-cart-btn btn-green" onClick={handleBuyNowDirect}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12l5 5L20 7"/>
+                  <path d="M5 12l5 5L20 7" />
                 </svg>
                 Acheter
               </button>

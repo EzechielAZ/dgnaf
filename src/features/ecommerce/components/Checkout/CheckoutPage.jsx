@@ -5,7 +5,7 @@ import { supabase } from '../../../../shared/lib/supabase'
 import { useAuthContext } from '../../../../shared/contexts/AuthContext'
 import { useProducts } from '../../hooks/useProducts'
 import CheckoutForm from './CheckoutForm'
-import FeexPayWidget from './FeexPayWidget'
+import FedaPayWidget from './FedaPayWidget'
 
 /* ─────────────────────────────────────────────
    STEP INDICATOR
@@ -13,7 +13,7 @@ import FeexPayWidget from './FeexPayWidget'
 function StepIndicator({ current }) {
   const steps = [
     { n: 1, label: 'Livraison' },
-    { n: 2, label: 'Paiement'  },
+    { n: 2, label: 'Paiement' },
     { n: 3, label: 'Confirmation' },
   ]
   return (
@@ -25,7 +25,7 @@ function StepIndicator({ current }) {
             <div className={`si-step si-${state}`}>
               <span className="si-num">
                 {state === 'done'
-                  ? <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+                  ? <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" /></svg>
                   : s.n}
               </span>
               <span className="si-label">{s.label}</span>
@@ -46,12 +46,12 @@ function OrderSummary({ order, deliveryInfo }) {
 
   const fmtFcfa = (v) => `${(v || 0).toLocaleString('fr-FR')} FCFA`
 
-  const sousTotal    = order.order_items?.reduce((s, i) => s + (i.prix_unitaire * i.quantite), 0) || 0
+  const sousTotal = order.order_items?.reduce((s, i) => s + (i.prix_unitaire * i.quantite), 0) || 0
   const fraisProduits = deliveryInfo?.frais_produits ?? null
-  const fraisZone     = deliveryInfo?.frais_zone     ?? null
+  const fraisZone = deliveryInfo?.frais_zone ?? null
   const totalLivraison = deliveryInfo?.total_livraison ?? null
-  const ville          = deliveryInfo?.ville          ?? null
-  const grandTotal     = totalLivraison !== null ? sousTotal + totalLivraison : sousTotal
+  const ville = deliveryInfo?.ville ?? null
+  const grandTotal = totalLivraison !== null ? sousTotal + totalLivraison : sousTotal
 
   return (
     <div className="os-card">
@@ -107,19 +107,19 @@ function OrderSummary({ order, deliveryInfo }) {
       <div className="os-trust">
         <div className="os-trust-row">
           <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
           <span>Paiement 100 % sécurisé</span>
         </div>
         <div className="os-trust-row">
           <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path d="M5 12l5 5L20 7"/>
+            <path d="M5 12l5 5L20 7" />
           </svg>
           <span>Confirmation par SMS</span>
         </div>
         <div className="os-trust-row">
           <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
           </svg>
           <span>Livraison 24 – 48h sur Cotonou & Calavi</span>
         </div>
@@ -133,15 +133,15 @@ function OrderSummary({ order, deliveryInfo }) {
 ───────────────────────────────────────────── */
 export default function CheckoutPage() {
   const { orderId } = useParams()
-  const navigate    = useNavigate()
-  const { user }    = useAuthContext()
+  const navigate = useNavigate()
+  const { user } = useAuthContext()
   const { orders, loadUserOrders, loading: ordersLoading } = useProducts()
 
-  const [order,           setOrder]           = useState(null)
+  const [order, setOrder] = useState(null)
   const [shippingAddress, setShippingAddress] = useState(null)
-  const [deliveryInfo,    setDeliveryInfo]    = useState(null)  // frais calculés
-  const [step,            setStep]            = useState(1)
-  const [updatingOrder,   setUpdatingOrder]   = useState(false)
+  const [deliveryInfo, setDeliveryInfo] = useState(null)  // frais calculés
+  const [step, setStep] = useState(1)
+  const [updatingOrder, setUpdatingOrder] = useState(false)
 
   const contentRef = useRef(null)
 
@@ -171,12 +171,12 @@ export default function CheckoutPage() {
       await supabase
         .from('orders')
         .update({
-          frais_livraison:   total_livraison,
+          frais_livraison: total_livraison,
           adresse_livraison: {
-            nom_complet:  addrFields.nom_complet,
-            telephone:    addrFields.telephone,
-            adresse:      addrFields.adresse,
-            ville:        addrFields.ville,
+            nom_complet: addrFields.nom_complet,
+            telephone: addrFields.telephone,
+            adresse: addrFields.adresse,
+            ville: addrFields.ville,
             instructions: addrFields.instructions,
             zone_id,
           },
@@ -203,14 +203,14 @@ export default function CheckoutPage() {
   }
 
   // Montant total à payer = articles + livraison
-  const sousTotal     = order.order_items?.reduce((s, i) => s + (i.prix_unitaire * i.quantite), 0) || 0
+  const sousTotal = order.order_items?.reduce((s, i) => s + (i.prix_unitaire * i.quantite), 0) || 0
   const totalLivraison = deliveryInfo?.total_livraison || 0
   const montantPaiement = sousTotal + totalLivraison
 
   const stepTitles = {
-    1: { title: 'Adresse de livraison',       sub: 'Où souhaitez-vous être livré ?' },
-    2: { title: 'Paiement Mobile Money',       sub: 'Confirmez le paiement depuis votre téléphone' },
-    3: { title: 'Commande confirmée',          sub: 'Merci, votre commande a bien été enregistrée' },
+    1: { title: 'Adresse de livraison', sub: 'Où souhaitez-vous être livré ?' },
+    2: { title: 'Paiement Mobile Money', sub: 'Confirmez le paiement depuis votre téléphone' },
+    3: { title: 'Commande confirmée', sub: 'Merci, votre commande a bien été enregistrée' },
   }
 
   return (
@@ -221,7 +221,7 @@ export default function CheckoutPage() {
         <div className="cp-topbar-inner">
           <button className="cp-back" onClick={() => step > 1 ? setStep(s => s - 1) : navigate(-1)}>
             <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path d="M19 12H5M12 5l-7 7 7 7"/>
+              <path d="M19 12H5M12 5l-7 7 7 7" />
             </svg>
             {step > 1 ? 'Étape précédente' : 'Retour'}
           </button>
@@ -264,11 +264,11 @@ export default function CheckoutPage() {
                     <div className="cp-pay-meta">
                       <span className="cp-secure-pill">
                         <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                          <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
                         </svg>
                         Sécurisé
                       </span>
-                      <span className="cp-pay-provider">Propulsé par FeexPay</span>
+                      <span className="cp-pay-provider">Propulsé par FedaPay</span>
                     </div>
 
                     {/* Rappel du montant total à payer */}
@@ -277,14 +277,14 @@ export default function CheckoutPage() {
                       <strong>{montantPaiement.toLocaleString('fr-FR')} FCFA</strong>
                     </div>
 
-                    <FeexPayWidget
+                    <FedaPayWidget
                       amount={montantPaiement}
                       description={`Commande ${order.numero_commande || order.id.slice(0, 8)}`}
                       orderId={order.id}
                       customerInfo={{
                         fullName: shippingAddress?.nom_complet,
-                        email:    user?.email,
-                        phone:    shippingAddress?.telephone,
+                        email: user?.email,
+                        phone: shippingAddress?.telephone,
                       }}
                       onSuccess={() => setStep(3)}
                     />
@@ -297,7 +297,7 @@ export default function CheckoutPage() {
               <div className="cp-panel cp-confirm">
                 <div className="cp-confirm-icon">
                   <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M5 12l5 5L20 7"/>
+                    <path d="M5 12l5 5L20 7" />
                   </svg>
                 </div>
                 <h2 className="cp-confirm-title">Commande reçue</h2>

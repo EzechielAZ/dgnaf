@@ -10,7 +10,10 @@ export const useWallet = () => {
   const [rate, setRate] = useState(1)
   const [minUsd, setMinUsd] = useState(50)
   const [commissions, setCommissions] = useState([])
+  const [currency, setCurrency] = useState('XOF')
+  const [xofToUsd, setXofToUsd] = useState(0.00165)
   const [stats, setStats] = useState({
+    has_unlock_product: false,
     total_converti_usd: 0,
     total_retire_points: 0,
     solde_points_usd: 0,
@@ -51,6 +54,8 @@ export const useWallet = () => {
       setMinUsd(data.minUsd)
       setStats(data.stats)
       setCommissions(data.commissions || [])
+      setCurrency(data.currency || 'XOF')
+      setXofToUsd(data.xofToUsd || 0.00165)
     } catch (err) {
       console.error('Erreur chargement wallet:', err)
       setError(err.message)
@@ -111,6 +116,8 @@ export const useWallet = () => {
     bonus,
     rate,
     minUsd,
+    currency,
+    xofToUsd,
     stats,
     loading,
     error,

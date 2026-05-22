@@ -21,6 +21,8 @@ import { SupportPage, NewTicketPage, TicketPage } from './features/support'
 import { MarketingHub } from './features/marketing'
 import Accueil from './pages/Accueil'
 import ReferralRedirect from './pages/ReferralRedirect'
+import OrdersListScreen from './features/order/screens/OrdersListScreen'
+import OrderDetailScreen from './features/order/screens/OrderDetailScreen'
 
 // Video Rewards
 import VideoRewardsPage from './features/video-rewards/pages/VideoRewardsPage'
@@ -62,7 +64,7 @@ function App() {
               <Route path="/parrainage" element={<ReferralPage />} />
               <Route path="/boutique" element={<ShopPage />} />
               <Route path="/gains" element={<GainsPage />} />
-              
+
               {/* Video Rewards : liste et lecteur direct */}
               <Route path="/video-rewards" element={<VideoRewardsPage />} />
               <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
@@ -76,7 +78,8 @@ function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/panier" element={<CartPageMobile />} />
               <Route path="/checkout/:orderId" element={<CheckoutPage />} />
-              <Route path="/commandes/:orderId" element={<CheckoutPage />} />
+              <Route path="/commandes" element={<OrdersListScreen />} />
+              <Route path="/commandes/:id" element={<OrderDetailScreen />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/support/nouveau" element={<NewTicketPage />} />
               <Route path="/support/ticket/:id" element={<TicketPage />} />

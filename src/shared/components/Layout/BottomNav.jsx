@@ -28,7 +28,7 @@ const NAV_ITEMS = [
     },
   {
     to: '/boutique',
-    label: 'Boutique',
+    label: 'Produits',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18"/>
@@ -38,7 +38,7 @@ const NAV_ITEMS = [
   },
   {
     to: '/parrainage',
-    label: 'Parrainage',
+    label: 'Réseau',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>

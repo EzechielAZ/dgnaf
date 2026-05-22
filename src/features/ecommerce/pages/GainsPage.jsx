@@ -88,6 +88,7 @@ export default function GainsPage() {
   const { points, loading: loadingPoints, refresh: refreshPoints } = useDashboard()
   const {
     stats, conversions, retraits, rate, minUsd,
+    currency, xofToUsd,
     loading: loadingWallet, error: errorWallet,
     converting, withdrawing, convertError, withdrawError,
     loadWallet, convertPoints, requestWithdrawal, commissions
@@ -145,7 +146,7 @@ export default function GainsPage() {
           }
 
           {/* ── Section 3 : Wallet ── */}
-          <Section num="02" title="Wallet Crypto" delay={80}>
+          <Section num="02" title="Wallets" delay={80}>
             {errorWallet ? (
               <div className="gp-error">
                 <p>{errorWallet}</p>
@@ -160,6 +161,8 @@ export default function GainsPage() {
                 rate={rate}
                 minUsd={minUsd}
                 userPoints={points?.total || 0}
+                currency={currency}
+                xofToUsd={xofToUsd}
                 converting={converting}
                 withdrawing={withdrawing}
                 convertError={convertError}

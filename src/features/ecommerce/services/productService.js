@@ -895,29 +895,44 @@ export const productService = {
     return { data: order, error: null }
   },
 
-  async confirmOrder(orderId) {
+  async confirmOrder(orderId, paymentReference = null) {
     const { data: order, error: updateError } = await supabase
       .from('orders')
-      .update({ statut: 'payee' })
+      .update({
+        statut: 'payee',
+        payment_status: 'paye',
+        payment_reference: paymentReference,
+        updated_at: new Date(),
+      })
       .eq('id', orderId)
       .select()
       .single()
 
     if (updateError) return { data: null, error: updateError }
 
+    await supabase.from('transactions').insert({
+      order_id: orderId,
+      user_id: order.user_id,
+      amount: order.total,
+      status: 'success',
+      payment_method: 'feexpay',
+      payment_reference: paymentReference,
+      feexpay_transaction_id: paymentReference,
+    })
+
     const { data: items, error: itemsError } = await supabase
       .from('order_items')
       .select(`
-        id,
-        product_id,
-        quantite,
-        prix_unitaire,
-        marge_unitaire,
-        product:product_id (
-          nom,
-          image_principale
-        )
-      `)
+      id,
+      product_id,
+      quantite,
+      prix_unitaire,
+      marge_unitaire,
+      product:product_id (
+        nom,
+        image_principale
+      )
+    `)
       .eq('order_id', orderId)
 
     if (itemsError) return { data: null, error: itemsError }
