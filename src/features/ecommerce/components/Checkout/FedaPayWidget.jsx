@@ -4,9 +4,9 @@ import { productService } from '../../services/productService'
 
 const FEDAPAY_CDN = 'https://cdn.fedapay.com/checkout.js?v=1.1.7'
 
-export default function FedaPayWidget({ amount, description, orderId, customerInfo, onSuccess }) {
-  const publicKey  = import.meta.env.VITE_FEDAPAY_PUBLIC_KEY
-  const [ready,    setReady]    = useState(false)
+export default function FedaPayWidget({ amount, description, orderId, customerInfo, onSuccess, isDigital }) {
+  const publicKey = import.meta.env.VITE_FEDAPAY_PUBLIC_KEY
+  const [ready, setReady] = useState(false)
   const [payError, setPayError] = useState(null)
   const initialized = useRef(false)
 
@@ -20,11 +20,11 @@ export default function FedaPayWidget({ amount, description, orderId, customerIn
       return
     }
 
-    const script    = document.createElement('script')
-    script.src      = FEDAPAY_CDN
-    script.async    = true
-    script.onload   = () => setReady(true)
-    script.onerror  = () =>
+    const script = document.createElement('script')
+    script.src = FEDAPAY_CDN
+    script.async = true
+    script.onload = () => setReady(true)
+    script.onerror = () =>
       setPayError('Impossible de charger le module de paiement. Vérifiez votre connexion.')
     document.head.appendChild(script)
   }, [])
@@ -40,16 +40,16 @@ export default function FedaPayWidget({ amount, description, orderId, customerIn
     window.FedaPay.init('#fedapay-pay-btn', {
       public_key: publicKey,
       transaction: {
-        amount:      Math.round(amount),
+        amount: Math.round(amount),
         description,
-        currency:    { iso: 'XOF' },
+        currency: { iso: 'XOF' },
       },
       customer: {
-        email:        customerInfo?.email    || '',
+        email: customerInfo?.email || '',
         firstname,
         lastname,
         phone_number: {
-          number:  customerInfo?.phone || '',
+          number: customerInfo?.phone || '',
           country: 'bj',
         },
       },
@@ -70,7 +70,25 @@ export default function FedaPayWidget({ amount, description, orderId, customerIn
               String(transaction.id)
             )
             if (error) throw error
-            onSuccess?.()
+
+            // Si produit digital → appel Edge Function pour générer le token
+            if (isDigital) {
+              const res = await fetch(
+                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-download-token`,
+                {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'x-internal-secret': import.meta.env.VITE_INTERNAL_SECRET,
+                  },
+                  body: JSON.stringify({ order_id: orderId }),
+                }
+              )
+              const tokenData = await res.json()
+              onSuccess?.(tokenData.download_url || null)
+            } else {
+              onSuccess?.(null)
+            }
           } catch (err) {
             console.error('[FedaPay] Erreur confirmation commande:', err)
             setPayError(

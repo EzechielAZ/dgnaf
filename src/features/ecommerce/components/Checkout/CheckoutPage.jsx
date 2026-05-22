@@ -140,7 +140,9 @@ export default function CheckoutPage() {
   const [order, setOrder] = useState(null)
   const [shippingAddress, setShippingAddress] = useState(null)
   const [deliveryInfo, setDeliveryInfo] = useState(null)  // frais calculés
+  const isAllDigital = order?.order_items?.every(item => item.product?.is_digital)
   const [step, setStep] = useState(1)
+  const [downloadUrl, setDownloadUrl] = useState(null)
   const [updatingOrder, setUpdatingOrder] = useState(false)
 
   const contentRef = useRef(null)
@@ -150,7 +152,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (orders.length && orderId) {
       const found = orders.find(o => o.id === orderId)
-      found ? setOrder(found) : navigate('/boutique')
+      if (!found) { navigate('/boutique'); return }
+      setOrder(found)
+      const allDigital = found.order_items?.every(item => item.product?.is_digital)
+      if (allDigital) setStep(2)
     }
   }, [orders, orderId])
 
@@ -219,7 +224,10 @@ export default function CheckoutPage() {
 
       <header className="cp-topbar">
         <div className="cp-topbar-inner">
-          <button className="cp-back" onClick={() => step > 1 ? setStep(s => s - 1) : navigate(-1)}>
+          <button className="cp-back" onClick={() => {
+            const minStep = isAllDigital ? 2 : 1
+            step > minStep ? setStep(s => s - 1) : navigate(-1)
+          }}>
             <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
               <path d="M19 12H5M12 5l-7 7 7 7" />
             </svg>
@@ -286,7 +294,8 @@ export default function CheckoutPage() {
                         email: user?.email,
                         phone: shippingAddress?.telephone,
                       }}
-                      onSuccess={() => setStep(3)}
+                      isDigital={isAllDigital}
+                      onSuccess={(url) => { setDownloadUrl(url); setStep(3) }}
                     />
                   </>
                 )}
@@ -302,12 +311,28 @@ export default function CheckoutPage() {
                 </div>
                 <h2 className="cp-confirm-title">Commande reçue</h2>
                 <p className="cp-confirm-text">
-                  Un SMS de confirmation a été envoyé au <strong>{shippingAddress?.telephone}</strong>.
-                  Notre équipe vous contactera pour organiser la livraison.
+                  {isAllDigital
+                    ? 'Votre paiement a été confirmé. Vous pouvez télécharger votre eBook ci-dessous.'
+                    : <>Un SMS de confirmation a été envoyé au <strong>{shippingAddress?.telephone}</strong>. Notre équipe vous contactera pour organiser la livraison.</>
+                  }
                 </p>
-                <button className="cp-confirm-btn" onClick={() => navigate('/boutique')}>
-                  Retour à la boutique
-                </button>
+                {isAllDigital
+                  ? (
+                    <button
+                      className="cp-confirm-btn"
+                      onClick={() => downloadUrl ? window.open(downloadUrl, '_blank') : navigate(`/commandes/${orderId}`)}
+                    >
+                      <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                      </svg>
+                      Télécharger mon eBook
+                    </button>
+                  ) : (
+                    <button className="cp-confirm-btn" onClick={() => navigate(`/commandes/${orderId}`)}>
+                      Suivre ma commande
+                    </button>
+                  )
+                }
               </div>
             )}
           </div>

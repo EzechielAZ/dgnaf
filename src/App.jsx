@@ -12,7 +12,7 @@ import { Login, Register, Logout } from './features/auth'
 import { Dashboard } from './features/dashboard'
 import { VideosPage, VideoWatchPage } from './features/videos'
 import { ReferralPage } from './features/referral'
-import { ShopPage, ProductPage} from './features/ecommerce'
+import { ShopPage, ProductPage } from './features/ecommerce'
 import GainsPage from './features/ecommerce/pages/GainsPage'
 import SearchPage from './features/ecommerce/search/pages/SearchPage'
 import CartPageMobile from './features/ecommerce/pages/CartPage'
@@ -23,6 +23,7 @@ import Accueil from './pages/Accueil'
 import ReferralRedirect from './pages/ReferralRedirect'
 import OrdersListScreen from './features/order/screens/OrdersListScreen'
 import OrderDetailScreen from './features/order/screens/OrderDetailScreen'
+import DownloadPage from './features/ecommerce/pages/DownloadPage'
 
 // Video Rewards
 import VideoRewardsPage from './features/video-rewards/pages/VideoRewardsPage'
@@ -48,6 +49,7 @@ function App() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<Accueil />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/download/:token" element={<DownloadPage />} />
             <Route path="/register" element={<Register />} />
             <Route path="/logout" element={<Logout />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
