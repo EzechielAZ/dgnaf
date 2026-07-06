@@ -70,6 +70,7 @@ export const orderService = {
             slug,
             image_principale,
             prix_vente,
+            is_unlock_product,
             product_images (
               id,
               image_url,
@@ -93,7 +94,20 @@ export const orderService = {
       .single()
 
     if (error) return { data: null, error }
-    return { data: _normalizeOrderDetail(data), error: null }
+
+    // Récupération des tokens de téléchargement associés à cette commande
+    const { data: tokens, error: tokensError } = await supabase
+      .from('download_tokens')
+      .select('id, token, product_id, pdf_path, download_count, max_downloads, expires_at, blocked')
+      .eq('order_id', orderId)
+      .eq('user_id', userId)
+
+    if (tokensError) {
+      // Non bloquant : la commande reste consultable même si les tokens échouent
+      console.error('Erreur chargement download_tokens', tokensError)
+    }
+
+    return { data: _normalizeOrderDetail(data, tokens || []), error: null }
   },
 }
 
@@ -118,7 +132,7 @@ function _normalizeOrder(order) {
   }
 }
 
-function _normalizeOrderDetail(order) {
+function _normalizeOrderDetail(order, tokens = []) {
   if (!order) return order
 
   const items = (order.order_items || []).map(item => {
@@ -133,10 +147,15 @@ function _normalizeOrderDetail(order) {
       item.product?.image_principale ||
       null
 
+    const downloadToken = item.product?.is_unlock_product
+      ? tokens.find(t => t.product_id === item.product?.id) || null
+      : null
+
     return {
       ...item,
       thumbnailUrl,
       product: item.product || null,
+      downloadToken,
     }
   })
 

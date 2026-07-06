@@ -12,13 +12,21 @@ const IconMegaphone = () => (
   </svg>
 )
 
-export default function AddToCart({ product, onAddToCart, onPromote }) {
+// Icône check (produit déjà possédé)
+const IconCheck = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+    <path d="M2.5 7.5L5.5 10.5L11.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" strokeLinejoin="miter"/>
+  </svg>
+)
+
+export default function AddToCart({ product, onAddToCart, onPromote, hasPurchased }) {
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const navigate = useNavigate()
 
   const inStock = product.stock > 0
+  const alreadyOwned = product.is_unlock_product && hasPurchased
 
   const handleAddToCart = async () => {
     if (!inStock || adding) return
@@ -39,6 +47,49 @@ export default function AddToCart({ product, onAddToCart, onPromote }) {
     } else {
       navigate(`/produit/${product.id}/ressources-marketing`)
     }
+  }
+
+  // Produit numérique déjà acheté : on bloque tout nouvel achat
+  if (alreadyOwned) {
+    return (
+      <>
+        <div className="pd-divider" />
+        <button
+          className="pd-cta-owned"
+          onClick={() => navigate(`/mes-achats/${product.id}`)}
+        >
+          <IconCheck />
+          <span>Déjà acheté — Accéder à mon contenu</span>
+        </button>
+
+        <style>{`
+          .pd-cta-owned {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 16px;
+            background: rgba(16,185,129,0.12);
+            border: 1px solid rgba(16,185,129,0.35);
+            border-radius: 10px;
+            color: #10b981;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease;
+          }
+          .pd-cta-owned:hover {
+            background: rgba(16,185,129,0.2);
+            border-color: rgba(16,185,129,0.5);
+          }
+          .pd-cta-owned:active {
+            transform: scale(0.99);
+          }
+        `}</style>
+      </>
+    )
   }
 
   if (!inStock) {

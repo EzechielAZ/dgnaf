@@ -1,12 +1,11 @@
 // ========== VIDEOS PAGE — Design system Dashboard ==========
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useVideos } from '../hooks/useVideos'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import VideoList from '../components/VideoList'
 import { Link } from 'react-router-dom'
 
 const FILTERS = [
-  { id: 'all',          label: 'Tout',           icon: '◎', type: null },
   { id: 'hebdomadaire', label: 'Cette semaine',   icon: '◷', type: 'hebdomadaire' },
   { id: 'permanente',   label: 'Permanentes',     icon: '◈', type: 'permanente' },
 ]
@@ -14,28 +13,58 @@ const FILTERS = [
 export default function VideosPage() {
   const { videos, loading, error, loadVideos } = useVideos()
   const { user, isAdult, isProfileComplete } = useAuthContext()
-  const [activeFilter, setActiveFilter] = useState('all')
+  const [activeFilter, setActiveFilter] = useState('hebdomadaire')
+  const userHasChosen = useRef(false)
+
+  // Vidéos visibles selon l'âge (avant filtre par type), pour calculer les compteurs par onglet
+  const ageFilteredVideos = useMemo(() => {
+    if (!videos) return videos
+    if (!isAdult() || !isProfileComplete()) {
+      return videos.filter(v => !v.restricted)
+    }
+    return videos
+  }, [videos, isAdult, isProfileComplete])
+
+  // Nombre de vidéos disponibles par filtre
+  const countsByFilter = useMemo(() => {
+    const counts = {}
+    FILTERS.forEach(f => {
+      counts[f.id] = ageFilteredVideos
+        ? ageFilteredVideos.filter(v => v.type === f.type).length
+        : 0
+    })
+    return counts
+  }, [ageFilteredVideos])
+
+  // Si le filtre actif est vide et que l'utilisateur n'a pas choisi manuellement,
+  // bascule automatiquement sur le premier filtre non-vide
+  useEffect(() => {
+    if (!ageFilteredVideos || userHasChosen.current) return
+
+    const activeIsEmpty = countsByFilter[activeFilter] === 0
+    if (activeIsEmpty) {
+      const fallback = FILTERS.find(f => countsByFilter[f.id] > 0)
+      if (fallback && fallback.id !== activeFilter) {
+        setActiveFilter(fallback.id)
+      }
+    }
+  }, [ageFilteredVideos, countsByFilter, activeFilter])
+
+  const handleFilterClick = (id) => {
+    userHasChosen.current = true
+    setActiveFilter(id)
+  }
 
   // Filtrer les vidéos selon l'âge et le filtre sélectionné
   const filteredVideos = useMemo(() => {
-    if (!videos) return videos
-    
-    let result = [...videos]
-    
-    // Filtre d'âge : si l'utilisateur n'est pas majeur ou si la date de naissance manque,
-    // on exclut les vidéos restreintes (restricted = true)
-    if (!isAdult() || !isProfileComplete()) {
-      result = result.filter(v => !v.restricted)
-    }
-    
-    // Filtre par type (catégorie)
+    if (!ageFilteredVideos) return ageFilteredVideos
+
     const f = FILTERS.find(f => f.id === activeFilter)
     if (f?.type) {
-      result = result.filter(v => v.type === f.type)
+      return ageFilteredVideos.filter(v => v.type === f.type)
     }
-    
-    return result
-  }, [videos, activeFilter, isAdult, isProfileComplete])
+    return ageFilteredVideos
+  }, [ageFilteredVideos, activeFilter])
 
   const hasRestrictedHidden = useMemo(() => {
     if (!videos || !user) return false
@@ -93,11 +122,12 @@ export default function VideosPage() {
             <div className="vp-filterbar-track">
               {FILTERS.map((f) => {
                 const isActive = activeFilter === f.id
+                const isEmpty = countsByFilter[f.id] === 0
                 return (
                   <button
                     key={f.id}
-                    className={`vp-filter-btn${isActive ? ' vp-filter-btn--active' : ''}`}
-                    onClick={() => setActiveFilter(f.id)}
+                    className={`vp-filter-btn${isActive ? ' vp-filter-btn--active' : ''}${isEmpty ? ' vp-filter-btn--empty' : ''}`}
+                    onClick={() => handleFilterClick(f.id)}
                   >
                     <span className="vp-filter-icon">{f.icon}</span>
                     <span className="vp-filter-label">{f.label}</span>
@@ -304,6 +334,10 @@ const PAGE_CSS = `
     box-shadow:
       inset 0 0 0 1px rgba(108,63,200,0.12),
       0 2px 12px rgba(108,63,200,0.15);
+  }
+
+  .vp-filter-btn--empty {
+    opacity: 0.4;
   }
 
   .vp-filter-glow {

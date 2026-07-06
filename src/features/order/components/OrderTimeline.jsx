@@ -1,9 +1,84 @@
 // ─── OrderTimeline ────────────────────────────────────────────
+import { useState } from 'react'
+
 const fmtDate = (d) => d
   ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
   : null
 
-export default function OrderTimeline({ timeline = [], annulee = false }) {
+// ── Bouton de téléchargement d'un ebook débloqué ──
+const DownloadItem = ({ item, onDownload, onGenerate }) => {
+  const [busy, setBusy] = useState(false)
+  const token = item.downloadToken
+
+  const isExpired = token?.expires_at && new Date(token.expires_at) < new Date()
+  const isExhausted = token && token.download_count >= token.max_downloads
+  const isBlocked = token?.blocked
+
+  let label = 'Télécharger'
+  let reason = null
+  let disabled = false
+
+  if (!token) {
+    label = 'Générer mon lien'
+  } else if (isBlocked) {
+    disabled = true
+    reason = 'Téléchargement bloqué'
+  } else if (isExhausted) {
+    disabled = true
+    reason = 'Limite de téléchargements atteinte'
+  } else if (isExpired) {
+    disabled = true
+    reason = 'Lien expiré — contactez le support'
+  }
+
+  const handleClick = async () => {
+    if (disabled || busy) return
+    setBusy(true)
+    try {
+      if (!token) {
+        await onGenerate(item)
+      } else {
+        await onDownload(item)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="ot-download-item">
+      <div className="ot-download-info">
+        <span className="ot-download-name">{item.nom_produit || item.product?.nom}</span>
+        {reason && <span className="ot-download-reason">{reason}</span>}
+        {!reason && token && (
+          <span className="ot-download-quota">
+            {token.download_count}/{token.max_downloads} téléchargements utilisés
+          </span>
+        )}
+      </div>
+      <button
+        className="ot-download-btn"
+        onClick={handleClick}
+        disabled={disabled || busy}
+      >
+        {busy ? (
+          <span className="ot-download-spinner" />
+        ) : (
+          <>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            {label}
+          </>
+        )}
+      </button>
+    </div>
+  )
+}
+
+export default function OrderTimeline({ timeline = [], annulee = false, downloadableItems = [], onDownload, onGenerate }) {
   if (annulee) {
     return (
       <div className="ot-annulee">
@@ -17,6 +92,8 @@ export default function OrderTimeline({ timeline = [], annulee = false }) {
       </div>
     )
   }
+
+  const isPaid = timeline.some(step => step.statut === 'payee' && step.done)
 
   return (
     <>
@@ -55,6 +132,15 @@ export default function OrderTimeline({ timeline = [], annulee = false }) {
             </div>
           )
         })}
+
+        {/* ── Contenus numériques débloqués ── */}
+        {isPaid && downloadableItems.length > 0 && (
+          <div className="ot-downloads">
+            {downloadableItems.map(item => (
+              <DownloadItem key={item.id} item={item} onDownload={onDownload} onGenerate={onGenerate} />
+            ))}
+          </div>
+        )}
       </div>
     </>
   )
@@ -63,6 +149,7 @@ export default function OrderTimeline({ timeline = [], annulee = false }) {
 // ─── CSS ──────────────────────────────────────────────────────
 const CSS = `
   @keyframes ot-pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.8);opacity:0} }
+  @keyframes ot-spin { to { transform: rotate(360deg); } }
 
   .ot-root {
     display: flex;
@@ -166,5 +253,83 @@ const CSS = `
     font-size: 13px;
     font-weight: 500;
     color: rgba(239,68,68,0.7);
+  }
+
+  /* ── Downloads ── */
+  .ot-downloads {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px dashed rgba(255,255,255,0.08);
+  }
+
+  .ot-download-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(108,63,200,0.06);
+    border: 1px solid rgba(108,63,200,0.2);
+    border-radius: 12px;
+  }
+
+  .ot-download-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ot-download-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ot-download-reason {
+    font-size: 11px;
+    color: rgba(239,68,68,0.7);
+  }
+
+  .ot-download-quota {
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .ot-download-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: linear-gradient(135deg, #6C3FC8 0%, #2B6FE8 100%);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .ot-download-btn:hover:not(:disabled) { opacity: 0.9; }
+  .ot-download-btn:disabled {
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.25);
+    cursor: not-allowed;
+  }
+
+  .ot-download-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: ot-spin 0.6s linear infinite;
   }
 `

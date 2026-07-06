@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useOrders } from '../hooks/useOrders'
 import OrderTimeline from '../components/OrderTimeline'
+import { supabase } from '../../../shared/lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────
 const fmtDate = (d) => d
@@ -13,10 +14,10 @@ const fmtAmount = (v) =>
 
 // ─── Statut badge ─────────────────────────────────────────────
 const STATUT_CFG = {
-  en_attente: { label: 'En attente', color: 'var(--color-text-warning)',  bg: 'var(--color-background-warning)' },
-  payee:      { label: 'Payée',      color: 'var(--color-text-success)',  bg: 'var(--color-background-success)' },
-  expediee:   { label: 'Expédiée',   color: 'var(--color-text-info)',     bg: 'var(--color-background-info)'    },
-  annulee:    { label: 'Annulée',    color: 'var(--color-text-danger)',   bg: 'var(--color-background-danger)'  },
+  en_attente: { label: 'En attente', color: 'var(--color-text-warning)', bg: 'var(--color-background-warning)' },
+  payee: { label: 'Payée', color: 'var(--color-text-success)', bg: 'var(--color-background-success)' },
+  expediee: { label: 'Expédiée', color: 'var(--color-text-info)', bg: 'var(--color-background-info)' },
+  annulee: { label: 'Annulée', color: 'var(--color-text-danger)', bg: 'var(--color-background-danger)' },
 }
 
 const StatutBadge = ({ statut }) => {
@@ -60,6 +61,53 @@ export default function OrderDetailScreen() {
     return () => clearCurrentOrder()
   }, [id, loadOrder, clearCurrentOrder])
 
+  const handleDownload = async (item) => {
+    const token = item.downloadToken
+    if (!token) return
+
+    try {
+      // ⚠️ Nom du bucket à confirmer — supposé 'ebooks' pour l'instant
+      const { data, error } = await supabase.storage
+        .from('ebooks')
+        .createSignedUrl(token.pdf_path, 60)
+
+      if (error || !data?.signedUrl) {
+        console.error('Erreur génération lien signé', error)
+        return
+      }
+
+      window.open(data.signedUrl, '_blank')
+
+      // Incrémente le compteur de téléchargements
+      await supabase
+        .from('download_tokens')
+        .update({ download_count: token.download_count + 1 })
+        .eq('id', token.id)
+
+      // Recharge la commande pour refléter le nouveau compteur
+      loadOrder(id)
+    } catch (err) {
+      console.error('Erreur téléchargement', err)
+    }
+  }
+  const handleGenerateToken = async (item) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-download-token', {
+        body: { order_id: order.id },
+      })
+
+      if (error || !data?.success) {
+        console.error('Erreur génération token', error || data)
+        return
+      }
+
+      // Recharge la commande pour récupérer le token fraîchement créé
+      await loadOrder(id)
+    } catch (err) {
+      console.error('Erreur génération token', err)
+    }
+  }
+
   return (
     <>
       <style>{CSS}</style>
@@ -69,7 +117,7 @@ export default function OrderDetailScreen() {
           {/* ── Back ── */}
           <Link to="/commandes" className="od-back">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
             </svg>
             Mes commandes
           </Link>
@@ -92,14 +140,14 @@ export default function OrderDetailScreen() {
               <div className="od-meta">
                 <span className="od-meta-item">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                    <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
                   </svg>
                   {fmtDate(order.date_commande)}
                 </span>
                 {order.payment_reference && (
                   <span className="od-meta-item">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+                      <rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" />
                     </svg>
                     Réf. {order.payment_reference}
                   </span>
@@ -114,6 +162,9 @@ export default function OrderDetailScreen() {
                   <OrderTimeline
                     timeline={order.timeline}
                     annulee={order.statut === 'annulee'}
+                    downloadableItems={order.order_items?.filter(i => i.product?.is_unlock_product) || []}
+                    onDownload={handleDownload}
+                    onGenerate={handleGenerateToken}
                   />
                 </div>
               </Section>
@@ -128,8 +179,8 @@ export default function OrderDetailScreen() {
                         {item.thumbnailUrl
                           ? <img src={item.thumbnailUrl} alt={item.nom_produit || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5">
-                              <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
-                            </svg>
+                            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                          </svg>
                         }
                       </div>
                       {/* Info */}
@@ -184,7 +235,7 @@ export default function OrderDetailScreen() {
                     {order.adresse_livraison.telephone && (
                       <p className="od-address-tel">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.69 13a19.79 19.79 0 01-3.07-8.67A2 2 0 013.62 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L7.91 9.91a16 16 0 006.16 6.16l.95-.96a2 2 0 012.12-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+                          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.69 13a19.79 19.79 0 01-3.07-8.67A2 2 0 013.62 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L7.91 9.91a16 16 0 006.16 6.16l.95-.96a2 2 0 012.12-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" />
                         </svg>
                         {order.adresse_livraison.telephone}
                       </p>

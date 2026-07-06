@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { IconDot, IconX, IconWarn, IconStar, PlayCircle } from './icons'
 
-export default function ProductInfo({ product, inStock, isLowStock, videoId }) {
+export default function ProductInfo({ product, inStock, isLowStock, videoId, hasPurchased }) {
   const navigate = useNavigate()
 
   const handleWatchVideos = () => {
@@ -29,6 +29,10 @@ export default function ProductInfo({ product, inStock, isLowStock, videoId }) {
           }
         </span>
       </div>
+
+      {product.is_unlock_product && hasPurchased && (
+        <div className="pd-owned-badge">✓ Vous possédez déjà ce produit</div>
+      )}
 
       <div className="pd-divider" />
 
@@ -111,6 +115,20 @@ export default function ProductInfo({ product, inStock, isLowStock, videoId }) {
         .pd-points-btn:hover .pd-points-arrow {
           transform: translateX(4px);
           opacity: 1;
+        }
+          .pd-owned-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 10px;
+          padding: 6px 12px;
+          background: rgba(16,185,129,0.12);
+          border: 1px solid rgba(16,185,129,0.3);
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #10b981;
+          width: fit-content;
         }
       `}</style>
     </>

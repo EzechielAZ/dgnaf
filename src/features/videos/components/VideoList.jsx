@@ -1,8 +1,7 @@
 // ========== VIDEO LIST — Design system Dashboard ==========
-// Carrousel horizontal pour les hebdomadaires (cartes larges)
+// Liste verticale pour les hebdomadaires (cartes larges)
 // Titres de section avec ligne grise accolée et centrée verticalement
 
-import { useRef } from 'react'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 import VideoCard from './VideoCard'
@@ -52,37 +51,14 @@ function SectionTitleWithLine({ label, count }) {
   )
 }
 
-// ─── Composant carrousel horizontal ───────────────────────────────────────────
-function HorizontalScroll({ videos, title }) {
-  const scrollRef = useRef(null)
-
+// ─── Composant liste verticale (ex-carrousel) ─────────────────────────────────
+function VerticalList({ videos, title }) {
   if (!videos || videos.length === 0) return null
 
-  const handleScroll = (direction) => {
-    if (scrollRef.current) {
-      const scrollAmount = direction === 'left' ? -360 : 360
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
-    }
-  }
-
   return (
-    <section className="vl-section vl-section--carousel">
-      <div className="vl-carousel-header">
-        <SectionTitleWithLine label={title} count={videos.length} />
-        <div className="vl-carousel-nav">
-          <button className="vl-carousel-btn" onClick={() => handleScroll('left')} aria-label="Précédent">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-          <button className="vl-carousel-btn" onClick={() => handleScroll('right')} aria-label="Suivant">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div className="vl-carousel-track" ref={scrollRef}>
+    <section className="vl-section vl-section--vertical">
+      <SectionTitleWithLine label={title} count={videos.length} />
+      <div className="vl-vertical-track">
         {videos.map((video, idx) => (
           <div key={video.id} className="vl-carousel-item" style={{ animationDelay: `${idx * 35}ms` }}>
             <VideoCard video={video} />
@@ -101,16 +77,12 @@ export default function VideoList({ videos, loading, error }) {
       <SK>
         <style>{LIST_CSS}</style>
         <div className="vl-root">
-          {/* Skeleton carrousel */}
-          <div className="vl-section vl-section--carousel">
-            <div className="vl-carousel-header">
-              <SectionTitleWithLine label="Cette semaine" count={3} />
-            </div>
-            <div className="vl-carousel-track" style={{ display: 'flex', gap: '20px' }}>
+          {/* Skeleton liste verticale */}
+          <div className="vl-section vl-section--vertical">
+            <SectionTitleWithLine label="Cette semaine" count={3} />
+            <div className="vl-vertical-track">
               {[...Array(3)].map((_, i) => (
-                <div key={i} style={{ minWidth: '280px', flex: '0 0 auto' }}>
-                  <VideoCardSkeleton horizontal delay={i * 40} />
-                </div>
+                <VideoCardSkeleton key={i} horizontal delay={i * 40} />
               ))}
             </div>
           </div>
@@ -166,9 +138,9 @@ export default function VideoList({ videos, loading, error }) {
     <>
       <style>{LIST_CSS}</style>
       <div className="vl-root">
-        {/* Carrousel hebdomadaire */}
+        {/* Liste verticale hebdomadaire */}
         {weeklyVideos.length > 0 && (
-          <HorizontalScroll videos={weeklyVideos} title="Cette semaine" />
+          <VerticalList videos={weeklyVideos} title="Cette semaine" />
         )}
 
         {/* Permanentes en grille */}
@@ -273,57 +245,21 @@ const LIST_CSS = `
     transform: translateY(0.5px);
   }
 
-  /* ── Carrousel ── */
-  .vl-section--carousel {
+  /* ── Liste verticale (ex-carrousel) ── */
+  .vl-section--vertical {
     gap: 8px;
   }
-  .vl-carousel-header {
+  .vl-vertical-track {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .vl-carousel-nav {
-    display: flex;
-    gap: 6px;
-  }
-  .vl-carousel-btn {
-    width: 28px;
-    height: 28px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 7px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: rgba(255,255,255,0.35);
-    transition: all 0.15s;
-  }
-  .vl-carousel-btn:hover {
-    background: rgba(255,255,255,0.08);
-    color: #fff;
-    border-color: rgba(255,255,255,0.15);
-  }
-  .vl-carousel-track {
-    display: flex;
-    gap: 20px;
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    padding-bottom: 8px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .vl-carousel-track::-webkit-scrollbar {
-    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
   }
 
-  /* Cartes réelles du carrousel (320px) */
+  /* Cartes réelles : full width du conteneur */
   .vl-carousel-item {
-    min-width: 320px;
-    max-width: 320px;
-    flex: 0 0 auto;
+    width: 100%;
     animation: vl-fade-up 0.35s ease both;
     transition: transform 0.2s ease, filter 0.2s;
   }
@@ -456,9 +392,9 @@ const LIST_CSS = `
     flex-direction: column;
     gap: 5px;
   }
-  /* Squelette horizontal : 280px (ancienne taille) */
+  /* Squelette de la section "Cette semaine" : full width également */
   .vl-sk-card--horizontal {
-    min-width: 280px;
+    width: 100%;
   }
   .vl-sk-card--horizontal .vl-sk-thumb {
     padding-top: 56%;
@@ -478,11 +414,6 @@ const LIST_CSS = `
   @media (max-width: 640px) {
     .vl-root { gap: 24px; }
     .vl-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .vl-carousel-nav { display: none; }
-    .vl-carousel-item {
-      min-width: 260px;
-      max-width: 260px;
-    }
     .vl-carousel-item:hover {
       transform: none;
     }

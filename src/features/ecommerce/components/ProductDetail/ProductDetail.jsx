@@ -282,6 +282,7 @@ export default function ProductDetail({
   videos,
   onAddToCart,
   hasPurchased,
+  purchaseOrderId,
   // Props pour les avis
   reviews = [],
   reviewStats = { average: 0, total: 0, distribution: { 1:0,2:0,3:0,4:0,5:0 } },
@@ -538,7 +539,9 @@ export default function ProductDetail({
                 <AddToCart 
                   product={product} 
                   onAddToCart={onAddToCart} 
-                  onPromote={handlePromote} 
+                  onPromote={handlePromote}
+                  hasPurchased={hasPurchased}
+                  purchaseOrderId={purchaseOrderId}
                 />
               </div>
             </div>

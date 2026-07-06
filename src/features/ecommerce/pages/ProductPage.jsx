@@ -303,6 +303,7 @@ export default function ProductPage() {
 
   const [productLoading, setProductLoading] = useState(true)
   const [hasPurchased, setHasPurchased] = useState(false)
+  const [purchaseOrderId, setPurchaseOrderId] = useState(null)
   const [showFab, setShowFab] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -317,13 +318,15 @@ export default function ProductPage() {
     if (!user?.id || !currentProduct?.id) return
     supabase
       .from('order_items')
-      .select('id, order:order_id(user_id, payment_status)')
+      .select('id, order:order_id(id, user_id, payment_status)')
       .eq('product_id', currentProduct.id)
       .then(({ data }) => {
-        setHasPurchased(!!data?.some(item =>
+        const validItem = data?.find(item =>
           item.order?.payment_status === 'paye' &&
           item.order?.user_id === user.id
-        ))
+        )
+        setHasPurchased(!!validItem)
+        setPurchaseOrderId(validItem?.order?.id || null)
       })
   }, [user?.id, currentProduct?.id])
 
@@ -354,6 +357,11 @@ export default function ProductPage() {
   }
 
   const isInCart = currentProduct && cart.some(item => item.product_id === currentProduct.id)
+  const alreadyOwned = currentProduct?.is_unlock_product && hasPurchased
+
+  const goToPurchasedContent = () => {
+    navigate(purchaseOrderId ? `/commandes/${purchaseOrderId}` : '/commandes')
+  }
 
   if (productLoading) return <ProductSkeleton />
 
@@ -563,7 +571,17 @@ export default function ProductPage() {
       {/* ── Floating bar ── */}
       <div className={`floating-cart ${!showFab ? 'hide' : ''}`}>
         <div className="floating-actions">
-          {isInCart ? (
+          {alreadyOwned ? (
+            <button
+              className="floating-cart-btn continue-btn"
+              onClick={goToPurchasedContent}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12l5 5L20 7" />
+              </svg>
+              Accéder à mon contenu
+            </button>
+          ) : isInCart ? (
             <button className="floating-cart-btn continue-btn" onClick={() => navigate('/panier')}>
               <ArrowRight size={18} weight="bold" />
               Continuer mon achat
