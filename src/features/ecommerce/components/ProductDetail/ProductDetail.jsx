@@ -142,9 +142,9 @@ const EXTRA_CSS = `
     gap: 4px;
   }
   .pd-price-barred {
-    font-size: 20px;           /* augmenté de 15px → 20px */
-    font-weight: 500;
-    color: rgba(255,255,255,0.45);
+    font-size: 20px !important;           /* augmenté de 15px → 20px */
+    font-weight: 300 !important;
+    color: rgba(232, 214, 214, 0.87) !important;
     line-height: 1;
   }
   .pd-price-barred__num {
@@ -153,7 +153,7 @@ const EXTRA_CSS = `
   .pd-currency-barred {
     font-size: 14px;           /* augmenté de 10px → 14px */
     margin-left: 4px;
-    color: rgba(255,255,255,0.35);
+    color: rgba(127, 98, 98, 0.35);
   }
 
   .pd-price-value {
