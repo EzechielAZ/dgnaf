@@ -11,6 +11,11 @@ export default function ProductInfo({ product, inStock, isLowStock, videoId, has
     }
   }
 
+  const hasPromo =
+    product.real_price != null &&
+    product.promo_price != null &&
+    Number(product.real_price) > Number(product.promo_price)
+
   return (
     <>
       {product.categorie && <span className="pd-category">{product.categorie}</span>}
@@ -18,9 +23,17 @@ export default function ProductInfo({ product, inStock, isLowStock, videoId, has
       <h1 className="pd-title">{product.nom}</h1>
 
       <div className="pd-price-row">
-        <div className="pd-price">
-          {product.prix_vente?.toLocaleString()}
-          <span className="pd-currency">FCFA</span>
+        <div className="pd-price-block">
+          {hasPromo && (
+            <div className="pd-price-barred">
+              <span className="pd-price-barred__num">{Number(product.real_price).toLocaleString()}</span>
+              <span className="pd-currency-barred">FCFA</span>
+            </div>
+          )}
+          <div className="pd-price">
+            {product.prix_vente?.toLocaleString()}
+            <span className="pd-currency">FCFA</span>
+          </div>
         </div>
         <span className={`pd-stock-inline ${inStock ? (isLowStock ? 'low' : 'ok') : 'out'}`}>
           {inStock
@@ -60,6 +73,25 @@ export default function ProductInfo({ product, inStock, isLowStock, videoId, has
       )}
 
       <style>{`
+        .pd-price-block {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .pd-price-barred {
+          font-size: 15px;
+          font-weight: 600;
+          color: rgba(255,255,255,0.35);
+          line-height: 1;
+        }
+        .pd-price-barred__num {
+          text-decoration: line-through;
+        }
+        .pd-currency-barred {
+          font-size: 10px;
+          margin-left: 4px;
+          color: rgba(255,255,255,0.25);
+        }
         .pd-points-btn {
           width: 100%;
           display: flex;

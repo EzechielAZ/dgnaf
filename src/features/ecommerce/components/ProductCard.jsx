@@ -2,6 +2,24 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Drawer } from 'vaul'
 import { ShoppingCart, Eye, ExternalLink, Check, AlertTriangle, Minus, Plus, Star } from 'lucide-react'
+import { CloudArrowDown } from '@phosphor-icons/react'
+
+// ─── HELPER : logique prix réel / promo ─────────────────────────────────────
+const getPriceInfo = (product) => {
+  const price = product.prix_vente || product.price || 0
+  const hasPromo =
+    product.real_price != null &&
+    product.promo_price != null &&
+    Number(product.real_price) > Number(product.promo_price)
+
+  return {
+    displayPrice: price, // toujours prix_vente = prix réellement facturé
+    barredPrice: hasPromo ? Number(product.real_price) : null,
+    hasPromo,
+  }
+}
+
+const formatFCFA = (value) => Number(value).toLocaleString('fr-FR')
 
 // ─── COMPOSANT BOTTOM SHEET (ADD TO CART MODAL) ─────────────────────────────
 const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, isInCart }) => {
@@ -24,7 +42,9 @@ const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, isInCart }) 
   }
 
   const thumbnail = product.primaryImage?.image_url || product.image_principale || ''
-  const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
+  const { displayPrice, barredPrice, hasPromo } = getPriceInfo(product)
+  const formattedPrice = formatFCFA(displayPrice)
+  const formattedBarredPrice = hasPromo ? formatFCFA(barredPrice) : null
   const averageRating = product.average_rating || 0
   const reviewCount = product.review_count || 0
 
@@ -52,7 +72,14 @@ const AddToCartSheet = ({ open, onOpenChange, product, onAddToCart, isInCart }) 
                 <p className="product-desc">
                   {product.description_courte || 'Découvrez ce produit exceptionnel'}
                 </p>
-                <div className="product-price">{formattedPrice} FCFA</div>
+                <div className="product-price-row">
+                  {hasPromo && (
+                    <span className="product-price-barred">
+                      <span className="product-price-barred__num">{formattedBarredPrice}</span> FCFA
+                    </span>
+                  )}
+                  <span className="product-price">{formattedPrice} FCFA</span>
+                </div>
               </div>
             </div>
 
@@ -100,6 +127,7 @@ export default function ProductCard({ product, onAddToCart, index = 0, isInCart 
   const isLowStock = product.stock > 0 && product.stock <= 5
   const averageRating = product.average_rating || 0
   const reviewCount = product.review_count || 0
+  const { displayPrice, barredPrice, hasPromo } = getPriceInfo(product)
 
   const handleAddToCartClick = async (e) => {
     e.stopPropagation()
@@ -172,6 +200,30 @@ export default function ProductCard({ product, onAddToCart, index = 0, isInCart 
             {/* Glow ambiance */}
             <div className="pc-thumb-glow" />
 
+            {/* Rating badge sur l'image (haut-gauche) */}
+            {reviewCount > 0 && (
+              <div className="pc-rating-badge">
+                <Star size={10} fill="#DE6936" stroke="none" />
+                <span>{formatRating(averageRating)}</span>
+                <span className="pc-rating-count">({reviewCount})</span>
+              </div>
+            )}
+
+            {/* Badge produit digital (Phosphor icon) — bas-gauche */}
+            {product.is_digital && (
+              <div className="pc-digital-badge" title="Produit numérique">
+                <CloudArrowDown size={11} weight="fill" />
+                <span>Digital</span>
+              </div>
+            )}
+
+            {/* Badge promo (%) — bas-droite */}
+            {hasPromo && (
+              <div className="pc-promo-badge">
+                -{Math.round(100 - (Number(displayPrice) / Number(barredPrice)) * 100)}%
+              </div>
+            )}
+
             {/* Quick view overlay — desktop only */}
             <div className={`pc-overlay ${hovered ? 'pc-overlay-show' : ''}`}>
               <Link
@@ -183,15 +235,6 @@ export default function ProductCard({ product, onAddToCart, index = 0, isInCart 
                 Voir le produit
               </Link>
             </div>
-
-            {/* Rating badge sur l'image */}
-            {reviewCount > 0 && (
-              <div className="pc-rating-badge">
-                <Star size={10} fill="#DE6936" stroke="none" />
-                <span>{formatRating(averageRating)}</span>
-                <span className="pc-rating-count">({reviewCount})</span>
-              </div>
-            )}
           </div>
 
           {/* ── Body ──────────────────────────────────────────── */}
@@ -217,9 +260,17 @@ export default function ProductCard({ product, onAddToCart, index = 0, isInCart 
 
             {/* Prix + rating inline */}
             <div className="pc-price-row">
-              <div className="pc-price">
-                {(product.prix_vente || product.price || 0).toLocaleString()}
-                <span className="pc-currency">FCFA</span>
+              <div className="pc-price-block">
+                {hasPromo && (
+                  <div className="pc-price-barred">
+                    <span className="pc-price-barred__num">{formatFCFA(barredPrice)}</span>
+                    <span className="pc-currency-barred">FCFA</span>
+                  </div>
+                )}
+                <div className="pc-price">
+                  {formatFCFA(displayPrice)}
+                  <span className="pc-currency">FCFA</span>
+                </div>
               </div>
               {reviewCount > 0 && (
                 <div className="pc-rating-inline">
@@ -317,7 +368,7 @@ export default function ProductCard({ product, onAddToCart, index = 0, isInCart 
   )
 }
 
-// ─── CSS (complet avec styles reviews et modal) ─────────────────────────────
+// ─── CSS (complet avec styles reviews, promo et modal) ──────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
 
@@ -415,10 +466,10 @@ const CSS = `
     pointer-events: none;
   }
 
-  /* Rating badge sur l'image */
+  /* Rating badge sur l'image (haut-gauche) */
   .pc-rating-badge {
     position: absolute;
-    bottom: 8px;
+    top: 8px;
     left: 8px;
     display: flex;
     align-items: center;
@@ -438,6 +489,44 @@ const CSS = `
     font-size: 8px;
     color: rgba(255,255,255,0.5);
     margin-left: 2px;
+  }
+
+  /* Badge produit digital (icône Phosphor, coin bas-gauche) */
+  .pc-digital-badge {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, rgba(108,63,200,0.9), rgba(43,111,232,0.9));
+    backdrop-filter: blur(4px);
+    padding: 3px 8px 3px 6px;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #fff;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(108,63,200,0.3);
+  }
+
+  /* Badge promo (%), coin bas-droit */
+  .pc-promo-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: #DE6936;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    font-family: 'Space Mono', monospace;
+    padding: 3px 7px;
+    border-radius: 6px;
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(222,105,54,0.35);
   }
 
   /* ── Quick view overlay ───────────────────────────────────── */
@@ -513,17 +602,40 @@ const CSS = `
     gap: 8px;
   }
 
+  .pc-price-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pc-price-barred {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    line-height: 1;
+  }
+  .pc-price-barred__num {
+    text-decoration: line-through;
+  }
+  .pc-currency-barred {
+    font-size: 10px;
+    margin-left: 4px;
+    color: rgba(255,255,255,0.25);
+    text-decoration: none;
+  }
+
   .pc-price {
     font-family: 'Space Mono', monospace;
-    font-size: 15px; font-weight: 700;
+    font-size: 24px; font-weight: 800;
     color: #fff; line-height: 1;
     letter-spacing: -0.01em;
   }
 
   .pc-currency {
-    font-size: 9px; font-weight: 400;
-    color: rgba(255,255,255,0.25);
-    margin-left: 4px; letter-spacing: 0.04em;
+    font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.4);
+    margin-left: 5px; letter-spacing: 0.04em;
     font-family: 'Bricolage Grotesque', sans-serif;
   }
 
@@ -742,10 +854,24 @@ const CSS = `
 
     /* Rating badge sur mobile */
     .pc-rating-badge {
-      bottom: 6px;
+      top: 6px;
       left: 6px;
       padding: 2px 6px;
       font-size: 9px;
+    }
+
+    .pc-digital-badge {
+      bottom: 6px;
+      left: 6px;
+      padding: 2px 6px 2px 5px;
+      font-size: 8px;
+    }
+
+    .pc-promo-badge {
+      bottom: 6px;
+      right: 6px;
+      font-size: 9px;
+      padding: 2px 5px;
     }
 
     /* Quick-view désactivé sur mobile (tap = navigation) */
@@ -780,11 +906,18 @@ const CSS = `
 
     .pc-divider { margin: 1px 0; }
 
+    .pc-price-barred {
+      font-size: 13px;
+    }
+    .pc-currency-barred {
+      font-size: 9px;
+    }
+
     .pc-price {
-      font-size: 13.5px;
+      font-size: 19px;
     }
     .pc-currency {
-      font-size: 8.5px;
+      font-size: 10.5px;
     }
 
     .pc-stock-badge__inner {
@@ -890,9 +1023,22 @@ const CSS = `
     margin-bottom: 8px;
     line-height: 1.4;
   }
+  .product-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .product-price-barred {
+    font-size: 15px;
+    font-weight: 500;
+    color: #aaa;
+  }
+  .product-price-barred__num {
+    text-decoration: line-through;
+  }
   .product-price {
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 800;
     color: #DE6936;
   }
   .quantity-section {

@@ -6,6 +6,8 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { referralService } from '../../referral/services/referralService'
+import { triggerWhatsAppPrompt } from '../hooks/useWhatsAppPrompt'
+import { translateAuthError } from '../../../shared/utils/authErrors'   // <-- IMPORT AJOUTÉ
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -65,9 +67,14 @@ export default function Register() {
       telephone: formData.telephone,
     })
     if (!result.success) {
-      setFormError(result.error?.message || "Erreur lors de l'inscription.")
+      setFormError(translateAuthError(result.error))   // <-- UTILISATION DE translateAuthError
       return
     }
+
+    // Inscription réussie : on arme le popup d'abonnement à la chaîne
+    // WhatsApp, qui s'affichera une fois arrivé sur le dashboard.
+    triggerWhatsAppPrompt()
+
     if (result.success && referralInfo && result.data?.user) {
       await referralService.processReferralSignup(referralInfo.code, result.data.user.id, referralInfo.module)
       sessionStorage.removeItem('pendingReferral')
@@ -744,7 +751,7 @@ export default function Register() {
                     />
                     <span className="field-btn" style={{ cursor: 'default' }}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.67a19.79 19.79 0 01-3.07-8.63A2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92v2z"/>
+                        <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.67a19.79 19.79 0 01-3.07-8.63A2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 012 14.92v2z"/>
                       </svg>
                     </span>
                   </div>

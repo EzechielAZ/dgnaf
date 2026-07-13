@@ -134,15 +134,44 @@ const EXTRA_CSS = `
   .pd-product-details {
     margin-bottom: 32px;
   }
-  .pd-price-row {
-    margin-bottom: 16px;
+
+  /* ── PRIX avec promo (agrandi et plus visible) ── */
+  .pd-price-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
+  .pd-price-barred {
+    font-size: 20px;           /* augmenté de 15px → 20px */
+    font-weight: 500;
+    color: rgba(255,255,255,0.45);
+    line-height: 1;
+  }
+  .pd-price-barred__num {
+    text-decoration: line-through;
+  }
+  .pd-currency-barred {
+    font-size: 14px;           /* augmenté de 10px → 14px */
+    margin-left: 4px;
+    color: rgba(255,255,255,0.35);
+  }
+
   .pd-price-value {
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 32px;
     font-weight: 500;
     color: #fff;
     letter-spacing: -0.02em;
+  }
+  .pd-currency {
+    font-size: 16px;
+    margin-left: 4px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .pd-price-row {
+    margin-bottom: 16px;
   }
   .pd-category-row {
     margin-bottom: 20px;
@@ -358,6 +387,15 @@ export default function ProductDetail({
     alert(`🔗 Lien copié : ${url}`)
   }
 
+  // ─── Logique d'affichage du prix avec promo ──────────────────────────────
+  const hasPromo =
+    product.real_price != null &&
+    product.promo_price != null &&
+    Number(product.real_price) > Number(product.promo_price)
+
+  // Le prix affiché (courant) est toujours le prix de vente (prix_vente)
+  const currentPrice = product.prix_vente
+  const currentPriceFormatted = new Intl.NumberFormat('fr-FR').format(currentPrice)
 
   return (
     <>
@@ -456,7 +494,20 @@ export default function ProductDetail({
               {/* Détails produit structurés */}
               <div className="pd-product-details">
                 <div className="pd-price-row">
-                  <div className="pd-price-value">{formattedPrice} FCFA</div>
+                  <div className="pd-price-block">
+                    {hasPromo && (
+                      <div className="pd-price-barred">
+                        <span className="pd-price-barred__num">
+                          {Number(product.real_price).toLocaleString()}
+                        </span>
+                        <span className="pd-currency-barred">FCFA</span>
+                      </div>
+                    )}
+                    <div className="pd-price-value">
+                      {currentPriceFormatted}
+                      <span className="pd-currency">FCFA</span>
+                    </div>
+                  </div>
                 </div>
                 {product.category && (
                   <div className="pd-category-row">

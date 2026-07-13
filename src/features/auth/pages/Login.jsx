@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
+import { translateAuthError } from '../../../shared/utils/authErrors'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -34,7 +35,7 @@ export default function Login() {
     }
     const result = await login({ email, password })
     if (!result.success) {
-      setFormError(result.error?.message || 'Identifiants incorrects.')
+      setFormError(translateAuthError(result.error))
     }
   }
 
