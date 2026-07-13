@@ -18,24 +18,21 @@ const DownloadItem = ({ item, onDownload, onGenerate }) => {
   let reason = null
   let disabled = false
 
-  if (!token) {
-    label = 'Générer mon lien'
+  if (!token || isExpired) {
+    label = token ? 'Régénérer mon lien' : 'Générer mon lien'
   } else if (isBlocked) {
     disabled = true
     reason = 'Téléchargement bloqué'
   } else if (isExhausted) {
     disabled = true
     reason = 'Limite de téléchargements atteinte'
-  } else if (isExpired) {
-    disabled = true
-    reason = 'Lien expiré — contactez le support'
   }
 
   const handleClick = async () => {
     if (disabled || busy) return
     setBusy(true)
     try {
-      if (!token) {
+      if (!token || isExpired) {
         await onGenerate(item)
       } else {
         await onDownload(item)
@@ -50,7 +47,7 @@ const DownloadItem = ({ item, onDownload, onGenerate }) => {
       <div className="ot-download-info">
         <span className="ot-download-name">{item.nom_produit || item.product?.nom}</span>
         {reason && <span className="ot-download-reason">{reason}</span>}
-        {!reason && token && (
+        {!reason && token && !isExpired && (
           <span className="ot-download-quota">
             {token.download_count}/{token.max_downloads} téléchargements utilisés
           </span>
@@ -94,13 +91,23 @@ export default function OrderTimeline({ timeline = [], annulee = false, download
   }
 
   const isPaid = timeline.some(step => step.statut === 'payee' && step.done)
+  const hasDigitalItem = downloadableItems.length > 0
+
+  // Pour une commande contenant un produit digital : pas d'étapes de livraison,
+  // et "Paiement confirmé" est l'état final (pas de pulse actif — il n'y a rien
+  // d'autre à attendre à part le téléchargement).
+  const visibleTimeline = hasDigitalItem
+    ? timeline.filter(step => step.statut !== 'expediee' && step.statut !== 'livree')
+    : timeline
 
   return (
     <>
       <style>{CSS}</style>
       <div className="ot-root">
-        {timeline.map((step, i) => {
-          const isLast = i === timeline.length - 1
+        {visibleTimeline.map((step, i) => {
+          const isLast = i === visibleTimeline.length - 1
+          const isActive = step.active && !(hasDigitalItem && step.statut === 'payee')
+
           return (
             <div key={step.statut} className="ot-step">
               {/* ── Ligne verticale ── */}
@@ -109,20 +116,20 @@ export default function OrderTimeline({ timeline = [], annulee = false, download
               )}
 
               {/* ── Dot ── */}
-              <div className={`ot-dot ${step.done ? 'ot-dot--done' : ''} ${step.active ? 'ot-dot--active' : ''}`}>
-                {step.done && !step.active && (
+              <div className={`ot-dot ${step.done ? 'ot-dot--done' : ''} ${isActive ? 'ot-dot--active' : ''}`}>
+                {step.done && !isActive && (
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                     <path d="M5 13l4 4L19 7"/>
                   </svg>
                 )}
-                {step.active && (
+                {isActive && (
                   <div className="ot-dot-pulse" />
                 )}
               </div>
 
               {/* ── Label ── */}
               <div className="ot-content">
-                <span className={`ot-label ${step.done ? 'ot-label--done' : ''} ${step.active ? 'ot-label--active' : ''}`}>
+                <span className={`ot-label ${step.done ? 'ot-label--done' : ''} ${isActive ? 'ot-label--active' : ''}`}>
                   {step.label}
                 </span>
                 {step.date && step.done && (

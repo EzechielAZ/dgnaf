@@ -31,6 +31,7 @@ export const orderService = {
         )
       `)
       .eq('user_id', userId)
+      .neq('statut', 'en_attente')
       .order('date_commande', { ascending: false })
 
     if (error) return { data: null, error }

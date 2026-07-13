@@ -133,6 +133,21 @@ const CSS = `
     transform: translateX(2px);
   }
 
+  /* ── Tile — variante "spéciale" (Contenu général) ────────────── */
+  .cl-tile--special {
+    border-color: rgba(108,63,200,0.25);
+    background: rgba(108,63,200,0.05);
+  }
+  .cl-tile--special:hover {
+    border-color: rgba(108,63,200,0.5);
+    background: rgba(108,63,200,0.1);
+  }
+  .cl-tile--special .cl-tile-media {
+    background: rgba(108,63,200,0.1);
+    border-color: rgba(108,63,200,0.2);
+  }
+  .cl-tile--special .cl-tile-ph { color: #A78BFA; }
+
   /* ── Empty ────────────────────────────────────────────────── */
   .cl-empty {
     display: flex;
@@ -212,6 +227,11 @@ const IconBox = () => (
     <line x1="12" y1="22.08" x2="12" y2="12"/>
   </svg>
 )
+const IconMegaphone = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <path d="M3 11l19-9-9 19-2-8-8-2z" />
+  </svg>
+)
 const IconEmpty = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
     <rect x="3" y="3" width="18" height="18" rx="4"/>
@@ -220,9 +240,9 @@ const IconEmpty = () => (
 )
 
 // ─── TILE ─────────────────────────────────────────────────────────────────────
-const Tile = ({ name, image, icon, onClick, index }) => (
+const Tile = ({ name, image, icon, onClick, index, special = false }) => (
   <button
-    className="cl-tile"
+    className={`cl-tile${special ? ' cl-tile--special' : ''}`}
     onClick={onClick}
     style={{ animationDelay: `${index * 40}ms` }}
   >
@@ -231,7 +251,7 @@ const Tile = ({ name, image, icon, onClick, index }) => (
         ? <img src={image} alt="" className="cl-tile-img" />
         : icon
           ? <img src={icon} alt="" className="cl-tile-img" />
-          : <span className="cl-tile-ph"><IconBox /></span>
+          : <span className="cl-tile-ph">{special ? <IconMegaphone /> : <IconBox />}</span>
       }
     </div>
     <span className="cl-tile-name">{name}</span>
@@ -262,10 +282,10 @@ const Section = ({ icon, title, count, children, delay = 0 }) => (
 export default function ContentLibrary({
   products,
   onSelectProduct,
+  onSelectGeneral,
   loading,
 }) {
   if (loading) return <LibrarySkeleton />
-
 
   const isEmpty = !products || products.length === 0
 
@@ -273,6 +293,16 @@ export default function ContentLibrary({
     <>
       <style>{CSS}</style>
       <div className="cl-root">
+
+        {/* Contenu général — toujours visible, indépendant des produits */}
+        <Section icon={<IconMegaphone />} title="Contenu général" count={1} delay={0}>
+          <Tile
+            index={0}
+            special
+            name="Contenu général"
+            onClick={onSelectGeneral}
+          />
+        </Section>
 
         {isEmpty ? (
           <div className="cl-empty">
@@ -283,7 +313,7 @@ export default function ContentLibrary({
         ) : (
           <>
             {products.length > 0 && (
-              <Section icon={<IconBox />} title="Par produit" count={products.length} delay={0}>
+              <Section icon={<IconBox />} title="Par produit" count={products.length} delay={40}>
                 {products.map((p, i) => (
                   <Tile key={p.id} index={i} name={p.nom} image={p.image_principale} onClick={() => onSelectProduct(p)}/>
                 ))}
@@ -296,4 +326,3 @@ export default function ContentLibrary({
     </>
   )
 }
-

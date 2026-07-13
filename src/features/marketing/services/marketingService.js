@@ -13,7 +13,7 @@ export const marketingService = {
   },
 
   // Récupérer les contenus marketing avec filtres combinables
-  async getMarketingContents({ reseauSocialId, module, produitId } = {}) {
+  async getMarketingContents({ reseauSocialId, module, produitId, sansProduit } = {}) {
     let query = supabase
       .from('marketing_contents')
       .select(`
@@ -30,7 +30,14 @@ export const marketingService = {
 
     if (reseauSocialId) query = query.eq('reseau_social_id', reseauSocialId)
     if (module) query = query.eq('module', module)
-    if (produitId) query = query.eq('produit_id', produitId)
+
+    // sansProduit prend le dessus sur produitId : cible explicitement
+    // les contenus marketing génériques, non rattachés à un produit
+    if (sansProduit) {
+      query = query.is('produit_id', null)
+    } else if (produitId) {
+      query = query.eq('produit_id', produitId)
+    }
 
     const { data, error } = await query
     if (error) return { data: null, error }
@@ -55,5 +62,10 @@ export const marketingService = {
 
   async getContentsForNetwork(networkId) {
     return this.getMarketingContents({ reseauSocialId: networkId })
+  },
+
+  // Contenus marketing génériques, non associés à un produit précis
+  async getGeneralContents() {
+    return this.getMarketingContents({ sansProduit: true })
   }
 }

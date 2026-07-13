@@ -66,17 +66,8 @@ export default function OrderDetailScreen() {
     if (!token) return
 
     try {
-      // ⚠️ Nom du bucket à confirmer — supposé 'ebooks' pour l'instant
-      const { data, error } = await supabase.storage
-        .from('ebooks')
-        .createSignedUrl(token.pdf_path, 60)
-
-      if (error || !data?.signedUrl) {
-        console.error('Erreur génération lien signé', error)
-        return
-      }
-
-      window.open(data.signedUrl, '_blank')
+      // pdf_path est déjà une URL publique complète (Cloudflare R2), pas besoin de la signer
+      window.open(token.pdf_path, '_blank')
 
       // Incrémente le compteur de téléchargements
       await supabase
@@ -90,6 +81,7 @@ export default function OrderDetailScreen() {
       console.error('Erreur téléchargement', err)
     }
   }
+  
   const handleGenerateToken = async (item) => {
     try {
       const { data, error } = await supabase.functions.invoke('generate-download-token', {

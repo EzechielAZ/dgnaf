@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../../shared/lib/supabase'
-import { useMarketing } from '../hooks/useMarketing'
+import { useMarketing, GENERAL_CONTENT_ID } from '../hooks/useMarketing'
 import ContentBySubtype from '../components/ContentBySubtype'
 import ContentLibrary from '../components/ContentLibrary'
 import ContentByProduct from '../components/ContentByProduct'
 import ContentByNetwork from '../components/ContentByNetwork'
+
+// Pseudo-produit représentant les contenus marketing génériques,
+// non rattachés à un produit précis — réutilise tout le pipeline de
+// navigation existant (réseau → canal → contenus) sans duplication.
+const GENERAL_PRODUCT = {
+  id: GENERAL_CONTENT_ID,
+  nom: 'Contenu général',
+  image_principale: null,
+  isGeneral: true,
+}
 
 // ─── SVG ICONS ────────────────────────────────────────────────────────────────
 const IconMegaphone = () => (
@@ -231,7 +241,7 @@ export default function MarketingHub() {
   } = useMarketing()
 
   // ── Navigation state ───────────────────────────────────────────
-  const [selectedProduct, setSelectedProduct] = useState(null) // objet produit complet
+  const [selectedProduct, setSelectedProduct] = useState(null) // objet produit complet (ou GENERAL_PRODUCT)
   const [selectedNetwork, setSelectedNetwork] = useState(null) // objet réseau complet
   const [selectedSubtype, setSelectedSubtype] = useState(null) // id du subtype
 
@@ -323,6 +333,10 @@ export default function MarketingHub() {
     loadContentsForProduct(product.id)
     setSearchQuery('')
     setSearchResults([])
+  }
+
+  const handleSelectGeneral = () => {
+    handleSelectProduct(GENERAL_PRODUCT)
   }
 
   const handleSelectNetwork = (network) => {
@@ -460,6 +474,7 @@ export default function MarketingHub() {
             <ContentLibrary
               products={displayProducts}
               onSelectProduct={handleSelectProduct}
+              onSelectGeneral={handleSelectGeneral}
               loading={initialLoading || isSearching}
             />
           )}

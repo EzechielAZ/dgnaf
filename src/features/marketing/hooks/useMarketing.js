@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { marketingService } from '../services/marketingService'
 
+// Sentinel utilisé pour représenter "Contenu général" (sans produit associé)
+// dans le même flux de navigation que les produits classiques
+export const GENERAL_CONTENT_ID = '__general__'
+
 export const useMarketing = () => {
   const [products, setProducts]             = useState([])
   const [contents, setContents]             = useState([])
@@ -26,11 +30,16 @@ export const useMarketing = () => {
   }, [])
 
   // Charger tous les contenus d'un produit (tous réseaux confondus)
+  // — ou, si productId === GENERAL_CONTENT_ID, les contenus génériques
+  // non rattachés à un produit précis
   const loadContentsForProduct = useCallback(async (productId) => {
     setLoading(true)
     setError(null)
     try {
-      const res = await marketingService.getMarketingContents({ produitId: productId })
+      const params = productId === GENERAL_CONTENT_ID
+        ? { sansProduit: true }
+        : { produitId: productId }
+      const res = await marketingService.getMarketingContents(params)
       if (res.error) throw res.error
       setContents(res.data || [])
     } catch (err) {

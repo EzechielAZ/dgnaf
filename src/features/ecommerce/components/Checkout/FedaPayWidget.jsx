@@ -1,6 +1,6 @@
 // features/ecommerce/components/Checkout/FedaPayWidget.jsx
 import { useState, useEffect, useRef } from 'react'
-import { productService } from '../../services/productService'
+import { supabase } from '../../../../shared/lib/supabase' // 👈 pour récupérer le JWT
 
 const FEDAPAY_CDN = 'https://cdn.fedapay.com/checkout.js?v=1.1.7'
 
@@ -8,6 +8,7 @@ export default function FedaPayWidget({ amount, description, orderId, customerIn
   const publicKey = import.meta.env.VITE_FEDAPAY_PUBLIC_KEY
   const [ready, setReady] = useState(false)
   const [payError, setPayError] = useState(null)
+  const [confirming, setConfirming] = useState(false) // 👈 état pour désactiver le bouton
   const initialized = useRef(false)
 
   // ── 1. Chargement du script FedaPay checkout.js ─────────────────────────────
@@ -65,55 +66,62 @@ export default function FedaPayWidget({ amount, description, orderId, customerIn
 
         if (status === 'approved') {
           try {
-            const { error } = await productService.confirmOrder(
-              orderId,
-              String(transaction.id)
-            )
-            if (error) throw error
+            setConfirming(true)
+            // 1. Récupérer le JWT de la session active
+            const { data: { session } } = await supabase.auth.getSession()
+            const token = session?.access_token
+            if (!token) throw new Error('Non authentifié')
 
-            // Si produit digital → appel Edge Function pour générer le token
-            if (isDigital) {
-              const res = await fetch(
-                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-download-token`,
-                {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'x-internal-secret': import.meta.env.VITE_INTERNAL_SECRET,
-                  },
-                  body: JSON.stringify({ order_id: orderId }),
-                }
-              )
-              const tokenData = await res.json()
-              onSuccess?.(tokenData.download_url || null)
-            } else {
-              onSuccess?.(null)
-            }
+            // 2. Appeler la fonction Edge confirm-payment (qui centralise tout)
+            const res = await fetch(
+              `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/confirm-payment`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  order_id: orderId,
+                  fedapay_transaction_id: String(transaction.id),
+                }),
+              }
+            )
+
+            const data = await res.json()
+            if (!res.ok) throw new Error(data.error || 'Erreur lors de la confirmation')
+
+            // 3. La fonction renvoie download_url si produit digital
+            onSuccess?.(data.download_url || null)
           } catch (err) {
             console.error('[FedaPay] Erreur confirmation commande:', err)
             setPayError(
               'Paiement reçu mais erreur lors de la confirmation. Contactez le support.'
             )
+          } finally {
+            setConfirming(false)
           }
         } else if (status === 'declined' || status === 'canceled') {
           setPayError('Le paiement a été annulé ou refusé. Veuillez réessayer.')
         }
-        // status === 'pending' → on attend le webhook CI4, rien à faire ici
+        // status === 'pending' → on attend le webhook, rien à faire ici
       },
     })
-  }, [ready])
+  }, [ready, amount, description, customerInfo, orderId, onSuccess, publicKey])
 
   return (
     <>
       <button
         id="fedapay-pay-btn"
         className="co-submit"
-        disabled={!ready}
-        style={!ready ? { opacity: 0.55, cursor: 'not-allowed' } : {}}
+        disabled={!ready || confirming}
+        style={(!ready || confirming) ? { opacity: 0.55, cursor: 'not-allowed' } : {}}
       >
-        {ready
-          ? 'Payer maintenant'
-          : <><span className="fp-spinner" aria-hidden="true" />Chargement…</>
+        {confirming
+          ? 'Confirmation en cours…'
+          : ready
+            ? 'Payer maintenant'
+            : <><span className="fp-spinner" aria-hidden="true" />Chargement…</>
         }
       </button>
 
