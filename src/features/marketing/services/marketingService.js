@@ -17,7 +17,7 @@ export const marketingService = {
     let query = supabase
       .from('marketing_contents')
       .select(`
-    id, type, contenu, module, date_publication, statut, updated_at,
+    id, type, contenu, legende, module, date_publication, statut, updated_at,
     reseau_social_id,
     subtype_id,
     produit_id,
