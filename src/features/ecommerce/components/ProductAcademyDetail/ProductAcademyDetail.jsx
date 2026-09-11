@@ -1257,7 +1257,7 @@ export default function ProductAcademyDetail({
             ) : (
               <div className="academy-cta-row">
                 <button className="academy-cta-primary" onClick={onBuyNow} disabled={buying}>
-                  {buying ? 'Chargement…' : `Rejoindre le Degree 01 — ${formattedPrice} FCFA`} <span aria-hidden="true">→</span>
+                  {buying ? 'Chargement…' : `Postuler à la formation — ${formattedPrice} FCFA`} <span aria-hidden="true">→</span>
                 </button>
                 <button className="academy-cta-ghost" onClick={scrollToProgram}>
                   <span className="play-circle"><Icon size={14}>{BADGE_ICONS.scrollDown}</Icon></span>
