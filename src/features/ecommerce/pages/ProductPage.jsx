@@ -1,12 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../../../shared/lib/supabase'
 import { useProducts } from '../hooks/useProducts'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import ProductDetail from '../components/ProductDetail/ProductDetail'
+import ProductAcademyDetail from '../components/ProductAcademyDetail/ProductAcademyDetail'
 import { ArrowRight, ShoppingCart } from 'phosphor-react'
 import { Drawer } from 'vaul'
 import toast, { Toaster } from 'react-hot-toast'
+
+// ─── ACADEMY NAVBAR — ITEMS DU MENU ────────────────────────────────────────────
+const ACADEMY_MENU_ITEMS = [
+  {
+    to: '/', label: 'Accueil',
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>,
+  },
+  {
+    to: '/boutique', label: 'Boutique',
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18" /><path d="M16 10a4 4 0 01-8 0" /></svg>,
+  },
+  {
+    to: '/panier', label: 'Panier',
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" /></svg>,
+  },
+  {
+    to: '/commandes', label: 'Mes commandes',
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><path d="M20 7L12 3 4 7m16 0l-8 4m8-4v10l-8 4M4 7l8 4m-8-4v10l8 4m0-10v10" /></svg>,
+  },
+  {
+    to: '/support', label: 'Support',
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>,
+  },
+]
 
 // ─── SKELETON ────────────────────────────────────────────────────────────────
 const ProductSkeleton = () => (
@@ -306,10 +331,46 @@ export default function ProductPage() {
   const [purchaseOrderId, setPurchaseOrderId] = useState(null)
   const [showFab, setShowFab] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
+  const [headerScrolled, setHeaderScrolled] = useState(false)
+  const [academyMenuOpen, setAcademyMenuOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [academyBuying, setAcademyBuying] = useState(false)
+  const academyHeaderRef = useRef(null)
+  const [academyHeaderHeight, setAcademyHeaderHeight] = useState(64)
+
+  // Garde la hauteur réelle du header Academy à jour (elle change selon headerScrolled)
+  useEffect(() => {
+    if (academyHeaderRef.current) {
+      setAcademyHeaderHeight(academyHeaderRef.current.offsetHeight)
+    }
+  }, [headerScrolled, academyMenuOpen])
+
+  // Empêche le scroll en arrière-plan quand le menu Academy plein écran est ouvert
+  useEffect(() => {
+    if (!academyMenuOpen) return
+    const scrollY = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.left = ''
+      document.body.style.right = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, scrollY)
+    }
+  }, [academyMenuOpen])
 
   useEffect(() => {
     if (!id) return
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+    window.scrollTo(0, 0)
+    setAcademyMenuOpen(false)
     setProductLoading(true)
     loadProduct(id).finally(() => setProductLoading(false))
   }, [id, loadProduct])
@@ -331,10 +392,19 @@ export default function ProductPage() {
   }, [user?.id, currentProduct?.id])
 
   useEffect(() => {
+    let ticking = false
     const handleScroll = () => {
-      const currentScrollY = window.scrollY
-      setShowFab(!(currentScrollY > lastScrollY && currentScrollY > 100))
-      setLastScrollY(currentScrollY)
+      if (ticking) return
+      ticking = true
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY
+        setShowFab(!(currentScrollY > lastScrollY && currentScrollY > 100))
+        setLastScrollY(currentScrollY)
+        // Hystérésis (seuils différents à l'activation / désactivation) pour éviter
+        // le clignotement du header autour du seuil de scroll
+        setHeaderScrolled(prev => (prev ? currentScrollY > 8 : currentScrollY > 32))
+        ticking = false
+      })
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
@@ -363,6 +433,25 @@ export default function ProductPage() {
     navigate(purchaseOrderId ? `/commandes/${purchaseOrderId}` : '/commandes')
   }
 
+  const handleAcademyBuyNow = async () => {
+    setAcademyBuying(true)
+    const result = await buyNow(currentProduct, 1)
+    setAcademyBuying(false)
+    if (result.success) {
+      navigate(`/checkout/${result.orderId}`)
+    } else {
+      toast.error(result.error || 'Erreur lors de l\'achat', {
+        position: 'top-center',
+        style: { borderRadius: '12px', fontFamily: 'Bricolage Grotesque, sans-serif' },
+      })
+    }
+  }
+
+  const handleAcademyNavigate = (to) => {
+    setAcademyMenuOpen(false)
+    navigate(to)
+  }
+
   if (productLoading) return <ProductSkeleton />
 
   if (error || !currentProduct) {
@@ -385,16 +474,177 @@ export default function ProductPage() {
     )
   }
 
+  const isAcademy = currentProduct.is_unlock_product
+
   return (
     <>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Space+Mono:wght@400;700&display=swap');
+
         .product-header {
           position: fixed; top: 0; left: 0; right: 0; z-index: 100;
           display: flex; align-items: center; justify-content: space-between;
           padding: 6px 12px !important;
           background: #000; backdrop-filter: none;
           border-bottom: 1px solid rgba(255,255,255,0.08);
+          transition: background 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
         }
+
+        /* ── Variante header "Academy" (produit unlock) ── */
+        .product-header-academy {
+          background-color: transparent !important;
+          border-bottom-color: transparent !important;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
+          box-shadow: none;
+          padding: 9px 18px !important;
+          transition: background-color 0.45s ease, backdrop-filter 0.45s ease,
+                      box-shadow 0.45s ease, padding 0.35s ease;
+        }
+        .product-header-academy.header-scrolled {
+          background-color: rgba(6, 4, 12, 0.86) !important;
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+          padding: 6px 18px !important;
+        }
+
+        /* Voile en dégradé pour garder les icônes/texte lisibles au-dessus d'une image
+           quand le header lui-même est transparent (avant le scroll) */
+        .header-scrim {
+          position: fixed; top: 0; left: 0; right: 0; height: 150px;
+          z-index: 99; pointer-events: none;
+          background: linear-gradient(to bottom, rgba(0,0,0,0.60) 0%, rgba(0,0,0,0.30) 45%, rgba(0,0,0,0) 100%);
+          opacity: 1;
+          transition: opacity 0.45s ease;
+        }
+        .header-scrim.scrim-hidden { opacity: 0; }
+
+        /* ── Brand logo (remplace le bouton retour côté Academy) ── */
+        .brand-logo {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          user-select: none;
+          line-height: 1;
+          cursor: default;
+          transition: transform 0.35s ease;
+        }
+        .header-scrolled .brand-logo { transform: scale(0.92); transform-origin: left center; }
+
+        .brand-main {
+          font-family: 'Orbitron', monospace;
+          font-size: 16px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          background: linear-gradient(135deg, #ffffff 0%, #cfd4dd 60%, #a9afbb 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+        }
+
+        .brand-sub {
+          font-family: 'Space Mono', monospace;
+          font-size: 10.5px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.14em;
+          color: #12100A;
+          padding: 5px 9px;
+          border-radius: 0;
+          background: linear-gradient(135deg, #F5D48F 0%, #D4A94B 55%, #B8862F 100%);
+          box-shadow: 0 4px 12px rgba(212, 169, 75, 0.35);
+        }
+        @media (max-width: 640px) {
+          .brand-main { font-size: 15px; }
+          .brand-sub  { font-size: 9px; padding: 3px 7px; }
+        }
+
+        /* ── Hamburger animé (se déforme en croix) ── */
+        .acad-burger {
+          width: 32px; height: 32px; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: center;
+          background: transparent; border: none; cursor: pointer;
+          border-radius: 0;
+        }
+        .acad-burger-lines { position: relative; width: 19px; height: 13px; }
+        .acad-burger-line {
+          position: absolute; left: 0; width: 100%; height: 2px;
+          background: #fff; border-radius: 1px;
+          transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+                      top 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+                      opacity 0.25s ease;
+        }
+        .acad-burger-line-1 { top: 0; }
+        .acad-burger-line-2 { top: 5.5px; }
+        .acad-burger-line-3 { top: 11px; }
+        .acad-burger-open .acad-burger-line-1 { top: 5.5px; transform: rotate(45deg); }
+        .acad-burger-open .acad-burger-line-2 { opacity: 0; transform: scaleX(0); }
+        .acad-burger-open .acad-burger-line-3 { top: 5.5px; transform: rotate(-45deg); }
+
+        /* ── Overlay (ferme le menu au clic extérieur) ── */
+        .acad-menu-overlay {
+          position: fixed; inset: 0; z-index: 90;
+          background: rgba(4,3,9,0.35);
+          backdrop-filter: blur(2px);
+          animation: acadOverlayIn 0.25s ease both;
+        }
+        @keyframes acadOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ── Panneau du menu — occupe toute la hauteur restante de l'écran ── */
+        .acad-menu-panel {
+          position: fixed; left: 0; right: 0; bottom: 0;
+          overflow-y: auto;
+          background: rgba(7, 5, 14, 0.97);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border-bottom: 1px solid rgba(255,255,255,0.06);
+          transform: translateY(-12px);
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                      opacity 0.3s ease,
+                      visibility 0s linear 0.4s;
+          z-index: 95;
+        }
+        .acad-menu-panel.open {
+          transform: translateY(0);
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                      opacity 0.3s ease;
+        }
+
+        .acad-menu-list {
+          display: flex; flex-direction: column;
+          padding: 10px 18px 18px;
+          max-width: 1200px; margin: 0 auto; width: 100%;
+        }
+        .acad-menu-item {
+          display: flex; align-items: center; gap: 13px;
+          width: 100%; padding: 13px 6px;
+          background: transparent; border: none;
+          border-bottom: 1px solid rgba(255,255,255,0.05);
+          font-family: 'Bricolage Grotesque', sans-serif;
+          font-size: 14.5px; font-weight: 500;
+          color: rgba(255,255,255,0.55);
+          text-align: left; cursor: pointer;
+          opacity: 0; transform: translateY(-6px);
+          transition: opacity 0.35s ease, transform 0.35s ease,
+                      color 0.15s ease, background 0.15s ease;
+        }
+        .acad-menu-item:last-child { border-bottom: none; }
+        .acad-menu-item:hover { color: #fff; background: rgba(255,255,255,0.035); }
+        .acad-menu-panel.open .acad-menu-item { opacity: 1; transform: translateY(0); }
+        .acad-menu-item-icon {
+          display: flex; align-items: center; justify-content: center;
+          width: 20px; flex-shrink: 0; opacity: 0.6;
+        }
+        .acad-menu-item:hover .acad-menu-item-icon { opacity: 1; color: #D4A94B; }
+
         .header-btn {
           width: 38px; height: 38px;
           display: flex; align-items: center; justify-content: center;
@@ -449,6 +699,7 @@ export default function ProductPage() {
         }
         .floating-cart-btn:active { transform: scale(0.98); }
         .product-content { padding-top: 45px !important; }
+        .product-content.product-content-academy { padding-top: 0 !important; }
 
         @media (max-width: 640px) {
           .product-header { padding: 10px 16px; }
@@ -456,6 +707,7 @@ export default function ProductPage() {
           .floating-cart { bottom: 16px; width: calc(100% - 32px); }
           .floating-cart-btn { height: 48px; font-size: 13px; }
           .product-content { padding-top: 56px; }
+          .product-content.product-content-academy { padding-top: 0 !important; }
         }
 
         /* ── Bottom Sheet ── */
@@ -530,46 +782,113 @@ export default function ProductPage() {
         }}
       />
 
-      <header className="product-header">
-        <button className="header-btn" onClick={() => window.history.back()} aria-label="Retour">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-          </svg>
-        </button>
-        <div className="header-group">
-          <button className="header-btn" aria-label="Sauvegarder">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
-            </svg>
-          </button>
-          <button className="header-btn" aria-label="Ajouter aux favoris">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-            </svg>
-          </button>
-        </div>
-      </header>
+      {isAcademy ? (
+        <>
+          <header
+            ref={academyHeaderRef}
+            className={`product-header product-header-academy ${(headerScrolled || academyMenuOpen) ? 'header-scrolled' : ''}`}
+          >
+            <div className="brand-logo" aria-label="Afrignity Academy">
+              <span className="brand-main">AFRIGNITY</span>
+              <span className="brand-sub">Academy</span>
+            </div>
 
-      <div className="product-content">
-        <ProductDetail
-          product={currentProduct}
-          videos={productVideos}
-          hasPurchased={hasPurchased}
-          onAddToCart={addToCart}
-          reviews={reviews}
-          reviewStats={reviewStats}
-          loadingReviews={loadingReviews}
-          reviewPagination={reviewPagination}
-          userReviewVotes={userReviewVotes}
-          onLoadReviews={loadReviews}
-          onSubmitReview={submitReview}
-          onVoteReview={voteReview}
-          user={user}
-        />
+            <button
+              className={`acad-burger ${academyMenuOpen ? 'acad-burger-open' : ''}`}
+              onClick={() => setAcademyMenuOpen(o => !o)}
+              aria-label="Menu"
+              aria-expanded={academyMenuOpen}
+            >
+              <div className="acad-burger-lines">
+                <span className="acad-burger-line acad-burger-line-1" />
+                <span className="acad-burger-line acad-burger-line-2" />
+                <span className="acad-burger-line acad-burger-line-3" />
+              </div>
+            </button>
+          </header>
+
+          <div
+            className={`acad-menu-panel ${academyMenuOpen ? 'open' : ''}`}
+            style={{ top: academyHeaderHeight }}
+          >
+            <nav className="acad-menu-list">
+              {ACADEMY_MENU_ITEMS.map(({ to, label, icon }, i) => (
+                <button
+                  key={to}
+                  className="acad-menu-item"
+                  style={{ transitionDelay: academyMenuOpen ? `${90 + i * 55}ms` : '0ms' }}
+                  onClick={() => handleAcademyNavigate(to)}
+                >
+                  <span className="acad-menu-item-icon">{icon}</span>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          {academyMenuOpen && (
+            <div className="acad-menu-overlay" onClick={() => setAcademyMenuOpen(false)} />
+          )}
+
+          <div className={`header-scrim ${(headerScrolled || academyMenuOpen) ? 'scrim-hidden' : ''}`} />
+        </>
+      ) : (
+        <header className="product-header">
+          <button className="header-btn" onClick={() => window.history.back()} aria-label="Retour">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <div className="header-group">
+            <button className="header-btn" aria-label="Sauvegarder">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
+              </svg>
+            </button>
+            <button className="header-btn" aria-label="Ajouter aux favoris">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+      )}
+
+      <div className={`product-content ${isAcademy ? 'product-content-academy' : ''}`}>
+        {currentProduct.is_unlock_product ? (
+          <ProductAcademyDetail
+            product={currentProduct}
+            videos={productVideos}
+            hasPurchased={hasPurchased}
+            alreadyOwned={alreadyOwned}
+            onBuyNow={handleAcademyBuyNow}
+            goToPurchasedContent={goToPurchasedContent}
+            buying={academyBuying}
+            reviews={reviews}
+            reviewStats={reviewStats}
+            user={user}
+          />
+        ) : (
+          <ProductDetail
+            product={currentProduct}
+            videos={productVideos}
+            hasPurchased={hasPurchased}
+            onAddToCart={addToCart}
+            reviews={reviews}
+            reviewStats={reviewStats}
+            loadingReviews={loadingReviews}
+            reviewPagination={reviewPagination}
+            userReviewVotes={userReviewVotes}
+            onLoadReviews={loadReviews}
+            onSubmitReview={submitReview}
+            onVoteReview={voteReview}
+            user={user}
+          />
+        )}
       </div>
 
-      {/* ── Floating bar ── */}
-      <div className={`floating-cart ${!showFab ? 'hide' : ''}`}>
+      {/* ── Floating bar (masquée sur les produits Academy, le CTA vit dans le hero) ── */}
+      <div className={`floating-cart ${(!showFab || currentProduct.is_unlock_product) ? 'hide' : ''}`}>
         <div className="floating-actions">
           {alreadyOwned ? (
             <button
