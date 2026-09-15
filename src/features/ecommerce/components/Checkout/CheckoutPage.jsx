@@ -449,8 +449,8 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
     phoneOk &&
     !!form.pays &&
     ageOk &&
-    !!form.secteur
-
+    !!form.secteur &&
+    form.motivation.trim().length > 24
   const handleAttemptPay = () => {
     const e = {}
     if (!form.nom_complet.trim()) e.nom_complet = 'Requis'
@@ -462,6 +462,8 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
     if (!form.age) e.age = 'Requis'
     else if (!ageOk) e.age = 'Âge invalide (14–100)'
     if (!form.secteur) e.secteur = 'Sélectionnez votre secteur'
+    if (!form.motivation.trim()) e.motivation = 'Requis'
+    else if (form.motivation.trim().length < 25) e.motivation = 'Minimum 25 caractères'
     setErrors(e)
 
     if (Object.keys(e).length > 0) {
@@ -528,8 +530,8 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
               <div className="cpa-rule" />
 
               <p className="cpa-fine">
-                Ce règlement valide votre candidature à la formation. Si elle est retenue, l'accès
-                au module 1 est immédiat ; dans le cas contraire, le montant est intégralement remboursé.
+                Ce règlement vous donne immédiatement accès au module 1. Après son étude et le test de sélection, vous êtes retenu
+                pour poursuivre la formation ou intégralement remboursé.
               </p>
 
               <div className="cpa-rule" />
@@ -619,7 +621,6 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
 
                 <AcademyField
                   label="Motivation"
-                  hint="Optionnel"
                   error={errors.motivation}
                 >
                   <textarea
@@ -657,7 +658,7 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
         <div className="cpa-cta-bar">
           <div className="cpa-cta-bar-inner">
             <div className="cpa-row cpa-row-price">
-              <span className="cpa-row-price-label">Frais de candidature</span>
+              <span className="cpa-row-price-label">Frais d'inscription'</span>
               <span className="cpa-price-values">
                 <s className="cpa-price-old">{fmt(montantBarre)}</s>
                 <strong className="cpa-price-now">{fmt(montant)}</strong>
@@ -689,7 +690,7 @@ function CheckoutAcademyPanel({ order, user, navigate, orderId }) {
                     <rect x="3" y="11" width="18" height="11" rx="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
-                  <span>Payer {fmt(montant)}</span>
+                  <span>Postuler</span>
                 </button>
               )}
             </div>

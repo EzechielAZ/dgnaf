@@ -95,58 +95,67 @@ export default function AffiliationLinks({ profile }) {
               >
                 <div className="al-row-inner">
 
-                  {/* Icon */}
-                  <div className="al-icon" style={{ color: cfg.accent, borderColor: `color-mix(in srgb, ${cfg.accent} 22%, transparent)`, background: `color-mix(in srgb, ${cfg.accent} 8%, transparent)` }}>
-                    {cfg.icon}
-                  </div>
-
-                  {/* Info */}
-                  <div className="al-info">
-                    <div className="al-info-top">
-                      <span className="al-label">{cfg.label}</span>
-                      <span className="al-sublabel">{cfg.sublabel}</span>
+                  {/* ── Rangée principale : icône + infos ── */}
+                  <div className="al-row-main">
+                    <div
+                      className="al-icon"
+                      style={{
+                        color: cfg.accent,
+                        borderColor: `color-mix(in srgb, ${cfg.accent} 22%, transparent)`,
+                        background:  `color-mix(in srgb, ${cfg.accent} 8%, transparent)`,
+                      }}
+                    >
+                      {cfg.icon}
                     </div>
-                    <span className="al-url" title={link.url}>{truncate(link.url)}</span>
+
+                    <div className="al-info">
+                      <div className="al-info-top">
+                        <span className="al-label">{cfg.label}</span>
+                        <span className="al-sublabel">{cfg.sublabel}</span>
+                      </div>
+                      <span className="al-url" title={link.url}>{truncate(link.url)}</span>
+                    </div>
                   </div>
 
-                  {/* Redirect */}
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="al-redirect"
-                    title="Ouvrir le lien"
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
-                      <polyline points="15 3 21 3 21 9"/>
-                      <line x1="10" y1="14" x2="21" y2="3"/>
-                    </svg>
-                  </a>
+                  {/* ── Rangée d'actions : redirect + copier ── */}
+                  <div className="al-row-actions">
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="al-redirect"
+                      title="Ouvrir le lien"
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+                        <polyline points="15 3 21 3 21 9"/>
+                        <line x1="10" y1="14" x2="21" y2="3"/>
+                      </svg>
+                    </a>
 
-                  {/* Copy */}
-                  <button
-                    className={`al-copy ${isCopied ? 'al-copy-done' : 'al-copy-idle'}`}
-                    onClick={() => copy(link.id, link.url)}
-                    style={ isCopied ? {} : { '--accent': cfg.accent } }
-                  >
-                    {isCopied ? (
-                      <>
-                        <svg className="al-check" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <path d="M20 6L9 17l-5-5"/>
-                        </svg>
-                        Copié
-                      </>
-                    ) : (
-                      <>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="9" y="9" width="13" height="13" rx="2"/>
-                          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
-                        </svg>
-                        Copier
-                      </>
-                    )}
-                  </button>
+                    <button
+                      className={`al-copy ${isCopied ? 'al-copy-done' : 'al-copy-idle'}`}
+                      onClick={() => copy(link.id, link.url)}
+                      style={ isCopied ? {} : { '--accent': cfg.accent } }
+                    >
+                      {isCopied ? (
+                        <>
+                          <svg className="al-check" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <path d="M20 6L9 17l-5-5"/>
+                          </svg>
+                          Copié
+                        </>
+                      ) : (
+                        <>
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                          </svg>
+                          Copier
+                        </>
+                      )}
+                    </button>
+                  </div>
 
                 </div>
               </div>
@@ -238,15 +247,27 @@ const CSS = `
     animation: al-spin 3s linear infinite;
   }
 
+  /* Row inner — desktop : une seule ligne horizontale */
   .al-row-inner {
     background: #0E0B1C;
     border-radius: 9px;
     padding: 12px 14px;
     display: flex; align-items: center; gap: 12px;
   }
-  /* Rest mode: inner has no extra bg */
   .al-row-rest .al-row-inner {
     background: transparent;
+  }
+
+  /* Bloc principal : icône + infos */
+  .al-row-main {
+    display: flex; align-items: center; gap: 12px;
+    flex: 1; min-width: 0;
+  }
+
+  /* Bloc actions : redirect + copier */
+  .al-row-actions {
+    display: flex; align-items: center; gap: 6px;
+    flex-shrink: 0;
   }
 
   /* Icon */
@@ -266,6 +287,7 @@ const CSS = `
   .al-info-top {
     display: flex; align-items: baseline; gap: 6px;
     margin-bottom: 3px;
+    flex-wrap: wrap;
   }
 
   .al-label {
@@ -364,5 +386,80 @@ const CSS = `
   .al-footer-text strong {
     color: rgba(249,115,22,0.65);
     font-weight: 600;
+  }
+
+  /* ═══════════════════════════════════════════
+     MOBILE — on casse la ligne en deux rangées
+     ────────────────────────────────────────────
+     1. icône + infos (pleine largeur)
+     2. redirect + copier (alignés à droite)
+     ═══════════════════════════════════════════ */
+  @media (max-width: 640px) {
+    .al-root {
+      padding: 16px 16px 12px;
+      border-radius: 12px;
+      gap: 12px;
+    }
+
+    .al-head { padding-bottom: 12px; }
+
+    .al-row-inner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    /* Le bloc principal prend toute la largeur */
+    .al-row-main {
+      width: 100%;
+      gap: 10px;
+    }
+
+    .al-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+    }
+
+    .al-info-top {
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+
+    .al-label    { font-size: 13px; }
+    .al-sublabel { font-size: 10px; }
+    .al-url      { font-size: 10px; }
+
+    /* Les actions en dessous, avec copier qui prend la place restante */
+    .al-row-actions {
+      width: 100%;
+      gap: 8px;
+    }
+
+    .al-redirect {
+      width: 38px; height: 38px;
+      border-radius: 8px;
+    }
+
+    .al-copy {
+      flex: 1;
+      height: 38px;
+      justify-content: center;
+      border-radius: 8px;
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .al-copy svg { width: 12px; height: 12px; }
+
+    .al-footer { padding-top: 10px; }
+  }
+
+  /* Très petits écrans — on garde mais on resserre un peu */
+  @media (max-width: 380px) {
+    .al-root { padding: 14px 14px 10px; }
+    .al-row-inner { padding: 10px; }
+    .al-redirect { width: 36px; height: 36px; }
+    .al-copy { height: 36px; font-size: 11.5px; }
   }
 `

@@ -477,12 +477,17 @@ const CSS = `
     .bottom-grid { grid-template-columns:1fr; }
   }
   @media (max-width:640px) {
-    .stats-grid { grid-template-columns:1fr; }
-    .d-main { padding:18px 14px; }
-    .ref-row { flex-direction:column; }
-    .ref-divider { width:100%; height:1px; }
-    .ref-stat { padding:12px 0; }
-    .stat-value { font-size:26px; }
-    .ref-value  { font-size:20px; }
+  .stats-grid { grid-template-columns:1fr; }
+  .d-main { padding:18px 14px; }
+
+  .ref-row {
+    flex-direction: column !important;
+    align-items: stretch !important;   /* ← la correction */
   }
+
+  .ref-divider { width:100%; height:1px; }
+  .ref-stat { padding:12px 0; }
+  .stat-value { font-size:26px; }
+  .ref-value  { font-size:20px; }
+}
 `

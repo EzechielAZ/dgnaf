@@ -60,7 +60,7 @@ const PLACEHOLDER_SKILLS = [
 
 const STATS = [
   { value: '4', label: 'Degrees progressifs' },
-  { value: '12', label: 'Modules structurés' },
+  { value: '120', label: 'Modules structurés' },
   { value: '30', label: 'Places par pays' },
   { value: '10', label: 'Années de parcours' },
 ]
@@ -69,30 +69,27 @@ const TESTIMONIALS = [
   {
     name: 'Aïcha Dossou',
     role: 'Fondatrice — AgriTech, Bénin',
-    quote:
-      "L'Academy m'a donné bien plus que des cours : une méthode, une discipline et une vision claire. J'ai structuré mon projet agricole et lancé ma première production en six mois.",
-    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&q=80&auto=format&fit=crop',
+    quote: "L'Academy m'a donné bien plus que des cours : une méthode, une discipline et une vision claire. J'ai structuré mon projet agricole et lancé ma première production en six mois.",
+    avatar: 'https://api.dicebear.com/9.x/initials/svg?seed=Aïcha%20Dossou&backgroundType=gradientLinear',
   },
   {
-    name: 'Kwame Mensah',
-    role: 'CEO — Fintech, Côte d\u2019Ivoire',
-    quote:
-      "Le parcours est exigeant mais remarquablement structuré. Chaque module m'a rapproché de mon objectif : bâtir une entreprise solide, rentable et pensée pour durer.",
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80&auto=format&fit=crop',
+    name: 'Ivonne QUENUM',
+    role: 'CEO — MeshUP2, Abomey-Calavi',
+    quote: "Le parcours est exigeant mais remarquablement structuré. Chaque module m'a rapproché de mon objectif avec MeshUP2: bâtir une entreprise solide, rentable et pensée pour durer.",
+    avatar: 'https://api.dicebear.com/9.x/initials/svg?seed=Ivonne%20QUENUM&backgroundType=gradientLinear',
   },
   {
-    name: 'Fatou Ndiaye',
-    role: 'Directrice — Studio Créatif, Sénégal',
-    quote:
-      "L'accompagnement stratégique change tout. On ne se sent jamais seul face aux décisions difficiles. C'est une véritable école de dirigeants, pas juste une formation.",
-    avatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80&auto=format&fit=crop',
+    name: 'Sylvestre AMOUSSOU',
+    role: 'Directeur — Studio Créatif, Cotonou',
+    quote: "L'accompagnement stratégique change tout. On ne se sent jamais seul face aux décisions difficiles. C'est une véritable école de dirigeants, pas juste une formation.",
+    avatar: 'https://api.dicebear.com/9.x/initials/svg?seed=Sylvestre%20AMOUSSOU&backgroundType=gradientLinear',
   },
 ]
 
 const FAQ_ITEMS = [
   {
     q: 'Comment se déroule le processus d\u2019admission ?',
-    a: "L'admission se fait en plusieurs étapes : vous soumettez votre candidature, vous réglez les frais d'inscription, puis vous recevez le premier cours. Après un mois, vous passez un test de sélection. Si votre profil et vos résultats sont validés, vous êtes officiellement retenu et intégrez la cohorte. En cas de non-sélection, vos frais d'inscription vous sont intégralement remboursés.",
+    a: "L'admission se fait en plusieurs étapes : vous soumettez votre candidature et vous réglez les frais d'inscription.Vous recevez le premier cours et disposez d'un mois pour l'étudier. A l'issue de cette période, vous passez un test de sélection. Si vos résultats sont satisfaisants, votre admission est officiellement validée et vous intégrez la cohorte. En cas de non-sélection, vos frais d'inscription vous sont intégralement remboursés.",
   },
   {
     q: 'Que se passe-t-il si je ne suis pas retenu après le test ?',
@@ -104,7 +101,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Combien de temps dure le parcours ?',
-    a: "Le parcours académique complet s'étend sur dix ans et se structure en quatre Degrees progressifs. Chaque Degree marque une étape décisive : fondations, consolidation nationale, expansion régionale, puis envergure continentale.",
+    a: "Le parcours académique complet s'étend sur dix ans et se structure en quatre Degrees progressifs : fondations, consolidation naturelle, expansion régionale, puis envergure continentale. Dès le troisième mois, vous accédez à AFRIGNITY Market, qui vous permet de vendre vos produits  travers l'Afrique et de commencer à générer vos premiers revenus, avec un potentiel pouvant atteindre 500 000 FCFA par mois selon vos résultats. Vous n'attendez pas jusqu'à la fin du parcours pour entreprendre : vous apprenez en entreprenant",
   },
   {
     q: 'Puis-je suivre la formation en travaillant ?',
@@ -205,7 +202,7 @@ export default function ProductAcademyDetail({
   const [imgError, setImgError] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
-  const totalModules = PLACEHOLDER_MODULES.length
+  const totalModules = 36
 
   const scrollToProgram = () => {
     document.getElementById('academy-program')?.scrollIntoView({ behavior: 'smooth' })
@@ -1208,22 +1205,22 @@ export default function ProductAcademyDetail({
             </h1>
             <p className="academy-degree-tag">DEGREE 01</p>
             <p className="academy-desc">
-              {product.description_courte ||
-                'Construisez les fondamentaux nécessaires pour comprendre, piloter et développer une entreprise.'}
+              {product.description_courte_ ||
+                'Maîtrisez l\'art de bâtir des entreprises perfomantes'}
             </p>
 
             <div className="academy-meta-row">
               <div className="academy-meta-item">
                 <span className="academy-meta-icon"><Icon>{BADGE_ICONS.modules}</Icon></span>
                 <span className="academy-meta-text">
-                  <span className="academy-meta-value">{totalModules} modules</span><br />
+                  <span className="academy-meta-value">120 modules</span><br />
                   <span className="academy-meta-label">Le programme</span>
                 </span>
               </div>
               <div className="academy-meta-item">
                 <span className="academy-meta-icon"><Icon>{BADGE_ICONS.duration}</Icon></span>
                 <span className="academy-meta-text">
-                  <span className="academy-meta-value">1 an</span><br />
+                  <span className="academy-meta-value">10 ans</span><br />
                   <span className="academy-meta-label">Progression complète</span>
                 </span>
               </div>
@@ -1231,7 +1228,7 @@ export default function ProductAcademyDetail({
                 <span className="academy-meta-icon"><Icon>{BADGE_ICONS.certificate}</Icon></span>
                 <span className="academy-meta-text">
                   <span className="academy-meta-value">Certification</span><br />
-                  <span className="academy-meta-label">Afrignity Academy</span>
+                  <span className="academy-meta-label">MES</span>
                 </span>
               </div>
               <div className="academy-meta-item">
@@ -1257,7 +1254,7 @@ export default function ProductAcademyDetail({
             ) : (
               <div className="academy-cta-row">
                 <button className="academy-cta-primary" onClick={onBuyNow} disabled={buying}>
-                  {buying ? 'Chargement…' : `Postuler à la formation — ${formattedPrice} FCFA`} <span aria-hidden="true">→</span>
+                  {buying ? 'Chargement…' : 'Postuler à la formation'} <span aria-hidden="true">→</span>
                 </button> 
                 <button className="academy-cta-ghost" onClick={scrollToProgram}>
                   <span className="play-circle"><Icon size={14}>{BADGE_ICONS.scrollDown}</Icon></span>
@@ -1274,7 +1271,7 @@ export default function ProductAcademyDetail({
           <div className="academy-section-label">Le parcours académique</div>
           <h2 className="academy-program-title">Votre progression au sein de l'Académie</h2>
           <p className="academy-program-desc academy-program-desc--primary">
-            La formation en gestion d'entreprise proposée par Afrignity Academy est conçue pour
+            La formation en gestion d'entreprise proposée par <i><strong>Maison de l'entrepreneur sérieux</strong></i> est conçue pour
             renforcer la posture entrepreneuriale et fournir aux apprenants les capacités
             nécessaires pour bâtir des entreprises solides, durables et compétitives. Pensée pour
             les salariés, étudiants, freelances et dirigeants, elle repose sur des cours 100 % en
@@ -1311,14 +1308,14 @@ export default function ProductAcademyDetail({
             <div className="academy-degree-card">
               <div>
                 <div className="academy-degree-card-top">DEGREE 01</div>
-                <div className="academy-degree-card-title">{product.nom || 'Gestion d\u2019entreprise'}</div>
+                <div className="academy-degree-card-title">{product.nom || 'Fondamentaux estion d\u2019entreprise'}</div>
               </div>
               <div className="academy-degree-card-meta">
                 <div className="academy-degree-card-meta-item">
                   <Icon size={14}>{BADGE_ICONS.modules}</Icon> {totalModules} modules
                 </div>
                 <div className="academy-degree-card-meta-item">
-                  <Icon size={14}>{BADGE_ICONS.duration}</Icon> 1 an
+                  <Icon size={14}>{BADGE_ICONS.duration}</Icon> 3 ans
                 </div>
                 <div className="academy-degree-card-meta-item">
                   <Icon size={14}>{BADGE_ICONS.certificate}</Icon> Certification
@@ -1504,13 +1501,6 @@ export default function ProductAcademyDetail({
           </div>
 
           <div className="academy-contact-grid">
-            <a className="academy-contact-card" href="tel:+2290148677317">
-              <span className="academy-contact-arrow"><Icon size={16}>{BADGE_ICONS.arrowRight}</Icon></span>
-              <span className="academy-contact-icon"><Icon size={20}>{BADGE_ICONS.phone}</Icon></span>
-              <span className="academy-contact-label">Téléphone</span>
-              <span className="academy-contact-value">+229 01 48 67 73 17</span>
-              <span className="academy-contact-hint">Appel direct — du lundi au samedi</span>
-            </a>
 
             <a className="academy-contact-card" href="mailto:lamaisondelentrepreneur0@gmail.com">
               <span className="academy-contact-arrow"><Icon size={16}>{BADGE_ICONS.arrowRight}</Icon></span>
