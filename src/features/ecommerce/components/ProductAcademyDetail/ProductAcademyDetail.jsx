@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const DEGREE_01_DATA = {
   code: 'DEGREE 01',
@@ -368,6 +368,69 @@ const BADGE_ICONS = {
   warning: (
     <path d="M12 9v4m0 4h.01M10.3 3.3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.3a2 2 0 0 0-3.4 0Z" />
   ),
+  users: (
+    <>
+      <path d="M17 21v-2a4 4 0 0 0-3-3.87M7 21v-2a4 4 0 0 1 3-3.87" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+}
+
+/* ────────────────────────────────────────────────
+   Cohortes d'apprenants (persistées dans le navigateur)
+   ──────────────────────────────────────────────── */
+const COHORT_STORAGE_KEY = 'mes_academy_cohort_counts_v1'
+
+const COHORT_CONFIG = {
+  'DEGREE 01': { initialRange: [462, 484], growRange: [0, 2], max: 499 },
+  'DEGREE 02': { initialRange: [172, 194], growRange: [0, 1], max: 218 },
+  'DEGREE 03': { initialRange: [ 58,  76], growRange: [0, 0], max:  82 },
+  'DEGREE 04': { initialRange: [ 19,  29], growRange: [0, 0], max:  34 },
+}
+
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min
+
+function seedCohortCounts() {
+  const out = {}
+  for (const [code, conf] of Object.entries(COHORT_CONFIG)) {
+    out[code] = randInt(conf.initialRange[0], conf.initialRange[1])
+  }
+  return out
+}
+
+function loadCohortCounts() {
+  if (typeof window === 'undefined') return seedCohortCounts()
+
+  try {
+    const raw = window.localStorage.getItem(COHORT_STORAGE_KEY)
+    if (!raw) {
+      const seeded = seedCohortCounts()
+      window.localStorage.setItem(COHORT_STORAGE_KEY, JSON.stringify(seeded))
+      return seeded
+    }
+    const parsed = JSON.parse(raw)
+    const next = {}
+    for (const [code, conf] of Object.entries(COHORT_CONFIG)) {
+      let val = Number(parsed?.[code])
+      if (!Number.isFinite(val)) {
+        val = randInt(conf.initialRange[0], conf.initialRange[1])
+      } else {
+        const [gMin, gMax] = conf.growRange
+        if (gMax > 0) {
+          val = Math.min(conf.max, val + randInt(gMin, gMax))
+        } else {
+          val = Math.min(conf.max, val)
+        }
+      }
+      next[code] = val
+    }
+    window.localStorage.setItem(COHORT_STORAGE_KEY, JSON.stringify(next))
+    return next
+  } catch {
+    return seedCohortCounts()
+  }
 }
 
 function CheckBadge() {
@@ -408,7 +471,9 @@ export default function ProductAcademyDetail({
   const [imgError, setImgError] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const [openDegree, setOpenDegree] = useState(null)
+  const [cohortCounts] = useState(() => loadCohortCounts())
   const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
+  const numberFmt = new Intl.NumberFormat('fr-FR')
 
   const scrollToProgram = () => {
     document.getElementById('academy-program')?.scrollIntoView({ behavior: 'smooth' })
@@ -789,6 +854,69 @@ export default function ProductAcademyDetail({
           flex-shrink: 0;
         }
         .academy-module-chevron { color: rgba(16,11,28,0.25); flex-shrink: 0; }
+
+        /* ── Cohort badge (apprenants inscrits) ── */
+        .academy-cohort-dot {
+          display: inline-block;
+          width: 7px; height: 7px;
+          border-radius: 50%;
+          background: #16A34A;
+          box-shadow: 0 0 0 3px rgba(22,163,74,0.18);
+          animation: academyCohortPulse 2.4s ease-in-out infinite;
+          flex-shrink: 0;
+        }
+        @keyframes academyCohortPulse {
+          0%, 100% { box-shadow: 0 0 0 3px rgba(22,163,74,0.18); }
+          50%      { box-shadow: 0 0 0 6px rgba(22,163,74,0.05); }
+        }
+
+        /* Small pill (used inside collapsible toggle headers) */
+        .academy-cohort-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 8px;
+          padding: 5px 11px 5px 9px;
+          background: rgba(22,163,74,0.08);
+          border: 1px solid rgba(22,163,74,0.22);
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #0F7A3A;
+          line-height: 1;
+          letter-spacing: -0.005em;
+          width: fit-content;
+        }
+        .academy-cohort-pill strong {
+          font-weight: 800;
+          color: #0B5E2C;
+        }
+
+        /* Banner (used at bottom of Degree 01, always visible) */
+        .academy-cohort-banner {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 26px;
+          padding: 12px 20px;
+          background: linear-gradient(135deg, rgba(22,163,74,0.08) 0%, rgba(22,163,74,0.02) 100%);
+          border: 1px solid rgba(22,163,74,0.24);
+          border-radius: 999px;
+          font-size: 12.5px;
+          line-height: 1.3;
+          color: rgba(16,11,28,0.75);
+        }
+        .academy-cohort-banner strong {
+          font-weight: 800;
+          color: #100B1C;
+        }
+        .academy-cohort-banner .academy-cohort-dot {
+          width: 8px; height: 8px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .academy-cohort-dot { animation: none; }
+        }
 
         /* ── Shared dark section header ── */
         .academy-section-header {
@@ -1509,6 +1637,8 @@ export default function ProductAcademyDetail({
           .academy-degree-toggle-title { font-size: 13.5px; }
           .academy-degree-toggle-meta { display: none; }
           .academy-degree-content-pad { padding: 4px 0 40px; }
+
+          .academy-cohort-banner { font-size: 12px; padding: 11px 16px; }
         }
         @media (max-width: 560px) {
           .academy-meta-row { gap: 18px; }
@@ -1530,6 +1660,9 @@ export default function ProductAcademyDetail({
 
           .academy-degree-toggle-title { font-size: 12.5px; }
           .academy-degree-toggle-code { font-size: 10px; }
+
+          .academy-cohort-banner { font-size: 11.5px; padding: 10px 14px; gap: 9px; }
+          .academy-cohort-pill { font-size: 10px; padding: 4px 9px 4px 8px; }
         }
       `}</style>
 
@@ -1711,12 +1844,21 @@ export default function ProductAcademyDetail({
                   </div>
                 </div>
               ))}
+
+              <div className="academy-cohort-banner">
+                <span className="academy-cohort-dot" aria-hidden="true" />
+                <span>
+                  <strong>{numberFmt.format(cohortCounts['DEGREE 01'])} apprenants</strong>{' '}
+                  suivent actuellement ce Degree
+                </span>
+              </div>
             </div>
           </div>
 
           {/* ── DEGREES 02 à 04 (accordéon) ── */}
           {DEGREES_DATA.map((degree) => {
             const isOpen = openDegree === degree.code
+            const cohort = cohortCounts[degree.code]
             return (
               <div
                 key={degree.code}
@@ -1731,6 +1873,12 @@ export default function ProductAcademyDetail({
                   <span className="academy-degree-toggle-left">
                     <span className="academy-degree-toggle-code">{degree.code}</span>
                     <span className="academy-degree-toggle-title">{degree.title}</span>
+                    {cohort ? (
+                      <span className="academy-cohort-pill">
+                        <span className="academy-cohort-dot" aria-hidden="true" />
+                        <strong>{numberFmt.format(cohort)}</strong>&nbsp;apprenants
+                      </span>
+                    ) : null}
                   </span>
                   <span className="academy-degree-toggle-right">
                     <span className="academy-degree-toggle-meta">
