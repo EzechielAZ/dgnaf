@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 const DEGREE_01_DATA = {
   code: 'DEGREE 01',
@@ -370,10 +370,9 @@ const BADGE_ICONS = {
   ),
   users: (
     <>
-      <path d="M17 21v-2a4 4 0 0 0-3-3.87M7 21v-2a4 4 0 0 1 3-3.87" />
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </>
   ),
 }
@@ -856,52 +855,46 @@ export default function ProductAcademyDetail({
         .academy-module-chevron { color: rgba(16,11,28,0.25); flex-shrink: 0; }
 
         /* ── Cohort badge (apprenants inscrits) ── */
-        .academy-cohort-dot {
-          display: inline-block;
-          width: 7px; height: 7px;
-          border-radius: 50%;
-          background: #16A34A;
-          box-shadow: 0 0 0 3px rgba(22,163,74,0.18);
-          animation: academyCohortPulse 2.4s ease-in-out infinite;
+        .academy-cohort-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: #7C4DEA;
           flex-shrink: 0;
         }
-        @keyframes academyCohortPulse {
-          0%, 100% { box-shadow: 0 0 0 3px rgba(22,163,74,0.18); }
-          50%      { box-shadow: 0 0 0 6px rgba(22,163,74,0.05); }
-        }
 
-        /* Small pill (used inside collapsible toggle headers) */
+        /* Small square badge (used inside collapsible toggle headers) */
         .academy-cohort-pill {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
           margin-top: 8px;
-          padding: 5px 11px 5px 9px;
-          background: rgba(22,163,74,0.08);
-          border: 1px solid rgba(22,163,74,0.22);
-          border-radius: 999px;
+          padding: 5px 10px;
+          background: rgba(124,77,234,0.08);
+          border: 1px solid rgba(124,77,234,0.22);
+          border-radius: 6px;
           font-size: 11px;
           font-weight: 700;
-          color: #0F7A3A;
+          color: #4A2FC0;
           line-height: 1;
           letter-spacing: -0.005em;
           width: fit-content;
         }
         .academy-cohort-pill strong {
           font-weight: 800;
-          color: #0B5E2C;
+          color: #3A1FA8;
         }
 
         /* Banner (used at bottom of Degree 01, always visible) */
         .academy-cohort-banner {
           display: inline-flex;
           align-items: center;
-          gap: 12px;
+          gap: 11px;
           margin-top: 26px;
-          padding: 12px 20px;
-          background: linear-gradient(135deg, rgba(22,163,74,0.08) 0%, rgba(22,163,74,0.02) 100%);
-          border: 1px solid rgba(22,163,74,0.24);
-          border-radius: 999px;
+          padding: 11px 18px;
+          background: linear-gradient(135deg, rgba(124,77,234,0.08) 0%, rgba(90,59,196,0.03) 100%);
+          border: 1px solid rgba(124,77,234,0.22);
+          border-radius: 8px;
           font-size: 12.5px;
           line-height: 1.3;
           color: rgba(16,11,28,0.75);
@@ -909,13 +902,6 @@ export default function ProductAcademyDetail({
         .academy-cohort-banner strong {
           font-weight: 800;
           color: #100B1C;
-        }
-        .academy-cohort-banner .academy-cohort-dot {
-          width: 8px; height: 8px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .academy-cohort-dot { animation: none; }
         }
 
         /* ── Shared dark section header ── */
@@ -1638,7 +1624,7 @@ export default function ProductAcademyDetail({
           .academy-degree-toggle-meta { display: none; }
           .academy-degree-content-pad { padding: 4px 0 40px; }
 
-          .academy-cohort-banner { font-size: 12px; padding: 11px 16px; }
+          .academy-cohort-banner { font-size: 12px; padding: 10px 15px; }
         }
         @media (max-width: 560px) {
           .academy-meta-row { gap: 18px; }
@@ -1661,8 +1647,8 @@ export default function ProductAcademyDetail({
           .academy-degree-toggle-title { font-size: 12.5px; }
           .academy-degree-toggle-code { font-size: 10px; }
 
-          .academy-cohort-banner { font-size: 11.5px; padding: 10px 14px; gap: 9px; }
-          .academy-cohort-pill { font-size: 10px; padding: 4px 9px 4px 8px; }
+          .academy-cohort-banner { font-size: 11.5px; padding: 9px 13px; gap: 9px; }
+          .academy-cohort-pill { font-size: 10px; padding: 4px 8px; gap: 6px; }
         }
       `}</style>
 
@@ -1846,7 +1832,9 @@ export default function ProductAcademyDetail({
               ))}
 
               <div className="academy-cohort-banner">
-                <span className="academy-cohort-dot" aria-hidden="true" />
+                <span className="academy-cohort-icon" aria-hidden="true">
+                  <Icon size={16}>{BADGE_ICONS.users}</Icon>
+                </span>
                 <span>
                   <strong>{numberFmt.format(cohortCounts['DEGREE 01'])} apprenants</strong>{' '}
                   suivent actuellement ce Degree
@@ -1875,7 +1863,9 @@ export default function ProductAcademyDetail({
                     <span className="academy-degree-toggle-title">{degree.title}</span>
                     {cohort ? (
                       <span className="academy-cohort-pill">
-                        <span className="academy-cohort-dot" aria-hidden="true" />
+                        <span className="academy-cohort-icon" aria-hidden="true">
+                          <Icon size={12}>{BADGE_ICONS.users}</Icon>
+                        </span>
                         <strong>{numberFmt.format(cohort)}</strong>&nbsp;apprenants
                       </span>
                     ) : null}
