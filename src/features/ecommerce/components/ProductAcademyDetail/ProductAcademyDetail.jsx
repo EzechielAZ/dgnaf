@@ -1,19 +1,219 @@
 import { useState } from 'react'
 
-// Placeholder — à remplacer quand la vraie donnée pédagogique existera
-const PLACEHOLDER_MODULES = [
-  'Fondamentaux de l\u2019entreprise',
-  'Comptabilité & finances',
-  'Marketing & acquisition',
-  'Vente & négociation',
-  'Gestion des opérations',
-  'Ressources humaines',
-  'Stratégie',
-  'Leadership',
-  'Gestion de projet',
-  'Analyse & prise de décision',
-  'Entrepreneuriat',
-  'Projet final',
+const DEGREE_01_DATA = {
+  code: 'DEGREE 01',
+  title: "Comprendre l'entreprise et l'entrepreneuriat",
+  moduleCount: 36,
+  duration: '3 ans',
+  yearsData: [
+    {
+      label: 'Année 1 — Penser et comprendre',
+      range: 'M1–M12',
+      modules: [
+        { num: '01', title: 'Lexique stratégique pour penser et parler en entrepreneur', subtitle: "Acquérez le vocabulaire de base de l'entreprise" },
+        { num: '02', title: "Le mindset de l'entrepreneur sérieux", subtitle: "Adoptez les attitudes et la discipline mentale d'un bâtisseur" },
+        { num: '03', title: 'Développer un revenu mensuel pouvant aller jusqu\u2019à 500 000 FCFA grâce à AFRIGNITY Market', subtitle: 'Commencez à générer des revenus concrets dès les premiers mois' },
+        { num: '04', title: "Comprendre l'entreprise : définition, rôle et raison d'être", subtitle: "Sachez ce qu'est une entreprise et pourquoi elle existe" },
+        { num: '05', title: "L'entreprise comme système", subtitle: "Comprenez l'entreprise comme un ensemble de parties interdépendantes" },
+        { num: '06', title: "L'architecture globale de l'entreprise et ses fonctions", subtitle: "Cartographiez les grandes fonctions d'une organisation" },
+        { num: '07', title: 'Stratégique, tactique et opérationnel', subtitle: 'Distinguez les trois niveaux de décision dans une entreprise' },
+        { num: '08', title: 'Organisation, organigramme et responsabilités', subtitle: 'Structurez les rôles et les responsabilités' },
+        { num: '09', title: "Processus, procédures et flux de l'entreprise", subtitle: "Comprenez comment le travail circule dans l'entreprise" },
+        { num: '10', title: "Les parties prenantes de l'entreprise", subtitle: "Identifiez tous les acteurs qui influencent l'entreprise" },
+        { num: '11', title: 'Marché, clients, concurrence et création de valeur', subtitle: 'Comprenez son environnement économique' },
+        { num: '12', title: "Le modèle économique et le modèle d'affaires (Business model & Business Plan)", subtitle: 'Comprenez comment une entreprise crée et capte de la valeur' },
+      ],
+    },
+    {
+      label: 'Année 2 — Créer et structurer',
+      range: 'M13–M24',
+      modules: [
+        { num: '13', title: "De l'idée à l'opportunité entrepreneuriale", subtitle: 'Transformez une idée en opportunité réelle' },
+        { num: '14', title: 'Besoins, problèmes, solutions et proposition de valeur', subtitle: 'Construisez une offre pertinente' },
+        { num: '15', title: 'Étude de marché et validation du projet', subtitle: "Vérifiez la viabilité d'un projet avant de vous lancer" },
+        { num: '16', title: 'Business plan et planification stratégique', subtitle: 'Formalisez un plan de création cohérent' },
+        { num: '17', title: "Création juridique et structuration de l'entreprise", subtitle: 'Choisissez et créez la bonne structure juridique' },
+        { num: '18', title: 'Droit des affaires et contrats fondamentaux', subtitle: "Comprenez les bases juridiques de l'activité économique" },
+        { num: '19', title: "Gouvernance, associés, actionnaires et conseil d'administration", subtitle: 'Organisez le pouvoir de décision' },
+        { num: '20', title: "Comptabilité : comprendre le langage financier de l'entreprise", subtitle: 'Lisez et comprenez les états financiers' },
+        { num: '21', title: "Finance d'entreprise et gestion de trésorerie", subtitle: "Pilotez l'argent au quotidien" },
+        { num: '22', title: 'Budget et contrôle de gestion', subtitle: 'Planifiez et suivez les dépenses de votre entreprise' },
+        { num: '23', title: "Fiscalité de l'entreprise : principes fondamentaux", subtitle: 'Comprenez les obligations fiscales de base' },
+        { num: '24', title: 'Ressources humaines, recrutement et management des équipes', subtitle: 'Constituez et gérez une équipe' },
+      ],
+    },
+    {
+      label: 'Année 3 — Vendre, financer et diriger',
+      range: 'M25–M36',
+      modules: [
+        { num: '25', title: 'Marketing, communication et développement commercial', subtitle: "Se faire connaître et développer son activité" },
+        { num: '26', title: 'Vente et techniques de négociation commerciale', subtitle: 'Convaincre et conclure des ventes' },
+        { num: '27', title: 'Leadership et posture du dirigeant', subtitle: "Incarner le rôle de chef d'entreprise" },
+        { num: '28', title: 'Prise de décision et résolution des problèmes', subtitle: "Décider efficacement en situation d'incertitude" },
+        { num: '29', title: 'Financement, investisseurs et levée de fonds', subtitle: 'Comprendre les mécanismes de financement externe' },
+        { num: '30', title: 'Actions, obligations et marchés financiers', subtitle: 'Comprendre les instruments financiers fondamentaux' },
+        { num: '31', title: "Introduction à la bourse et à la valorisation d'entreprise", subtitle: 'Comprendre comment une entreprise est valorisée et cotée' },
+        { num: '32', title: 'Capital-investissement et grands financements', subtitle: 'Comprendre le fonctionnement du private equity' },
+        { num: '33', title: 'Opérations, production, achats et approvisionnement', subtitle: 'Organiser la chaîne de production' },
+        { num: '34', title: "Systèmes d'information, données et intelligence artificielle", subtitle: "Utiliser la donnée et l'IA au service de l'entreprise" },
+        { num: '35', title: 'Cybersécurité et gestion des risques numériques', subtitle: "Protéger l'entreprise des risques numériques" },
+        { num: '36', title: 'Innovation, créativité et transformation technologique', subtitle: 'Innover et intégrer les nouvelles technologies' },
+      ],
+    },
+  ],
+}
+
+const DEGREES_DATA = [
+  {
+    code: 'DEGREE 02',
+    title: "Maîtriser l'entreprise et dominer le marché national",
+    moduleCount: 24,
+    duration: '2 ans',
+    yearsData: [
+      {
+        label: 'Année 4 — Structurer la croissance',
+        range: 'M37–M48',
+        modules: [
+          { num: '37', title: "Diagnostic stratégique de l'entreprise", subtitle: "Savoir évaluer la situation réelle de son entreprise" },
+          { num: '38', title: 'Positionnement et avantage concurrentiel', subtitle: 'Savoir se différencier durablement' },
+          { num: '39', title: 'Stratégie commerciale et conquête du marché', subtitle: 'Savoir construire une stratégie de conquête' },
+          { num: '40', title: 'Systèmes de vente et performance commerciale', subtitle: 'Structurer une force de vente performante' },
+          { num: '41', title: 'Management par objectifs et performance', subtitle: 'Piloter une équipe par les résultats' },
+          { num: '42', title: 'Tableaux de bord et indicateurs clés', subtitle: 'Suivre les bons indicateurs' },
+          { num: '43', title: "Optimisation des processus et productivité", subtitle: "Savoir améliorer l'efficacité opérationnelle" },
+          { num: '44', title: 'Culture organisationnelle et développement des talents', subtitle: "Savoir construire une culture d'entreprise forte" },
+          { num: '45', title: 'Gestion avancée de la trésorerie et du financement', subtitle: "Savoir sécuriser la santé financière de l'entreprise" },
+          { num: '46', title: "Stratégie d'investissement et allocation du capital", subtitle: 'Savoir décider où investir les ressources disponibles' },
+          { num: '47', title: 'Fusions-acquisitions : principes et mécanismes fondamentaux', subtitle: "Comprendre les bases du rachat et de la fusion d'entreprises" },
+          { num: '48', title: "Croissance, diversification et développement de l'entreprise", subtitle: 'Choisir ses axes de croissance' },
+        ],
+      },
+      {
+        label: 'Année 5 — Dominer durablement son marché national',
+        range: 'M49–M60',
+        modules: [
+          { num: '49', title: 'Stratégie de croissance nationale', subtitle: "Comment déployer une stratégie de croissance à l'échelle du pays" },
+          { num: '50', title: 'Expansion géographique et implantation', subtitle: "Comment s'implanter dans de nouvelles zones" },
+          { num: '51', title: 'Marque, réputation et capital de confiance', subtitle: 'Comment construire une marque forte' },
+          { num: '52', title: 'Fidélisation et gestion stratégique des clients', subtitle: 'Comment retenir et valoriser sa clientèle' },
+          { num: '53', title: 'Partenariats stratégiques et alliances', subtitle: 'Comment construire des alliances utiles' },
+          { num: '54', title: "Achats, fournisseurs et chaîne d'approvisionnement", subtitle: 'Comment sécuriser sa chaîne de valeur' },
+          { num: '55', title: 'Management de la qualité et excellence opérationnelle', subtitle: "Comment garantir un haut niveau de qualité" },
+          { num: '56', title: 'Audit, conformité et maîtrise des risques', subtitle: "Comment contrôler et sécuriser l'entreprise" },
+          { num: '57', title: "Gestion des crises et restructuration d'entreprise", subtitle: 'Comment faire face aux difficultés et se redresser' },
+          { num: '58', title: 'Pérennité, transmission et vision du dirigeant', subtitle: "Comment penser la durabilité de l'entreprise" },
+          { num: '59', title: 'Intelligence économique et veille concurrentielle', subtitle: "Comment anticiper les évolutions du marché" },
+          { num: '60', title: 'Comment construire une entreprise nationale durable et dominante', subtitle: '' },
+        ],
+      },
+    ],
+  },
+  {
+    code: 'DEGREE 03',
+    title: "Étendre son entreprise à l'échelle africaine",
+    moduleCount: 24,
+    duration: '2 ans',
+    yearsData: [
+      {
+        label: "Année 6 — Préparer l'expansion",
+        range: 'M61–M72',
+        modules: [
+          { num: '61', title: "Penser l'entreprise à l'échelle régionale", subtitle: "Changer d'échelle de réflexion" },
+          { num: '62', title: 'Analyse comparative des marchés africains', subtitle: 'Comparer les opportunités par pays' },
+          { num: '63', title: "Sélection des marchés d'expansion", subtitle: 'Comment choisir où se développer en priorité' },
+          { num: '64', title: "Adaptation du modèle économique à différents marchés", subtitle: 'Comment ajuster son offre à chaque contexte' },
+          { num: '65', title: "Stratégie d'entrée sur un marché étranger", subtitle: 'Comment réussir son implantation initiale' },
+          { num: '66', title: 'Études interculturelles et management multiculturel', subtitle: 'Comment manager au-delà des frontières culturelles' },
+          { num: '67', title: 'Commerce régional et intégration économique africaine', subtitle: 'Comment tirer parti des accords commerciaux africains' },
+          { num: '68', title: "Logistique et chaînes d'approvisionnement régionales", subtitle: 'Comment organiser la circulation des biens entre pays' },
+          { num: '69', title: "Partenariats et réseaux d'affaires africains", subtitle: 'Comment construire un réseau panafricain' },
+          { num: '70', title: "Financement de l'expansion régionale", subtitle: "Comment mobiliser les capitaux nécessaires à l'expansion" },
+          { num: '71', title: 'Gestion des risques pays et risques géopolitiques', subtitle: "Comment anticiper l'instabilité régionale" },
+          { num: '72', title: "Conception d'un plan d'expansion régionale", subtitle: "Comment formaliser une stratégie d'expansion complète" },
+        ],
+      },
+      {
+        label: 'Année 7 — Piloter un groupe régional',
+        range: 'M73–M84',
+        modules: [
+          { num: '73', title: 'Création et gestion de filiales africaines', subtitle: 'Comment structurer ses implantations locales' },
+          { num: '74', title: "Gouvernance d'un groupe régional", subtitle: "Comment organiser le pouvoir à l'échelle du groupe" },
+          { num: '75', title: 'Centralisation, décentralisation et autonomie des filiales', subtitle: 'Répartir les décisions dans le groupe' },
+          { num: '76', title: "Pilotage financier d'un groupe régional", subtitle: 'Comment consolider et piloter les finances du groupe' },
+          { num: '77', title: "Gestion des talents à l'échelle régionale", subtitle: 'Comment manager des équipes dans plusieurs pays' },
+          { num: '78', title: 'Marketing et marque panafricaine', subtitle: 'Comment construire une marque reconnue dans toute la région' },
+          { num: '79', title: 'Stratégie digitale régionale', subtitle: 'Déployer une présence numérique régionale' },
+          { num: '80', title: 'Innovation et adaptation locale', subtitle: 'Comment innover tout en restant pertinent localement' },
+          { num: '81', title: 'Fusions-acquisitions et joint-ventures en Afrique', subtitle: "Comment croître par le rachat ou l'association en contexte africain" },
+          { num: '82', title: "Intelligence économique appliquée à l'Afrique", subtitle: 'Comment anticiper les opportunités du continent' },
+          { num: '83', title: "Leadership multiculturel et diplomatie d'affaires", subtitle: "Comment diriger et représenter son groupe à l'échelle régionale" },
+          { num: '84', title: 'Construire un groupe panafricain solide', subtitle: 'Synthèse et consolidation du Degree 3' },
+        ],
+      },
+    ],
+  },
+  {
+    code: 'DEGREE 04',
+    title: 'Dominer le marché mondial',
+    moduleCount: 36,
+    duration: '3 ans',
+    yearsData: [
+      {
+        label: 'Année 8 — Stratégie continentale et internationale',
+        range: 'M85–M96',
+        modules: [
+          { num: '85', title: 'Vision stratégique continentale et internationale', subtitle: "Penser son organisation à l'échelle mondiale" },
+          { num: '86', title: 'Géopolitique économique et intelligence mondiale', subtitle: 'Comprendre les grands équilibres économiques mondiaux' },
+          { num: '87', title: 'Analyse des marchés internationaux', subtitle: "Comment évaluer les opportunités hors d'Afrique" },
+          { num: '88', title: "Stratégies d'internationalisation", subtitle: "Comment choisir sa méthode d'entrée à l'international" },
+          { num: '89', title: 'Implantation sur les marchés mondiaux', subtitle: "Comment s'installer durablement à l'étranger" },
+          { num: '90', title: 'Commerce international', subtitle: 'Maîtriser les mécanismes des échanges internationaux' },
+          { num: '91', title: 'Finance internationale', subtitle: "Gérer les flux financiers à l'échelle mondiale" },
+          { num: '92', title: 'Change, monnaies et risques financiers internationaux', subtitle: 'Gérer le risque de change' },
+          { num: '93', title: 'Fiscalité internationale et structuration des groupes', subtitle: "Comment optimiser la structure fiscale d'un groupe mondial" },
+          { num: '94', title: 'Droit des affaires internationales', subtitle: 'Sécuriser juridiquement ses opérations mondiales' },
+          { num: '95', title: 'Management interculturel avancé', subtitle: 'Comment diriger des équipes globales et diverses' },
+          { num: '96', title: 'Construire une stratégie mondiale', subtitle: "Synthèse stratégique de l'Année 8" },
+        ],
+      },
+      {
+        label: 'Année 9 — Diriger des organisations complexes',
+        range: 'M97–M108',
+        modules: [
+          { num: '97', title: 'Gouvernance des grands groupes', subtitle: "Comment organiser la gouvernance d'une multinationale" },
+          { num: '98', title: "Conseil d'administration et gouvernance internationale", subtitle: "Comment structurer un conseil à l'échelle mondiale" },
+          { num: '99', title: 'Leadership exécutif de haut niveau', subtitle: "Diriger comme un dirigeant de grand groupe" },
+          { num: '100', title: 'Architecture organisationnelle des multinationales', subtitle: "Concevoir l'organisation d'un grand groupe" },
+          { num: '101', title: 'Management des grandes transformations', subtitle: 'Comment piloter le changement à grande échelle' },
+          { num: '102', title: 'Fusions-acquisitions internationales', subtitle: "Comment réaliser des opérations de M&A à l'échelle mondiale" },
+          { num: '103', title: 'Private equity et grands financements internationaux', subtitle: 'Comment mobiliser des capitaux internationaux majeurs' },
+          { num: '104', title: 'Introduction en bourse et création de valeur actionnariale', subtitle: 'Comment conduire une entrée en bourse' },
+          { num: '105', title: 'Gestion internationale des risques', subtitle: "Comment maîtriser les risques d'une organisation mondiale" },
+          { num: '106', title: 'Cybersécurité et résilience des grandes organisations', subtitle: 'Comment protéger une organisation complexe' },
+          { num: '107', title: 'Innovation de rupture et technologies émergentes', subtitle: 'Comment anticiper les ruptures technologiques' },
+          { num: '108', title: 'Intelligence artificielle et transformation des multinationales', subtitle: "Comment déployer l'IA à l'échelle d'un grand groupe" },
+        ],
+      },
+      {
+        label: 'Année 10 — Construire des organisations durables',
+        range: 'M109–M120',
+        modules: [
+          { num: '109', title: 'Stratégies de domination et de différenciation à long terme', subtitle: 'Comment pérenniser son avantage concurrentiel mondial' },
+          { num: '110', title: "Création et gestion d'écosystèmes économiques", subtitle: 'Comment construire un écosystème autour de son organisation' },
+          { num: '111', title: 'Plateformes, réseaux et modèles économiques à grande échelle', subtitle: 'Comment déployer des modèles économiques de plateforme' },
+          { num: '112', title: 'Constitution et gestion de conglomérats', subtitle: 'Diriger plusieurs entreprises liées' },
+          { num: '113', title: 'Stratégies de transmission et de pérennité mondiale', subtitle: "Assurer la continuité de l'organisation" },
+          { num: '114', title: 'Responsabilité économique, sociale et environnementale', subtitle: 'Intégrer une responsabilité globale' },
+          { num: '115', title: 'Éthique, intégrité et responsabilité du dirigeant', subtitle: 'Comment diriger avec exemplarité' },
+          { num: '116', title: "Influence économique et diplomatie d'affaires", subtitle: "Peser sur la scène économique mondiale" },
+          { num: '117', title: 'Création de valeur pour les actionnaires et parties prenantes', subtitle: 'Concilier performance et intérêts de toutes les parties' },
+          { num: '118', title: 'Gestion des crises systémiques et résilience mondiale', subtitle: 'Faire face aux crises majeures' },
+          { num: '119', title: "Conception d'une organisation africaine à rayonnement international", subtitle: "Synthèse finale de l'ambition du programme" },
+          { num: '120', title: 'Grand Projet : concevoir, construire et diriger une entreprise internationale', subtitle: "Projet final intégrant l'ensemble des compétences acquises" },
+        ],
+      },
+    ],
+  },
 ]
 
 const DEGREE_STAGES = [
@@ -162,6 +362,12 @@ const BADGE_ICONS = {
   home: (
     <path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z" />
   ),
+  chevronDown: (
+    <path d="m6 9 6 6 6-6" />
+  ),
+  warning: (
+    <path d="M12 9v4m0 4h.01M10.3 3.3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.3a2 2 0 0 0-3.4 0Z" />
+  ),
 }
 
 function CheckBadge() {
@@ -201,14 +407,16 @@ export default function ProductAcademyDetail({
 }) {
   const [imgError, setImgError] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
+  const [openDegree, setOpenDegree] = useState(null)
   const formattedPrice = new Intl.NumberFormat('fr-FR').format(product.prix_vente)
-  const totalModules = 36
 
   const scrollToProgram = () => {
     document.getElementById('academy-program')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   const toggleFaq = (i) => setOpenFaq((prev) => (prev === i ? -1 : i))
+  const toggleDegree = (code) =>
+    setOpenDegree((prev) => (prev === code ? null : code))
 
   return (
     <div className="academy-root">
@@ -523,12 +731,14 @@ export default function ProductAcademyDetail({
           border: 1px solid rgba(255,255,255,0.06);
         }
         .academy-degree-card-top {
+          display: block;
           font-size: 11px;
           font-weight: 700;
           letter-spacing: 0.08em;
           color: rgba(255,255,255,0.45);
         }
         .academy-degree-card-title {
+          display: block;
           font-size: 18px;
           font-weight: 700;
           color: #fff;
@@ -575,7 +785,7 @@ export default function ProductAcademyDetail({
           font-size: 12px;
           font-weight: 700;
           color: #7C4DEA;
-          width: 20px;
+          width: 24px;
           flex-shrink: 0;
         }
         .academy-module-chevron { color: rgba(16,11,28,0.25); flex-shrink: 0; }
@@ -1111,6 +1321,148 @@ export default function ProductAcademyDetail({
           transform: translateY(-1px);
         }
 
+        /* ── DEGREES COLLAPSIBLES (02 à 04) ── */
+        .academy-degree-collapsible {
+          border-top: 1px solid rgba(16,11,28,0.08);
+          margin-top: 4px;
+        }
+        .academy-degree-toggle {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          padding: 22px 4px;
+          background: transparent;
+          border: none;
+          font-family: inherit;
+          cursor: pointer;
+          text-align: left;
+        }
+        .academy-degree-toggle-left {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+          min-width: 0;
+          flex: 1;
+        }
+        .academy-degree-toggle-code {
+          display: block;
+          font-size: 10.5px;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          color: #7C4DEA;
+          line-height: 1;
+        }
+        .academy-degree-toggle-title {
+          display: block;
+          font-size: 15px;
+          font-weight: 700;
+          color: #100B1C;
+          letter-spacing: -0.005em;
+          line-height: 1.3;
+          transition: color 0.2s ease;
+        }
+        .academy-degree-toggle:hover .academy-degree-toggle-title { color: #4A2FC0; }
+        .academy-degree-toggle-right {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          flex-shrink: 0;
+        }
+        .academy-degree-toggle-meta {
+          font-size: 11.5px;
+          color: rgba(16,11,28,0.5);
+          font-weight: 500;
+        }
+        .academy-degree-toggle-chevron {
+          width: 32px; height: 32px;
+          border-radius: 50%;
+          background: rgba(124,77,234,0.08);
+          border: 1px solid rgba(124,77,234,0.22);
+          color: #7C4DEA;
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0;
+          transition: transform 0.35s cubic-bezier(0.22,1,0.36,1),
+                      background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+        .academy-degree-collapsible.is-open .academy-degree-toggle-chevron {
+          transform: rotate(180deg);
+          background: linear-gradient(135deg, #7C4DEA 0%, #4A2FC0 100%);
+          color: #fff;
+          border-color: rgba(184,156,255,0.6);
+        }
+        .academy-degree-content {
+          display: grid;
+          grid-template-rows: 0fr;
+          transition: grid-template-rows 0.45s cubic-bezier(0.22,1,0.36,1);
+        }
+        .academy-degree-collapsible.is-open .academy-degree-content {
+          grid-template-rows: 1fr;
+        }
+        .academy-degree-content-inner {
+          overflow: hidden;
+          min-height: 0;
+        }
+        .academy-degree-content-pad {
+          padding: 8px 0 56px;
+        }
+
+        /* Warning band */
+        .academy-degree-warning {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          padding: 16px 20px;
+          margin-bottom: 32px;
+          background: linear-gradient(135deg, rgba(245,181,68,0.12) 0%, rgba(245,181,68,0.04) 100%);
+          border: 1px solid rgba(245,181,68,0.38);
+          border-radius: 12px;
+          font-size: 12.5px;
+          line-height: 1.6;
+        }
+        .academy-degree-warning-icon {
+          flex-shrink: 0;
+          width: 26px; height: 26px;
+          border-radius: 50%;
+          background: rgba(245,181,68,0.22);
+          color: #B87A0B;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .academy-degree-warning-text {
+          color: rgba(16,11,28,0.75);
+        }
+        .academy-degree-warning-text strong {
+          font-weight: 800;
+          color: #100B1C;
+        }
+
+        /* Year blocks inside module list */
+        .academy-year-block + .academy-year-block { margin-top: 32px; }
+        .academy-year-label {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+          flex-wrap: wrap;
+          font-size: 12.5px;
+          font-weight: 800;
+          color: #100B1C;
+          letter-spacing: -0.005em;
+          margin-bottom: 10px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgba(16,11,28,0.1);
+        }
+        .academy-year-range {
+          font-size: 10.5px;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          color: #7C4DEA;
+          text-transform: uppercase;
+        }
+        .academy-module-title { color: #100B1C; font-weight: 600; }
+        .academy-module-subtitle { color: rgba(16,11,28,0.5); font-weight: 400; }
+
         @media (max-width: 980px) {
           .academy-hero { height: auto; min-height: 560px; }
           .academy-hero-bg-desktop { display: none; }
@@ -1124,7 +1476,6 @@ export default function ProductAcademyDetail({
 
           .academy-skills { padding: 64px 20px 72px; }
 
-          /* Bento : passage en 6 colonnes pour conserver la logique bento */
           .academy-bento {
             grid-template-columns: repeat(6, 1fr);
             gap: 12px;
@@ -1153,13 +1504,17 @@ export default function ProductAcademyDetail({
           .academy-faq { padding: 72px 20px 80px; }
           .academy-contact { padding: 72px 20px 80px; }
           .academy-contact-grid { grid-template-columns: 1fr; }
+
+          .academy-degree-toggle { padding: 18px 0; }
+          .academy-degree-toggle-title { font-size: 13.5px; }
+          .academy-degree-toggle-meta { display: none; }
+          .academy-degree-content-pad { padding: 4px 0 40px; }
         }
         @media (max-width: 560px) {
           .academy-meta-row { gap: 18px; }
           .academy-timeline-stage .label { display: none; }
           .academy-eyebrow { font-size: 9px; white-space: normal; }
 
-          /* Bento mobile : retour à un seul span par item, mais toujours bento (full width) */
           .academy-bento { grid-template-columns: repeat(2, 1fr); }
           .academy-bento-item:nth-child(1),
           .academy-bento-item:nth-child(2),
@@ -1172,6 +1527,9 @@ export default function ProductAcademyDetail({
           .academy-faq-question { padding: 18px 18px; font-size: 13px; }
           .academy-faq-answer p { padding: 0 18px 20px; }
           .academy-contact-card { padding: 24px 22px; }
+
+          .academy-degree-toggle-title { font-size: 12.5px; }
+          .academy-degree-toggle-code { font-size: 10px; }
         }
       `}</style>
 
@@ -1304,18 +1662,19 @@ export default function ProductAcademyDetail({
             </div>
           </div>
 
+          {/* ── DEGREE 01 (toujours visible) ── */}
           <div className="academy-module-block">
             <div className="academy-degree-card">
               <div>
-                <div className="academy-degree-card-top">DEGREE 01</div>
-                <div className="academy-degree-card-title">{product.nom || 'Fondamentaux estion d\u2019entreprise'}</div>
+                <div className="academy-degree-card-top">{DEGREE_01_DATA.code}</div>
+                <div className="academy-degree-card-title">{DEGREE_01_DATA.title}</div>
               </div>
               <div className="academy-degree-card-meta">
                 <div className="academy-degree-card-meta-item">
-                  <Icon size={14}>{BADGE_ICONS.modules}</Icon> {totalModules} modules
+                  <Icon size={14}>{BADGE_ICONS.modules}</Icon> {DEGREE_01_DATA.moduleCount} modules
                 </div>
                 <div className="academy-degree-card-meta-item">
-                  <Icon size={14}>{BADGE_ICONS.duration}</Icon> 3 ans
+                  <Icon size={14}>{BADGE_ICONS.duration}</Icon> {DEGREE_01_DATA.duration}
                 </div>
                 <div className="academy-degree-card-meta-item">
                   <Icon size={14}>{BADGE_ICONS.certificate}</Icon> Certification
@@ -1324,20 +1683,135 @@ export default function ProductAcademyDetail({
             </div>
 
             <div>
-              <div className="academy-module-list-label">Les {totalModules} modules du Degree 01</div>
-              <div className="academy-module-grid">
-                {PLACEHOLDER_MODULES.map((mod, i) => (
-                  <div className="academy-module-row" key={mod}>
-                    <div className="academy-module-row-left">
-                      <span className="academy-module-num">{String(i + 1).padStart(2, '0')}</span>
-                      <span>{mod}</span>
-                    </div>
-                    <span className="academy-module-chevron" aria-hidden="true">›</span>
-                  </div>
-                ))}
+              <div className="academy-module-list-label">
+                Les {DEGREE_01_DATA.moduleCount} modules du {DEGREE_01_DATA.code}
               </div>
+
+              {DEGREE_01_DATA.yearsData.map((year) => (
+                <div className="academy-year-block" key={year.label}>
+                  <div className="academy-year-label">
+                    <span>{year.label}</span>
+                    <span className="academy-year-range">{year.range}</span>
+                  </div>
+                  <div className="academy-module-grid">
+                    {year.modules.map((m) => (
+                      <div className="academy-module-row" key={m.num}>
+                        <div className="academy-module-row-left">
+                          <span className="academy-module-num">{m.num}</span>
+                          <span>
+                            <span className="academy-module-title">{m.title}</span>
+                            {m.subtitle && (
+                              <span className="academy-module-subtitle"> — {m.subtitle}</span>
+                            )}
+                          </span>
+                        </div>
+                        <span className="academy-module-chevron" aria-hidden="true">›</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
+
+          {/* ── DEGREES 02 à 04 (accordéon) ── */}
+          {DEGREES_DATA.map((degree) => {
+            const isOpen = openDegree === degree.code
+            return (
+              <div
+                key={degree.code}
+                className={`academy-degree-collapsible ${isOpen ? 'is-open' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="academy-degree-toggle"
+                  onClick={() => toggleDegree(degree.code)}
+                  aria-expanded={isOpen}
+                >
+                  <span className="academy-degree-toggle-left">
+                    <span className="academy-degree-toggle-code">{degree.code}</span>
+                    <span className="academy-degree-toggle-title">{degree.title}</span>
+                  </span>
+                  <span className="academy-degree-toggle-right">
+                    <span className="academy-degree-toggle-meta">
+                      {degree.moduleCount} modules · {degree.duration}
+                    </span>
+                    <span className="academy-degree-toggle-chevron" aria-hidden="true">
+                      <Icon size={16}>{BADGE_ICONS.chevronDown}</Icon>
+                    </span>
+                  </span>
+                </button>
+
+                <div className="academy-degree-content">
+                  <div className="academy-degree-content-inner">
+                    <div className="academy-degree-content-pad">
+                      <div className="academy-degree-warning">
+                        <span className="academy-degree-warning-icon">
+                          <Icon size={14}>{BADGE_ICONS.warning}</Icon>
+                        </span>
+                        <span className="academy-degree-warning-text">
+                          <strong>Prérequis obligatoire.</strong> Avant de passer à ce Degree,
+                          vous devez avoir <strong>validé successivement tous les Degrees précédents</strong>.
+                          L'accès à ce niveau est conditionné à la réussite complète du parcours antérieur.
+                        </span>
+                      </div>
+
+                      <div className="academy-module-block">
+                        <div className="academy-degree-card">
+                          <div>
+                            <div className="academy-degree-card-top">{degree.code}</div>
+                            <div className="academy-degree-card-title">{degree.title}</div>
+                          </div>
+                          <div className="academy-degree-card-meta">
+                            <div className="academy-degree-card-meta-item">
+                              <Icon size={14}>{BADGE_ICONS.modules}</Icon> {degree.moduleCount} modules
+                            </div>
+                            <div className="academy-degree-card-meta-item">
+                              <Icon size={14}>{BADGE_ICONS.duration}</Icon> {degree.duration}
+                            </div>
+                            <div className="academy-degree-card-meta-item">
+                              <Icon size={14}>{BADGE_ICONS.certificate}</Icon> Certification
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="academy-module-list-label">
+                            Les {degree.moduleCount} modules du {degree.code}
+                          </div>
+
+                          {degree.yearsData.map((year) => (
+                            <div className="academy-year-block" key={year.label}>
+                              <div className="academy-year-label">
+                                <span>{year.label}</span>
+                                <span className="academy-year-range">{year.range}</span>
+                              </div>
+                              <div className="academy-module-grid">
+                                {year.modules.map((m) => (
+                                  <div className="academy-module-row" key={m.num}>
+                                    <div className="academy-module-row-left">
+                                      <span className="academy-module-num">{m.num}</span>
+                                      <span>
+                                        <span className="academy-module-title">{m.title}</span>
+                                        {m.subtitle && (
+                                          <span className="academy-module-subtitle"> — {m.subtitle}</span>
+                                        )}
+                                      </span>
+                                    </div>
+                                    <span className="academy-module-chevron" aria-hidden="true">›</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </section>
 
