@@ -1,18 +1,60 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buildMainUrl } from '../lib/urls'
+import theme from '../styles/theme.module.css'
+import styles from '../styles/StoreHeader.module.css'
+
+const NAV_LINKS = [
+  { to: '/boutiques', label: 'Boutiques' },
+  { to: '/produits', label: 'Produits' },
+]
 
 export default function StoreHeader() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  const closeMenu = () => setIsOpen(false)
+
   return (
-    <header style={{ background: '#fff', borderBottom: '1px solid #E5E7EB', padding: '16px 32px' }}>
-      <div style={{ maxWidth: 1280, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Link to="/" style={{ fontSize: 18, fontWeight: 800, color: '#111', textDecoration: 'none' }}>
-          AFRIGNITY Market
+    <header className={`${theme.storeTheme} ${styles.header}`}>
+      <div className={styles.bar}>
+        <Link to="/" className={styles.logo} onClick={closeMenu}>
+          AFRIGNITY <span className={styles.logoAccent}>Market</span>
         </Link>
-        <nav style={{ display: 'flex', gap: 20, fontSize: 14 }}>
-          <Link to="/boutiques" style={{ color: '#111', textDecoration: 'none' }}>Boutiques</Link>
-          <Link to="/produits" style={{ color: '#111', textDecoration: 'none' }}>Produits</Link>
-          <Link to="/vendeur" style={{ color: '#7C4DEA', fontWeight: 700, textDecoration: 'none' }}>Espace vendeur</Link>
-          <a href={buildMainUrl('/')} style={{ color: '#6B7280', textDecoration: 'none' }}>← Site principal</a>
+
+        <button
+          type="button"
+          className={styles.menuToggle}
+          aria-expanded={isOpen}
+          aria-controls="store-nav"
+          aria-label={isOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          <span
+            className={`${styles.menuIcon} ${isOpen ? styles.menuIconOpen : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        <nav
+          id="store-nav"
+          className={`${styles.nav} ${isOpen ? styles.navOpen : ''}`}
+        >
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={styles.navLink}
+              onClick={closeMenu}
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Link to="/vendeur" className={styles.navCta} onClick={closeMenu}>
+            Espace vendeur
+          </Link>
+          <a href={buildMainUrl('/')} className={styles.navSecondary}>
+            ← Site principal
+          </a>
         </nav>
       </div>
     </header>
