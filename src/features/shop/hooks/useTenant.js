@@ -1,15 +1,24 @@
 import { useEffect, useState } from 'react'
 
-const BASE_DOMAIN = import.meta.env.VITE_BASE_DOMAIN || 'afrignity-market.online'
-const STORE_PREFIX = 'store'
+const STORE_SEGMENT = 'store'
+
+// Liste des domaines "racine" reconnus (utilisée seulement en fallback)
+const KNOWN_ROOT_DOMAINS = [
+  'afrignity-market.online',
+  'afrignity-market.com',
+  'afrignity-market.shop',
+]
 
 /**
  * Détecte le slug du tenant depuis l'hostname.
  *
  * Formats supportés :
- *   - {slug}.store.afrignity-market.online   → tenant = slug
- *   - {slug}.lvh.me:5173                      → tenant = slug (dev)
- *   - localhost / afrignity-market.online     → tenant = null
+ *   - {slug}.store.{nimporte-quel-domaine}   → tenant = slug
+ *   - {slug}.lvh.me:5173                     → tenant = slug (dev)
+ *   - localhost / domaine racine             → tenant = null
+ *
+ * La détection se base sur le SEGMENT ".store." dans l'hostname,
+ * pas sur une variable d'environnement — plus robuste.
  */
 export default function useTenant() {
   const [tenantSlug, setTenantSlug] = useState(() => extractSlug())
@@ -29,26 +38,29 @@ function extractSlug() {
   if (typeof window === 'undefined') return null
 
   const host = window.location.hostname.toLowerCase()
+  const parts = host.split('.')
 
-  // Dev : *.lvh.me ou *.localhost
+  // ── Cas 1 : développement — *.lvh.me ou *.localtest.me
   if (host.endsWith('.lvh.me') || host.endsWith('.localtest.me')) {
-    const parts = host.split('.')
     if (parts.length >= 3) return cleanSlug(parts[0])
     return null
   }
 
-  // Production : *.store.{baseDomain}
-  const storeSuffix = `.${STORE_PREFIX}.${BASE_DOMAIN}`.toLowerCase()
-  if (host.endsWith(storeSuffix)) {
-    const slug = host.slice(0, -storeSuffix.length)
-    return cleanSlug(slug)
-  }
-
-  // Production alternatif : *.store.* (multi-TLD : .com, .online...)
-  const storeIdx = host.indexOf(`.${STORE_PREFIX}.`)
+  // ── Cas 2 : production — présence du segment ".store."
+  //     Le slug est TOUT ce qui précède ".store."
+  const storeIdx = host.indexOf(`.${STORE_SEGMENT}.`)
   if (storeIdx > 0) {
     const slug = host.slice(0, storeIdx)
     return cleanSlug(slug)
+  }
+
+  // ── Cas 3 : fallback — {slug}.{domaine connu}
+  //     (par ex. si un jour on autorise {slug}.afrignity-market.online sans ".store.")
+  const rootMatch = KNOWN_ROOT_DOMAINS.find((root) => host.endsWith(`.${root}`))
+  if (rootMatch) {
+    const prefix = host.slice(0, -(rootMatch.length + 1)) // enlève ".{root}"
+    // Si le préfixe ne contient plus de point, c'est un slug simple
+    if (prefix && !prefix.includes('.')) return cleanSlug(prefix)
   }
 
   return null
@@ -57,10 +69,14 @@ function extractSlug() {
 function cleanSlug(slug) {
   if (!slug) return null
   const cleaned = slug.trim().toLowerCase()
-  if (!cleaned || cleaned === 'www' || cleaned === 'admin' || cleaned === 'api') {
-    return null
-  }
-  // Un slug de boutique doit contenir au moins 1 caractère alphanum
+  if (!cleaned) return null
+
+  // Refuser les sous-domaines réservés
+  const RESERVED = ['www', 'admin', 'api', 'app', 'dashboard', 'store']
+  if (RESERVED.includes(cleaned)) return null
+
+  // Un slug valide = lettres minuscules, chiffres et tirets uniquement
   if (!/^[a-z0-9-]+$/.test(cleaned)) return null
+
   return cleaned
 }
