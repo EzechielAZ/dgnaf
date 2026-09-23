@@ -35,9 +35,18 @@ import AgeRestricted from './pages/AgeRestricted'
 import ForgotPassword from './features/auth/pages/ForgotPassword'
 import ResetPassword from './features/auth/pages/ResetPassword'
 
-
 // ⭐ Nouvelle page : ressources marketing par produit
 import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPage'
+
+// ⭐ Espace vendeur (shop)
+import {
+  ShopLayout,
+  ShopOnboarding,
+  ShopDashboard,
+  ShopSettingsPage,
+  ShopProductsPage,
+  ShopProductEditPage,
+} from './features/shop'
 
 function App() {
   return (
@@ -70,6 +79,16 @@ function App() {
               {/* Video Rewards : liste et lecteur direct */}
               <Route path="/video-rewards" element={<VideoRewardsPage />} />
               <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
+
+              {/* Espace vendeur */}
+              <Route path="/vendeur/creer" element={<ShopOnboarding />} />
+              <Route path="/vendeur" element={<ShopLayout />}>
+                <Route index element={<ShopDashboard />} />
+                <Route path="produits" element={<ShopProductsPage />} />
+                <Route path="produits/nouveau" element={<ShopProductEditPage />} />
+                <Route path="produits/:id" element={<ShopProductEditPage />} />
+                <Route path="parametres" element={<ShopSettingsPage />} />
+              </Route>
             </Route>
           </Route>
 
