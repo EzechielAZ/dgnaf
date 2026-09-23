@@ -4,46 +4,73 @@ import usePublicShops from '../hooks/usePublicShops'
 import useStoreProducts from '../hooks/useStoreProducts'
 import ShopCard from '../components/ShopCard'
 import StoreProductCard from '../components/StoreProductCard'
+import theme from '../styles/theme.module.css'
+import styles from '../styles/StoreHome.module.css'
 
 export default function StoreHome() {
-  const { shopsCount, productsCount } = useStoreStats()
-  const { items: shops } = usePublicShops({ limit: 8 })
-  const { items: products } = useStoreProducts({ limit: 8 })
+  const { shopsCount = 0, productsCount = 0 } = useStoreStats()
+  const { items: shops = [] } = usePublicShops({ limit: 8 })
+  const { items: products = [] } = useStoreProducts({ limit: 8 })
 
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '48px 32px' }}>
-      {/* Hero */}
-      <section style={{ textAlign: 'center', marginBottom: 60 }}>
-        <h1 style={{ fontSize: 40, fontWeight: 800, margin: 0, letterSpacing: '-0.03em' }}>
+    <div className={`${theme.storeTheme} ${styles.storeHome}`}>
+      <section className={styles.storeHero} aria-labelledby="store-hero-title">
+        <h1 id="store-hero-title" className={styles.storeHeroTitle}>
           Le marché des entrepreneurs africains
         </h1>
-        <p style={{ fontSize: 16, color: '#6B7280', marginTop: 12 }}>
+        <p className={styles.storeHeroSubtitle}>
           {shopsCount} boutiques · {productsCount} produits
         </p>
-        <div style={{ marginTop: 24, display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <Link to="/boutiques" style={{ padding: '12px 24px', background: '#7C4DEA', color: '#fff', textDecoration: 'none', borderRadius: 10, fontWeight: 700 }}>
+        <div className={styles.storeHeroActions}>
+          <Link to="/boutiques" className={`${styles.storeBtn} ${styles.storeBtnPrimary}`}>
             Explorer les boutiques
           </Link>
-          <Link to="/vendeur/creer" style={{ padding: '12px 24px', background: '#fff', color: '#111', border: '1px solid #E5E7EB', textDecoration: 'none', borderRadius: 10, fontWeight: 700 }}>
+          <Link to="/vendeur/creer" className={`${styles.storeBtn} ${styles.storeBtnSecondary}`}>
             Devenir vendeur
           </Link>
         </div>
       </section>
 
-      {/* Boutiques */}
-      <section style={{ marginBottom: 60 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 20 }}>Boutiques à découvrir</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-          {shops.map((s) => <ShopCard key={s.id} shop={s} />)}
+      <section className={styles.storeSection} aria-labelledby="store-shops-title">
+        <div className={styles.storeSectionHead}>
+          <h2 id="store-shops-title" className={styles.storeSectionTitle}>
+            Boutiques à découvrir
+          </h2>
+          <Link to="/boutiques" className={styles.storeSectionLink}>
+            Tout voir
+          </Link>
         </div>
+
+        {shops.length > 0 ? (
+          <div className={`${styles.storeGrid} ${styles.storeGridShops}`}>
+            {shops.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} />
+            ))}
+          </div>
+        ) : (
+          <p className={styles.storeEmpty}>Aucune boutique à afficher pour le moment.</p>
+        )}
       </section>
 
-      {/* Produits */}
-      <section>
-        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 20 }}>Produits populaires</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-          {products.map((p) => <StoreProductCard key={p.id} product={p} />)}
+      <section className={styles.storeSection} aria-labelledby="store-products-title">
+        <div className={styles.storeSectionHead}>
+          <h2 id="store-products-title" className={styles.storeSectionTitle}>
+            Produits populaires
+          </h2>
+          <Link to="/produits" className={styles.storeSectionLink}>
+            Tout voir
+          </Link>
         </div>
+
+        {products.length > 0 ? (
+          <div className={`${styles.storeGrid} ${styles.storeGridProducts}`}>
+            {products.map((product) => (
+              <StoreProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <p className={styles.storeEmpty}>Aucun produit à afficher pour le moment.</p>
+        )}
       </section>
     </div>
   )

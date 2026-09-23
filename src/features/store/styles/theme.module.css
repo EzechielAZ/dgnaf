@@ -1,0 +1,48 @@
+/*
+  Thème LIGHT forcé pour l'espace /store.
+  L'application est en dark par défaut : cette classe doit être posée
+  le plus haut possible dans l'arbre du module store — idéalement sur
+  le wrapper racine dans StoreLayout.jsx — pour que toutes les pages
+  et composants enfants héritent des tokens (les custom properties CSS
+  traversent la portée des modules sans problème) sans avoir à
+  réimporter ce fichier individuellement.
+
+  `color-scheme: light` force aussi le rendu natif du navigateur
+  (scrollbars, inputs, sélecteurs) en clair, même si l'OS/l'app
+  tournent en dark.
+*/
+
+.storeTheme {
+  color-scheme: light;
+
+  /* Neutres */
+  --store-bg: #FAFBFA;
+  --store-surface: #FFFFFF;
+  --store-border: #E6E5E1;
+  --store-ink: #16161A;
+  --store-ink-muted: #5C5C64;
+
+  /* Accent (or FXN désaturé — signature sobre, réservée aux prix/badges/liens) */
+  --store-accent: #B8860B;
+  --store-accent-ink: #7A5A08;
+
+  /* Action primaire (anthracite/noir — plus "mature" qu'un CTA saturé) */
+  --store-primary: #16161A;
+  --store-primary-hover: #000000;
+  --store-primary-ink: #FFFFFF;
+
+  /* Forme */
+  --store-radius-sm: 10px;
+  --store-radius-md: 14px;
+  --store-shadow-sm: 0 1px 2px rgba(16, 16, 20, 0.04);
+  --store-shadow-md: 0 12px 28px -16px rgba(16, 16, 20, 0.18);
+
+  /* Typo */
+  --store-font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --store-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  background: var(--store-bg);
+  color: var(--store-ink);
+  font-family: var(--store-font-body);
+  min-height: 100%;
+}
