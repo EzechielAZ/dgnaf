@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { buildMainUrl } from '../lib/urls'
 import theme from '../styles/theme.module.css'
-import styles from './StoreHeader.module.css'
+import styles from '../styles/StoreHeader.module.css'
 
 const NAV_LINKS = [
   { to: '/boutiques', label: 'Boutiques' },
