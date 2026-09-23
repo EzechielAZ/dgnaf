@@ -41,6 +41,9 @@
   --store-font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --store-font-body: 'Inter', system-ui, -apple-system, sans-serif;
 
+  /* Mouvement — courbe "decel" naturelle, à réutiliser sur toutes les transitions du module */
+  --store-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   background: var(--store-bg);
   color: var(--store-ink);
   font-family: var(--store-font-body);

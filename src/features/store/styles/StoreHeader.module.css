@@ -2,13 +2,13 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: 14px 16px;
+  padding: 8px 16px;
   background: transparent;
-  transition: padding 0.3s ease;
+  transition: padding 0.35s var(--store-ease);
 }
 
 .headerScrolled {
-  padding: 8px 16px;
+  padding: 6px 16px;
 }
 
 .bar {
@@ -18,20 +18,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px;
+  gap: 10px;
+  padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
-  transition: max-width 0.3s ease, padding 0.3s ease, background-color 0.3s ease,
-    border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: max-width 0.4s var(--store-ease), padding 0.35s var(--store-ease),
+    background-color 0.35s var(--store-ease), border-color 0.35s var(--store-ease),
+    box-shadow 0.35s var(--store-ease);
 }
 
-/* Scrollé : opaque, flottant, rétréci, arrondi */
+/* Scrollé : opaque, flottant, rétréci, arrondi — collapse léger, pas de saut */
 .headerScrolled .bar {
-  max-width: 880px;
-  padding: 8px 18px;
+  max-width: 860px;
+  padding: 6px 16px;
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
@@ -44,7 +45,7 @@
   align-items: baseline;
   gap: 4px;
   font-family: var(--store-font-display);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--store-ink);
@@ -59,7 +60,7 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 /* Recherche extensible */
@@ -73,7 +74,7 @@
   overflow: hidden;
   width: 0;
   margin-right: 0;
-  transition: width 0.25s ease, margin-right 0.25s ease;
+  transition: width 0.3s var(--store-ease), margin-right 0.3s var(--store-ease);
 }
 
 .searchInputWrapOpen {
@@ -83,7 +84,7 @@
 
 .searchInput {
   width: 140px;
-  height: 38px;
+  height: 34px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--store-border);
@@ -115,23 +116,25 @@
   border: none;
   color: var(--store-ink);
   cursor: pointer;
+  transition: background-color 0.2s var(--store-ease);
 }
 
 .searchToggle:hover {
   background: var(--store-bg);
 }
 
-/* Burger — mobile uniquement */
+/* Burger — mobile uniquement, même gabarit que la recherche */
 .menuToggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   background: none;
   border: none;
-  border-radius: var(--store-radius-sm);
+  border-radius: 999px;
   cursor: pointer;
+  transition: background-color 0.2s var(--store-ease);
 }
 
 .menuToggle:hover {
@@ -141,10 +144,10 @@
 .menuIcon {
   position: relative;
   display: block;
-  width: 20px;
-  height: 2px;
+  width: 18px;
+  height: 1.6px;
   background: var(--store-ink);
-  transition: background-color 0.15s ease;
+  transition: background-color 0.2s var(--store-ease);
 }
 
 .menuIcon::before,
@@ -152,20 +155,20 @@
   content: '';
   position: absolute;
   left: 0;
-  width: 20px;
-  height: 2px;
+  width: 18px;
+  height: 1.6px;
   background: var(--store-ink);
-  transition: transform 0.2s ease, top 0.2s ease;
+  transition: transform 0.3s var(--store-ease), top 0.3s var(--store-ease);
 }
 
-.menuIcon::before { top: -6px; }
-.menuIcon::after { top: 6px; }
+.menuIcon::before { top: -5px; }
+.menuIcon::after { top: 5px; }
 
 .menuIconOpen { background: transparent; }
 .menuIconOpen::before { top: 0; transform: rotate(45deg); }
 .menuIconOpen::after { top: 0; transform: rotate(-45deg); }
 
-/* Nav — panneau flottant sur mobile */
+/* Nav — panneau flottant sur mobile : fondu + léger glissement, pas de scale mécanique */
 .nav {
   position: absolute;
   top: calc(100% + 8px);
@@ -173,22 +176,21 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   background: var(--store-surface);
   border: 1px solid var(--store-border);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: var(--store-shadow-md);
-  padding: 10px;
-  transform: scaleY(0.95) translateY(-4px);
-  transform-origin: top;
+  padding: 8px;
   opacity: 0;
+  transform: translateY(-6px);
   pointer-events: none;
-  transition: transform 0.18s ease, opacity 0.18s ease;
+  transition: opacity 0.22s var(--store-ease), transform 0.22s var(--store-ease);
 }
 
 .navOpen {
-  transform: scaleY(1) translateY(0);
   opacity: 1;
+  transform: translateY(0);
   pointer-events: auto;
 }
 
@@ -197,20 +199,21 @@
 .navSecondary {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-family: var(--store-font-body);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+  transition: background-color 0.2s var(--store-ease);
 }
 
 .navLink { color: var(--store-ink); }
 .navLink:hover { background: var(--store-bg); }
 
 .navCta {
-  margin-top: 4px;
+  margin-top: 2px;
   justify-content: center;
   background: var(--store-primary);
   color: var(--store-primary-ink);
@@ -220,7 +223,7 @@
 
 .navSecondary {
   color: var(--store-ink-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .navLink:focus-visible,
@@ -233,16 +236,18 @@
   outline-offset: 2px;
 }
 
-/* Desktop (≥768px) : nav inline, burger masqué, header plus aéré */
+/* Desktop (≥768px) : nav inline, burger masqué, un peu plus d'air sans épaissir */
 @media (min-width: 768px) {
-  .header { padding: 16px 24px; }
-  .headerScrolled { padding: 10px 24px; }
-  .bar { padding: 12px 24px; }
-  .headerScrolled .bar { padding: 10px 26px; max-width: 960px; }
+  .header { padding: 10px 24px; }
+  .headerScrolled { padding: 7px 24px; }
+  .bar { padding: 7px 22px; }
+  .headerScrolled .bar { padding: 7px 24px; max-width: 940px; }
 
   .menuToggle { display: none; }
 
-  .actions { gap: 20px; }
+  .logo { font-size: 16px; }
+
+  .actions { gap: 18px; }
 
   .searchInputWrapOpen { width: 200px; }
   .searchInput { width: 200px; }
@@ -251,14 +256,14 @@
     position: static;
     flex-direction: row;
     align-items: center;
-    gap: 24px;
+    gap: 22px;
     background: transparent;
     border: none;
     border-radius: 0;
     box-shadow: none;
     padding: 0;
-    transform: none;
     opacity: 1;
+    transform: none;
     pointer-events: auto;
   }
 
@@ -275,7 +280,6 @@
     background: none;
     color: var(--store-accent-ink);
     font-weight: 700;
-    border-radius: 0;
   }
   .navCta:hover {
     background: none;
@@ -290,7 +294,11 @@
   .searchInputWrap,
   .menuIcon,
   .menuIcon::before,
-  .menuIcon::after {
+  .menuIcon::after,
+  .menuToggle,
+  .searchToggle,
+  .navLink,
+  .navCta {
     transition: none !important;
   }
 }
