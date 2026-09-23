@@ -46,6 +46,7 @@ import {
   ShopSettingsPage,
   ShopProductsPage,
   ShopProductEditPage,
+  TenantRouter,
 } from './features/shop'
 
 function App() {
@@ -53,75 +54,77 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AuthProvider>
-        <Routes>
-          {/* Routes publiques avec layout principal */}
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Accueil />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/download/:token" element={<DownloadPage />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/logout" element={<Logout />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/ref/:module/:code" element={<ReferralRedirect />} />
-          </Route>
-
-          {/* Routes protégées avec layout principal */}
-          <Route element={<ProtectedRoute />}>
+        <TenantRouter>
+          <Routes>
+            {/* Routes publiques avec layout principal */}
             <Route element={<MainLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/videos" element={<VideosPage />} />
-              <Route path="/videos/:id" element={<VideoWatchPage />} />
-              <Route path="/parrainage" element={<ReferralPage />} />
-              <Route path="/boutique" element={<ShopPage />} />
-              <Route path="/gains" element={<GainsPage />} />
+              <Route path="/" element={<Accueil />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/download/:token" element={<DownloadPage />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/logout" element={<Logout />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/ref/:module/:code" element={<ReferralRedirect />} />
+            </Route>
 
-              {/* Video Rewards : liste et lecteur direct */}
-              <Route path="/video-rewards" element={<VideoRewardsPage />} />
-              <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
+            {/* Routes protégées avec layout principal */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<MainLayout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/videos" element={<VideosPage />} />
+                <Route path="/videos/:id" element={<VideoWatchPage />} />
+                <Route path="/parrainage" element={<ReferralPage />} />
+                <Route path="/boutique" element={<ShopPage />} />
+                <Route path="/gains" element={<GainsPage />} />
 
-              {/* Espace vendeur */}
-              <Route path="/vendeur/creer" element={<ShopOnboarding />} />
-              <Route path="/vendeur" element={<ShopLayout />}>
-                <Route index element={<ShopDashboard />} />
-                <Route path="produits" element={<ShopProductsPage />} />
-                <Route path="produits/nouveau" element={<ShopProductEditPage />} />
-                <Route path="produits/:id" element={<ShopProductEditPage />} />
-                <Route path="parametres" element={<ShopSettingsPage />} />
+                {/* Video Rewards : liste et lecteur direct */}
+                <Route path="/video-rewards" element={<VideoRewardsPage />} />
+                <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
+
+                {/* Espace vendeur */}
+                <Route path="/vendeur/creer" element={<ShopOnboarding />} />
+                <Route path="/vendeur" element={<ShopLayout />}>
+                  <Route index element={<ShopDashboard />} />
+                  <Route path="produits" element={<ShopProductsPage />} />
+                  <Route path="produits/nouveau" element={<ShopProductEditPage />} />
+                  <Route path="produits/:id" element={<ShopProductEditPage />} />
+                  <Route path="parametres" element={<ShopSettingsPage />} />
+                </Route>
               </Route>
             </Route>
-          </Route>
 
-          {/* Routes protégées sans header/footer (layout vide) */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<EmptyLayout />}>
-              <Route path="/produit/:id" element={<ProductPage />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/panier" element={<CartPageMobile />} />
-              <Route path="/checkout/:orderId" element={<CheckoutPage />} />
-              <Route path="/commandes" element={<OrdersListScreen />} />
-              <Route path="/commandes/:id" element={<OrderDetailScreen />} />
-              <Route path="/support" element={<SupportPage />} />
-              <Route path="/support/nouveau" element={<NewTicketPage />} />
-              <Route path="/support/ticket/:id" element={<TicketPage />} />
+            {/* Routes protégées sans header/footer (layout vide) */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<EmptyLayout />}>
+                <Route path="/produit/:id" element={<ProductPage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/panier" element={<CartPageMobile />} />
+                <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+                <Route path="/commandes" element={<OrdersListScreen />} />
+                <Route path="/commandes/:id" element={<OrderDetailScreen />} />
+                <Route path="/support" element={<SupportPage />} />
+                <Route path="/support/nouveau" element={<NewTicketPage />} />
+                <Route path="/support/ticket/:id" element={<TicketPage />} />
 
-              {/* Routes pour la vérification d'âge */}
-              <Route path="/complete-profile" element={<CompleteProfile />} />
-              <Route path="/age-restricted" element={<AgeRestricted />} />
+                {/* Routes pour la vérification d'âge */}
+                <Route path="/complete-profile" element={<CompleteProfile />} />
+                <Route path="/age-restricted" element={<AgeRestricted />} />
 
-              {/* ⭐ Ressources marketing par produit */}
-              <Route path="/marketing" element={<MarketingHub />} />
-              <Route path="/produit/:productId/ressources-marketing" element={<ProductMarketingPage />} />
+                {/* ⭐ Ressources marketing par produit */}
+                <Route path="/marketing" element={<MarketingHub />} />
+                <Route path="/produit/:productId/ressources-marketing" element={<ProductMarketingPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Routes admin (protégées + layout principal) */}
-          <Route element={<ProtectedRoute requiredRole="admin" />}>
-            <Route element={<MainLayout />}>
-              {/* Futures routes admin ici */}
+            {/* Routes admin (protégées + layout principal) */}
+            <Route element={<ProtectedRoute requiredRole="admin" />}>
+              <Route element={<MainLayout />}>
+                {/* Futures routes admin ici */}
+              </Route>
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </TenantRouter>
       </AuthProvider>
     </BrowserRouter>
   )
