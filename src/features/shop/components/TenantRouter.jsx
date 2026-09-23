@@ -1,16 +1,22 @@
 import useTenant from '../hooks/useTenant'
 import ShopStorefront from '../pages/ShopStorefront'
+import { StoreApp } from '../../store'
 
 /**
  * Routeur conditionnel multi-tenant.
- * - Si l'hostname correspond à un sous-domaine boutique → affiche la vitrine
- * - Sinon → laisse passer le contenu normal (children)
+ *  - mode 'main'  → site principal (children)
+ *  - mode 'store' → hub marketplace
+ *  - mode 'shop'  → vitrine boutique
  */
 export default function TenantRouter({ children }) {
-  const tenantSlug = useTenant()
+  const tenant = useTenant()
 
-  if (tenantSlug) {
-    return <ShopStorefront slug={tenantSlug} />
+  if (tenant.mode === 'shop' && tenant.slug) {
+    return <ShopStorefront slug={tenant.slug} />
+  }
+
+  if (tenant.mode === 'store') {
+    return <StoreApp />
   }
 
   return children

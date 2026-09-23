@@ -1,82 +1,83 @@
 import { useEffect, useState } from 'react'
 
-const STORE_SEGMENT = 'store'
-
-// Liste des domaines "racine" reconnus (utilisée seulement en fallback)
 const KNOWN_ROOT_DOMAINS = [
   'afrignity-market.online',
   'afrignity-market.com',
   'afrignity-market.shop',
 ]
 
+const RESERVED_SUBDOMAINS = ['www', 'admin', 'api', 'app', 'dashboard']
+
 /**
- * Détecte le slug du tenant depuis l'hostname.
- *
- * Formats supportés :
- *   - {slug}.store.{nimporte-quel-domaine}   → tenant = slug
- *   - {slug}.lvh.me:5173                     → tenant = slug (dev)
- *   - localhost / domaine racine             → tenant = null
- *
- * La détection se base sur le SEGMENT ".store." dans l'hostname,
- * pas sur une variable d'environnement — plus robuste.
+ * Retourne { mode, slug }
+ *   - mode = 'main'  → site principal
+ *   - mode = 'store' → hub marketplace (store.afrignity-market.online)
+ *   - mode = 'shop'  → vitrine boutique ({slug}.store.afrignity-market.online)
+ *   - slug = slug de la boutique si mode === 'shop', sinon null
  */
 export default function useTenant() {
-  const [tenantSlug, setTenantSlug] = useState(() => extractSlug())
+  const [tenant, setTenant] = useState(() => extractTenant())
 
   useEffect(() => {
     function handlePopState() {
-      setTenantSlug(extractSlug())
+      setTenant(extractTenant())
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  return tenantSlug
+  return tenant
 }
 
-function extractSlug() {
-  if (typeof window === 'undefined') return null
+function extractTenant() {
+  if (typeof window === 'undefined') return { mode: 'main', slug: null }
 
   const host = window.location.hostname.toLowerCase()
-  const parts = host.split('.')
 
-  // ── Cas 1 : développement — *.lvh.me ou *.localtest.me
+  // ── Dev : *.lvh.me ou *.localtest.me
   if (host.endsWith('.lvh.me') || host.endsWith('.localtest.me')) {
-    if (parts.length >= 3) return cleanSlug(parts[0])
-    return null
+    const parts = host.split('.')
+    if (parts.length >= 3) {
+      const sub = parts[0]
+      if (sub === 'store') return { mode: 'store', slug: null }
+      return { mode: 'shop', slug: cleanSlug(sub) }
+    }
+    return { mode: 'main', slug: null }
   }
 
-  // ── Cas 2 : production — présence du segment ".store."
-  //     Le slug est TOUT ce qui précède ".store."
-  const storeIdx = host.indexOf(`.${STORE_SEGMENT}.`)
+  // ── Prod : {slug}.store.{domaine} ou store.{domaine}
+  const storeIdx = host.indexOf('.store.')
   if (storeIdx > 0) {
-    const slug = host.slice(0, storeIdx)
-    return cleanSlug(slug)
+    const prefix = host.slice(0, storeIdx)
+    // store.afrignity-market.online → prefix = "store"? Non : on est dans ".store." donc prefix ≠ store
+    return { mode: 'shop', slug: cleanSlug(prefix) }
   }
 
-  // ── Cas 3 : fallback — {slug}.{domaine connu}
-  //     (par ex. si un jour on autorise {slug}.afrignity-market.online sans ".store.")
-  const rootMatch = KNOWN_ROOT_DOMAINS.find((root) => host.endsWith(`.${root}`))
-  if (rootMatch) {
-    const prefix = host.slice(0, -(rootMatch.length + 1)) // enlève ".{root}"
-    // Si le préfixe ne contient plus de point, c'est un slug simple
-    if (prefix && !prefix.includes('.')) return cleanSlug(prefix)
+  // ── Prod : store.{domaine}
+  for (const root of KNOWN_ROOT_DOMAINS) {
+    if (host === `store.${root}`) {
+      return { mode: 'store', slug: null }
+    }
   }
 
-  return null
+  // ── Prod : {slug}.{domaine} (sans .store.)
+  for (const root of KNOWN_ROOT_DOMAINS) {
+    if (host.endsWith(`.${root}`)) {
+      const prefix = host.slice(0, -(root.length + 1))
+      if (!prefix.includes('.') && !RESERVED_SUBDOMAINS.includes(prefix)) {
+        return { mode: 'shop', slug: cleanSlug(prefix) }
+      }
+    }
+  }
+
+  return { mode: 'main', slug: null }
 }
 
 function cleanSlug(slug) {
   if (!slug) return null
   const cleaned = slug.trim().toLowerCase()
   if (!cleaned) return null
-
-  // Refuser les sous-domaines réservés
-  const RESERVED = ['www', 'admin', 'api', 'app', 'dashboard', 'store']
-  if (RESERVED.includes(cleaned)) return null
-
-  // Un slug valide = lettres minuscules, chiffres et tirets uniquement
+  if (RESERVED_SUBDOMAINS.includes(cleaned)) return null
   if (!/^[a-z0-9-]+$/.test(cleaned)) return null
-
   return cleaned
 }

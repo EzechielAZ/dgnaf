@@ -1,0 +1,36 @@
+import { useCallback, useEffect, useState } from 'react'
+import { listPublicShops } from '../services/storeService'
+
+export default function usePublicShops({ limit = 24, search = null, categoryId = null } = {}) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [offset, setOffset] = useState(0)
+
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await listPublicShops({ limit, offset, search, categoryId })
+      setData(res)
+    } catch (err) {
+      setError(err)
+      setData({ items: [], total: 0 })
+    } finally {
+      setLoading(false)
+    }
+  }, [limit, offset, search, categoryId])
+
+  useEffect(() => { refresh() }, [refresh])
+
+  return {
+    items: data?.items || [],
+    total: data?.total || 0,
+    limit,
+    offset,
+    setOffset,
+    loading,
+    error,
+    refresh,
+  }
+}
