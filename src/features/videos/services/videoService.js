@@ -13,54 +13,33 @@ export const videoService = {
     return age >= 18
   },
 
-  // Récupère toutes les vidéos disponibles pour l'utilisateur (avec filtrage d'âge)
+  // Récupère toutes les vidéos disponibles via la RPC séquentielle
+  // + retourne la config du parcours (feature_enabled, sequence_started, ...)
   async getAvailableVideos(userId) {
-    const today = new Date().toISOString()
+    const { data: rpcData, error: rpcError } = await supabase.rpc('get_my_available_videos', {
+      p_user_id: userId,
+    })
+    if (rpcError) return { data: null, error: rpcError }
+    if (!rpcData?.success) {
+      return { data: null, error: { message: rpcData?.errors?.[0] || 'Erreur' } }
+    }
 
-    // Récupérer la date de naissance de l'utilisateur
-    const { data: user, error: userError } = await supabase
+    // Filtre âge (comme avant)
+    const { data: user } = await supabase
       .from('users')
       .select('date_naissance')
       .eq('id', userId)
       .single()
-    if (userError) return { data: null, error: userError }
-
     const isAdult = this.checkAdult(user?.date_naissance)
 
-    // Requête de base : vidéos publiées, non expirées (hebdomadaires)
-    let query = supabase
-      .from('videos')
-      .select('*')
-      .eq('statut', 'publie')
-      .or(`type.eq.permanente,and(type.eq.hebdomadaire,date_expiration.gt.${today},date_publication.lt.${today})`)
-      .order('date_publication', { ascending: false })
+    let items = rpcData.items || []
+    if (!isAdult) items = items.filter(v => !v.restricted)
 
-    const { data, error } = await query
-    if (error) return { data: null, error }
-
-    // Filtrer les vidéos restreintes si l'utilisateur n'est pas majeur
-    let filtered = data
-    if (!isAdult) {
-      filtered = data.filter(v => !v.restricted)
-    }
-
-    // Marquer les vidéos déjà regardées
-    const { data: watches, error: watchesError } = await supabase
-      .from('video_watches')
-      .select('video_id')
-      .eq('user_id', userId)
-    if (watchesError) return { data: null, error: watchesError }
-
-    const watchedIds = new Set(watches.map(w => w.video_id))
-    const videosWithStatus = filtered.map(video => ({
-      ...video,
-      alreadyWatched: watchedIds.has(video.id)
-    }))
-
-    return { data: videosWithStatus, error: null }
+    return { data: items, error: null, config: rpcData.config || null }
   },
 
   // Récupère une vidéo spécifique avec vérification d'âge
+  // NOTE: `select('*')` inclut `sequence_position` automatiquement
   async getVideoById(videoId, userId) {
     const { data: video, error } = await supabase
       .from('videos')
@@ -97,7 +76,8 @@ export const videoService = {
       data: {
         ...video,
         alreadyWatched: !!watch,
-        watchData: watch
+        watchData: watch,
+        sequence_position: video.sequence_position ?? null,
       },
       error: null
     }
@@ -125,7 +105,7 @@ export const videoService = {
     return { data: settings, error: null }
   },
 
-  // Enregistre un visionnage en utilisant la RPC (logique métier centralisée)
+  // Enregistre un visionnage via RPC
   async recordWatch(userId, videoId, tempsRegarde) {
     const { data, error } = await supabase.rpc('record_video_watch', {
       p_user_id: userId,
@@ -147,7 +127,7 @@ export const videoService = {
     return
   },
 
-  // Vérifie si l'utilisateur peut regarder la vidéo (âge + expiration + déjà vu optionnel)
+  // Vérifie si l'utilisateur peut regarder la vidéo
   async canWatch(videoId, userId) {
     const { data: video, error } = await supabase
       .from('videos')
@@ -171,15 +151,17 @@ export const videoService = {
     }
 
     // Vérifier expiration pour vidéo hebdomadaire
+    // null = pas d'expiration (séquentielles) → autorisé
     if (video.type === 'hebdomadaire') {
-      const now = new Date()
-      const expiration = new Date(video.date_expiration)
-      if (now > expiration) {
-        return { canWatch: false, reason: 'Cette vidéo a expiré' }
+      if (video.date_expiration) {
+        const now = new Date()
+        const expiration = new Date(video.date_expiration)
+        if (now > expiration) {
+          return { canWatch: false, reason: 'Cette vidéo a expiré' }
+        }
       }
     }
 
-    // La vérification "déjà regardée" est déléguée à la RPC (selon allow_multiple)
     return { canWatch: true, reason: null }
   }
 }

@@ -11,12 +11,11 @@ const FILTERS = [
 ]
 
 export default function VideosPage() {
-  const { videos, loading, error, loadVideos } = useVideos()
+  const { videos, loading, error, loadVideos, sequenceConfig } = useVideos()   // ✅ AJOUT
   const { user, isAdult, isProfileComplete } = useAuthContext()
   const [activeFilter, setActiveFilter] = useState('hebdomadaire')
   const userHasChosen = useRef(false)
 
-  // Vidéos visibles selon l'âge (avant filtre par type), pour calculer les compteurs par onglet
   const ageFilteredVideos = useMemo(() => {
     if (!videos) return videos
     if (!isAdult() || !isProfileComplete()) {
@@ -25,7 +24,6 @@ export default function VideosPage() {
     return videos
   }, [videos, isAdult, isProfileComplete])
 
-  // Nombre de vidéos disponibles par filtre
   const countsByFilter = useMemo(() => {
     const counts = {}
     FILTERS.forEach(f => {
@@ -36,8 +34,6 @@ export default function VideosPage() {
     return counts
   }, [ageFilteredVideos])
 
-  // Si le filtre actif est vide et que l'utilisateur n'a pas choisi manuellement,
-  // bascule automatiquement sur le premier filtre non-vide
   useEffect(() => {
     if (!ageFilteredVideos || userHasChosen.current) return
 
@@ -55,7 +51,6 @@ export default function VideosPage() {
     setActiveFilter(id)
   }
 
-  // Filtrer les vidéos selon l'âge et le filtre sélectionné
   const filteredVideos = useMemo(() => {
     if (!ageFilteredVideos) return ageFilteredVideos
 
@@ -138,7 +133,21 @@ export default function VideosPage() {
             </div>
           </div>
 
-          <VideoList videos={filteredVideos} loading={loading} error={error} />
+          {/* ✅ NOUVEAU : bannière Parcours actif */}
+          {sequenceConfig?.feature_enabled && sequenceConfig?.sequence_started && (
+            <div className="vp-sequence-banner">
+              <span className="vp-sequence-dot" />
+              Parcours actif — suivez les vidéos dans l'ordre
+            </div>
+          )}
+
+          {/* ✅ AJOUT : prop sequenceConfig passée au VideoList */}
+          <VideoList
+            videos={filteredVideos}
+            loading={loading}
+            error={error}
+            sequenceConfig={sequenceConfig}
+          />
 
         </main>
       </div>
@@ -373,6 +382,29 @@ const PAGE_CSS = `
     display: none;
   }
 
+  /* ── Bannière Parcours actif ── */
+  .vp-sequence-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: rgba(108,63,200,0.06);
+    border: 1px solid rgba(108,63,200,0.15);
+    border-radius: 12px;
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    color: rgba(255,255,255,0.7);
+  }
+  .vp-sequence-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #A78BFA;
+    box-shadow: 0 0 6px #A78BFA;
+    flex-shrink: 0;
+  }
+
   @media (max-width: 640px) {
     .vp-main             { padding: 16px 12px; }
     .vp-top              { display: none; }
@@ -380,5 +412,6 @@ const PAGE_CSS = `
     .vp-filter-btn       { flex: 1; justify-content: center; padding: 7px 8px; }
     .vp-filter-label     { font-size: 11px; }
     .vp-age-warning      { font-size: 12px; padding: 10px; }
+    .vp-sequence-banner  { font-size: 12px; padding: 10px 12px; }
   }
 `

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'sonner'
 import { AuthProvider } from './shared/contexts/AuthContext'
 
 // Layouts
@@ -6,6 +7,7 @@ import MainLayout from './shared/components/Layout/MainLayout'
 import EmptyLayout from './shared/components/Layout/EmptyLayout'
 import ProtectedRoute from './shared/components/ProtectedRoute'
 import ScrollToTop from './shared/components/ScrollToTop'
+import CommunityPopup from './shared/components/CommunityPopup/CommunityPopup'
 
 // Imports directs
 import { Login, Register, Logout } from './features/auth'
@@ -49,10 +51,30 @@ import {
   TenantRouter,
 } from './features/shop'
 
+// ⭐ Admin
+import AdminGuard from './features/admin/components/AdminGuard'
+import AdminLayout from './features/admin/components/AdminLayout'
+import AdminDashboard from './features/admin/pages/AdminDashboard'
+import AdminVideos from './features/admin/pages/AdminVideos'
+import AdminProducts from './features/admin/pages/AdminProducts'
+import AdminSettings from './features/admin/pages/AdminSettings'
+
 function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <Toaster
+        position="top-right"
+        richColors
+        closeButton
+        toastOptions={{
+          style: {
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif',
+            borderRadius: '10px',
+          },
+        }}
+      />
+      <CommunityPopup />
       <AuthProvider>
         <TenantRouter>
           <Routes>
@@ -117,11 +139,19 @@ function App() {
               </Route>
             </Route>
 
-            {/* Routes admin (protégées + layout principal) */}
-            <Route element={<ProtectedRoute requiredRole="admin" />}>
-              <Route element={<MainLayout />}>
-                {/* Futures routes admin ici */}
-              </Route>
+            {/* ⭐ Routes admin — layout dédié, sans MainLayout */}
+            <Route
+              path="/admin"
+              element={
+                <AdminGuard>
+                  <AdminLayout />
+                </AdminGuard>
+              }
+            >
+              <Route index element={<AdminDashboard />} />
+              <Route path="videos" element={<AdminVideos />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="settings" element={<AdminSettings />} />
             </Route>
           </Routes>
         </TenantRouter>

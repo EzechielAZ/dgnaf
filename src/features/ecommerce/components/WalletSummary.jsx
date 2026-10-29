@@ -1,15 +1,8 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useMoney } from '../../../shared/hooks/useMoney'
 import CommissionsAccessDenied from './CommissionsAccessDenied'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmtAmount = (v, currency, xofToUsd) => {
-  const n = Number(v) || 0
-  if (currency === 'USD') {
-    return `$${(n * xofToUsd).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-  return `${n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} XOF`
-}
 const fmtPts = (v) => (Number(v) || 0).toLocaleString('fr-FR')
 const fmtDate = (d) => d
   ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -79,15 +72,25 @@ const TX_ICON_CFG = {
   bonus: { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.15)', color: '#F59E0B' },
 }
 
-const TxRow = ({ tx, type, fmt }) => {
+// fmtAgc  : montant USD → string AGC (pour les conversions)
+// fmtFiat : montant USD → string XOF/USD selon toggle (pour le reste)
+const TxRow = ({ tx, type, fmtAgc, fmtFiat }) => {
   const cfg = TX_ICON_CFG[type] || TX_ICON_CFG.retrait
 
-  const label = {
-    conversion: `${fmtPts(tx.points_utilises)} pts → ${fmt(tx.montant_usd)}`,
-    commission: `Commission Niv.${tx.commission?.niveau ?? '?'} · ${fmt(tx.montant_usd)}`,
-    retrait: `Retrait ${fmt(tx.montant_usd)}`,
-    bonus: `Bonus ${fmt(tx.montant_usd)}`,
-  }[type] ?? fmt(tx.montant_usd)
+  const label = (() => {
+    switch (type) {
+      case 'conversion':
+        return `${fmtPts(tx.points_utilises)} pts → ${fmtAgc(tx.montant_usd)}`
+      case 'commission':
+        return `Commission Niv.${tx.commission?.niveau ?? '?'} · ${fmtFiat(tx.montant_usd)}`
+      case 'retrait':
+        return `Retrait ${fmtFiat(tx.montant_usd)}`
+      case 'bonus':
+        return `Bonus ${fmtFiat(tx.montant_usd)}`
+      default:
+        return fmtFiat(tx.montant_usd)
+    }
+  })()
 
   return (
     <div className="ws-tx-row">
@@ -119,13 +122,16 @@ const StatStrip = ({ items }) => (
   </div>
 )
 
-// ─── Convert Modal ────────────────────────────────────────────────────────────
-function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) {
+// ─── Convert Modal (AGC exclusif) ─────────────────────────────────────────────
+function ConvertModal({ userPoints, onConfirm, onClose, loading, error }) {
+  const { formatAs } = useMoney()
   const [points, setPoints] = useState('')
   const parsed = parseInt(points) || 0
-  const usd = parsed > 0 ? (parsed / rate).toFixed(2) : '0.00'
   const insufficient = parsed > userPoints
   const belowMin = parsed > 0 && parsed < 10
+
+  // 1 pt = 1 AGC → on affiche en AGC
+  const received = formatAs(parsed, 'points', 'AGC')
 
   return (
     <div className="ws-overlay" onClick={() => !loading && onClose()}>
@@ -136,8 +142,10 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
             <IconConvert size={17} />
           </div>
           <div>
-            <h3 className="ws-modal-title">Convertir des points</h3>
-            <p className="ws-modal-sub">{fmtPts(rate)} pts = 1 USD · Solde : {fmtPts(userPoints)} pts</p>
+            <h3 className="ws-modal-title">Convertir des points en AGC</h3>
+            <p className="ws-modal-sub">
+              1 pt = 1 AGC · Solde : {fmtPts(userPoints)} pts
+            </p>
           </div>
         </div>
 
@@ -157,7 +165,9 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
           </div>
           <div className="ws-modal-preview">
             <span className="ws-modal-preview-label">Vous recevrez</span>
-            <span className="ws-modal-preview-value" style={{ color: '#34D399' }}>${usd}</span>
+            <span className="ws-modal-preview-value" style={{ color: '#34D399' }}>
+              {received.formatted}
+            </span>
           </div>
         </div>
 
@@ -188,13 +198,20 @@ function ConvertModal({ rate, userPoints, onConfirm, onClose, loading, error }) 
   )
 }
 
-// ─── Withdraw Modal ───────────────────────────────────────────────────────────
+// ─── Withdraw Modal (FIAT : XOF ou USD) ───────────────────────────────────────
 function WithdrawModal({
   soldeCommissions, soldePoints, pointsDebloque,
-  minUsd, onConfirm, onClose, loading, error, fmt
+  minUsd, activeFiatCurrency,
+  onConfirm, onClose, loading, error,
 }) {
+  const { formatAs } = useMoney()
   const [source, setSource] = useState('commission')
   const [amount, setAmount] = useState('')
+
+  // Fiat pour les commissions (XOF/USD)
+  const fmtFiat = (v) => formatAs(v, 'usd', activeFiatCurrency).formatted
+  // AGC pour les points (wallet AGC)
+  const fmtAgc  = (v) => formatAs(v, 'usd', 'AGC').formatted
 
   const solde = source === 'commission' ? soldeCommissions : soldePoints
   const parsed = parseFloat(amount) || 0
@@ -203,8 +220,8 @@ function WithdrawModal({
   const pointsBlocked = source === 'points' && !pointsDebloque
 
   const srcCfg = {
-    commission: { color: '#34D399', accent: 'rgba(52,211,153,0.12)', border: 'rgba(52,211,153,0.25)' },
-    points: { color: '#A78BFA', accent: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)' },
+    commission: { color: '#34D399', accent: 'rgba(52,211,153,0.12)' },
+    points: { color: '#A78BFA', accent: 'rgba(167,139,250,0.12)' },
   }
   const sc = srcCfg[source]
 
@@ -218,15 +235,14 @@ function WithdrawModal({
           </div>
           <div>
             <h3 className="ws-modal-title">Demander un retrait</h3>
-            <p className="ws-modal-sub">Minimum {fmt(minUsd)} · Choisissez la source</p>
+            <p className="ws-modal-sub">Minimum {fmtFiat(minUsd)} · Choisissez la source</p>
           </div>
         </div>
 
-        {/* Source selector */}
         <div className="ws-source-grid">
           {[
             { key: 'commission', label: 'Commissions', solde: soldeCommissions, color: '#34D399', locked: false },
-            { key: 'points', label: 'Points USD', solde: soldePoints, color: '#A78BFA', locked: !pointsDebloque },
+            { key: 'points', label: 'Points AGC', solde: soldePoints, color: '#A78BFA', locked: !pointsDebloque },
           ].map(opt => (
             <button
               key={opt.key}
@@ -237,7 +253,7 @@ function WithdrawModal({
             >
               <span className="ws-source-opt-label">{opt.label}</span>
               <span className="ws-source-opt-value" style={{ color: opt.locked ? 'rgba(255,255,255,0.2)' : opt.color }}>
-                {fmt(opt.solde)}
+                {opt.key === 'commission' ? fmtFiat(opt.solde) : fmtAgc(opt.solde)}
               </span>
               {opt.locked && (
                 <span className="ws-source-opt-lock">
@@ -255,11 +271,13 @@ function WithdrawModal({
 
         <div className="ws-modal-body">
           <div className="ws-modal-field">
-            <label className="ws-modal-field-label">Montant à retirer </label>
+            <label className="ws-modal-field-label">
+              Montant à retirer ({activeFiatCurrency})
+            </label>
             <input
               type="number"
               className="ws-modal-input"
-              placeholder={`Min. $${minUsd}`}
+              placeholder={`Min. ${fmtFiat(minUsd)}`}
               value={amount}
               min={minUsd}
               max={solde}
@@ -270,14 +288,14 @@ function WithdrawModal({
           </div>
           <div className="ws-modal-preview">
             <span className="ws-modal-preview-label">Solde après retrait</span>
-            <span className="ws-modal-preview-value">{fmt(Math.max(0, solde - parsed))}</span>
+            <span className="ws-modal-preview-value">{fmtFiat(Math.max(0, solde - parsed))}</span>
           </div>
         </div>
 
         {(error || insufficient || belowMin) && (
           <div className="ws-modal-error">
             {insufficient ? 'Solde insuffisant'
-              : belowMin ? `Minimum ${fmt(minUsd)}`
+              : belowMin ? `Minimum ${fmtFiat(minUsd)}`
                 : error}
           </div>
         )}
@@ -297,7 +315,7 @@ function WithdrawModal({
           >
             {loading
               ? <><div className="ws-loader" /> Traitement…</>
-              : <>Retirer {parsed > 0 ? fmt(parsed) : ''}</>
+              : <>Retirer {parsed > 0 ? fmtFiat(parsed) : ''}</>
             }
           </button>
         </div>
@@ -308,18 +326,29 @@ function WithdrawModal({
 
 // ─── WalletSummary ────────────────────────────────────────────────────────────
 export default function WalletSummary({
-  wallet, stats, conversions, commissions, retraits, bonus = [],
-  rate, minUsd, userPoints,
-  currency = 'XOF', xofToUsd = 0.00165,
+  stats, conversions, commissions, retraits, bonus = [],
+  minUsd, userPoints,
   converting, withdrawing, convertError, withdrawError,
   onConvert, onWithdraw,
 }) {
+  const { mode, formatAs } = useMoney()
+
+  // Devise FIAT par défaut : suit le mode global (XOF ou USD), sinon XOF
+  const [activeFiatCurrency, setActiveFiatCurrency] = useState(
+    mode === 'XOF' || mode === 'USD' ? mode : 'XOF'
+  )
+  useEffect(() => {
+    if (mode === 'XOF' || mode === 'USD') setActiveFiatCurrency(mode)
+  }, [mode])
+
   const [showConvert, setShowConvert] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [histTab, setHistTab] = useState('all')
-  const [activeCurrency, setActiveCurrency] = useState(currency)
 
-  const fmt = (v) => fmtAmount(v, activeCurrency, xofToUsd)
+  // Wallet AGC : toujours AGC
+  const fmtAgc = (v) => formatAs(v, 'usd', 'AGC').formatted
+  // Wallet FIAT : XOF ou USD selon toggle
+  const fmtFiat = (v) => formatAs(v, 'usd', activeFiatCurrency).formatted
 
   const handleConvert = async (pts) => { const r = await onConvert(pts); if (r.success) setShowConvert(false) }
   const handleWithdraw = async (amt, src) => { const r = await onWithdraw(amt, src); if (r.success) setShowWithdraw(false) }
@@ -340,20 +369,7 @@ export default function WalletSummary({
       <style>{CSS}</style>
       <div className="ws-root">
 
-        {/* ── Toggle devise ── */}
-        <div className="ws-currency-toggle">
-          {['XOF', 'USD'].map(c => (
-            <button
-              key={c}
-              className={`ws-currency-btn ${activeCurrency === c ? 'ws-currency-btn--active' : ''}`}
-              onClick={() => setActiveCurrency(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-
-        {/* ── Wallet USD — Points ── */}
+        {/* ── Wallet AGC (ex-Crypto) — pas de toggle ── */}
         <div className="ws-card ws-card--points">
           <div className="ws-card-header">
             <div className="ws-card-header-left">
@@ -361,9 +377,9 @@ export default function WalletSummary({
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
-                Points
+                AGC
               </div>
-              <h2 className="ws-card-title">Wallet Crypto</h2>
+              <h2 className="ws-card-title">Wallet AGC</h2>
             </div>
             <div className={`ws-lock-badge ${stats.points_retrait_debloque ? 'ws-lock-badge--ok' : 'ws-lock-badge--locked'}`}>
               {stats.points_retrait_debloque
@@ -373,19 +389,19 @@ export default function WalletSummary({
             </div>
           </div>
           <StatStrip items={[
-            { label: 'Total converti', value: fmt(stats.total_converti_usd), accent: '#A78BFA' },
-            { label: 'Total retiré', value: fmt(stats.total_retire_points), accent: '#F59E0B' },
-            { label: 'Solde', value: fmt(stats.solde_points_usd), accent: '#34D399' },
+            { label: 'Total converti', value: fmtAgc(stats.total_converti_usd), accent: '#A78BFA' },
+            { label: 'Total retiré', value: fmtAgc(stats.total_retire_points), accent: '#F59E0B' },
+            { label: 'Solde', value: fmtAgc(stats.solde_points_usd), accent: '#34D399' },
           ]} />
         </div>
 
-        {/* ── Wallet Commissions ── */}
+        {/* ── Wallet FIAT — toggle XOF/USD dans son header ── */}
         {!stats.has_unlock_product ? (
-            <CommissionsAccessDenied
-              criteriaLabel="Critère principal :"
-              criteriaText="Effectuer un premier achat"
-              onUnlock={() => {}}
-            />
+          <CommissionsAccessDenied
+            criteriaLabel="Critère principal :"
+            criteriaText="Effectuer un premier achat"
+            onUnlock={() => {}}
+          />
         ) : (
           <div className="ws-card ws-card--commissions">
             <div className="ws-card-header">
@@ -399,22 +415,37 @@ export default function WalletSummary({
                 </div>
                 <h2 className="ws-card-title">Wallet FIAT</h2>
               </div>
-              <div className="ws-lock-badge ws-lock-badge--ok">
-                <IconCheck size={10} /> Disponible
+
+              <div className="ws-card-header-right">
+                <div className="ws-fiat-toggle">
+                  {['XOF', 'USD'].map(c => (
+                    <button
+                      key={c}
+                      className={`ws-fiat-btn ${activeFiatCurrency === c ? 'ws-fiat-btn--active' : ''}`}
+                      onClick={() => setActiveFiatCurrency(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="ws-lock-badge ws-lock-badge--ok">
+                  <IconCheck size={10} /> Disponible
+                </div>
               </div>
             </div>
             <StatStrip items={[
-              { label: 'Total gagné', value: fmt(stats.total_commissions_usd), accent: '#2B6FE8' },
-              { label: 'Total retiré', value: fmt(stats.commissions_retirees), accent: '#F59E0B' },
-              { label: 'Solde', value: fmt(stats.solde_commissions_usd), accent: '#34D399' },
+              { label: 'Total gagné', value: fmtFiat(stats.total_commissions_usd), accent: '#2B6FE8' },
+              { label: 'Total retiré', value: fmtFiat(stats.commissions_retirees), accent: '#F59E0B' },
+              { label: 'Solde', value: fmtFiat(stats.solde_commissions_usd), accent: '#34D399' },
             ]} />
-          </div>)}
+          </div>
+        )}
 
         {/* ── Actions ── */}
         <div className="ws-actions">
           <button className="ws-action-btn ws-action-btn--convert" onClick={() => setShowConvert(true)}>
             <IconConvert size={13} />
-            Convertir des points
+            Convertir des points en AGC
           </button>
           <button
             className="ws-action-btn ws-action-btn--withdraw"
@@ -422,7 +453,7 @@ export default function WalletSummary({
             disabled={!canWithdraw}
           >
             <IconWithdraw size={13} />
-            Retirer · {fmt(stats.total_retirable_now)}
+            Retirer · {fmtFiat(stats.total_retirable_now)}
           </button>
         </div>
 
@@ -454,7 +485,7 @@ export default function WalletSummary({
             ) : (
               <div className="ws-history-list">
                 {filteredTx.slice(0, 12).map(tx => (
-                  <TxRow key={tx.id} tx={tx} type={tx._type} fmt={fmt} />
+                  <TxRow key={tx.id} tx={tx} type={tx._type} fmtAgc={fmtAgc} fmtFiat={fmtFiat} />
                 ))}
               </div>
             )}
@@ -466,7 +497,6 @@ export default function WalletSummary({
       {/* ── Modals ── */}
       {showConvert && (
         <ConvertModal
-          rate={rate}
           userPoints={userPoints}
           onConfirm={handleConvert}
           onClose={() => setShowConvert(false)}
@@ -480,8 +510,8 @@ export default function WalletSummary({
           soldeCommissions={stats.solde_commissions_usd}
           soldePoints={stats.solde_points_usd}
           pointsDebloque={stats.points_retrait_debloque}
-          fmt={fmt}
           minUsd={minUsd}
+          activeFiatCurrency={activeFiatCurrency}
           onConfirm={handleWithdraw}
           onClose={() => setShowWithdraw(false)}
           loading={withdrawing}
@@ -539,6 +569,13 @@ const CSS = `
     gap: 10px;
   }
 
+  .ws-card-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
   .ws-card-tag {
     display: inline-flex;
     align-items: center;
@@ -589,6 +626,35 @@ const CSS = `
     color: #F59E0B;
     background: rgba(245,158,11,0.07);
     border: 1px solid rgba(245,158,11,0.15);
+  }
+
+  /* Toggle XOF/USD du Wallet FIAT */
+  .ws-fiat-toggle {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+  }
+  .ws-fiat-btn {
+    padding: 3px 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.35);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ws-fiat-btn:hover { color: rgba(255,255,255,0.7); }
+  .ws-fiat-btn--active {
+    color: #fff;
+    background: rgba(52,211,153,0.15);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
   }
 
   /* Stat strip inside card */
@@ -778,7 +844,7 @@ const CSS = `
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 240px;
+    max-width: 280px;
     margin-bottom: 2px;
   }
 
@@ -1049,6 +1115,7 @@ const CSS = `
   /* ── Responsive ── */
   @media (max-width: 640px) {
     .ws-card-header { padding: 12px 14px 10px; }
+    .ws-card-header-right { width: 100%; margin-left: 0; justify-content: space-between; }
     .ws-strip-item  { padding: 13px 14px; }
     .ws-strip-value { font-size: 16px; }
     .ws-history-head { padding: 12px 14px 10px; }
@@ -1066,31 +1133,4 @@ const CSS = `
     .ws-source-grid { grid-template-columns: 1fr; }
     .ws-modal { padding: 18px 16px; }
   }
-  .ws-currency-toggle {
-  display: flex;
-  gap: 4px;
-  align-self: flex-end;
-}
-
-.ws-currency-btn {
-  padding: 4px 12px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  font-family: 'Space Mono', monospace;
-  letter-spacing: 0.08em;
-  color: rgba(255,255,255,0.25);
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.ws-currency-btn:hover { color: rgba(255,255,255,0.5); }
-
-.ws-currency-btn--active {
-  color: #fff;
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(255,255,255,0.1);
-}
 `

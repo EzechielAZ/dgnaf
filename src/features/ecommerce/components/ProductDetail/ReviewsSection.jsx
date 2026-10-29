@@ -1,6 +1,17 @@
 // features/ecommerce/components/ProductDetail/ReviewsSection.jsx
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Star, ThumbsUp, ThumbsDown, Send, User } from 'lucide-react'
+
+const POINTS_TOAST_STYLE = {
+  background: '#1a1a1a',
+  color: '#fff',
+  border: '1px solid rgba(222,105,54,0.4)',
+  borderRadius: '10px',
+  fontFamily: 'Bricolage Grotesque, sans-serif',
+  fontSize: '13px',
+  fontWeight: '600',
+}
 
 const REVIEWS_CSS = `
   .pd-reviews-section {
@@ -345,6 +356,11 @@ export default function ReviewsSection({
     const result = await onSubmitReview(productId, { rating, title, content })
     setSubmitting(false)
     if (result.success) {
+      toast.success('+1 point pour votre avis', {
+        duration: 2500,
+        position: 'top-center',
+        style: POINTS_TOAST_STYLE,
+      })
       setRating(0)
       setTitle('')
       setContent('')
@@ -363,12 +379,23 @@ export default function ReviewsSection({
     onLoadReviews(productId, { sort: e.target.value, page: 1 })
   }
 
+  const handleVote = async (reviewId, vote) => {
+    const wasLiked = userVotes[reviewId] === 1 && vote === 1
+    await onVoteReview(reviewId, vote)
+    if (vote === 1 && !wasLiked) {
+      toast.success('+1 point pour votre interaction', {
+        duration: 2200,
+        position: 'top-center',
+        style: POINTS_TOAST_STYLE,
+      })
+    }
+  }
+
   const formatDate = (dateStr) => {
     const date = new Date(dateStr)
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
   }
 
-  // Générer un avatar à partir du nom
   const getAvatarInitial = (name) => {
     if (!name) return '?'
     return name.charAt(0).toUpperCase()
@@ -458,14 +485,14 @@ export default function ReviewsSection({
                 <div className="pd-review-helpful">
                   <button
                     className={`pd-helpful-btn ${userVotes[review.id] === 1 ? 'active' : ''}`}
-                    onClick={() => onVoteReview(review.id, 1)}
+                    onClick={() => handleVote(review.id, 1)}
                     disabled={!user}
                   >
                     <ThumbsUp size={12} /> Utile ({review.helpful_count || 0})
                   </button>
                   <button
                     className={`pd-helpful-btn ${userVotes[review.id] === -1 ? 'active' : ''}`}
-                    onClick={() => onVoteReview(review.id, -1)}
+                    onClick={() => handleVote(review.id, -1)}
                     disabled={!user}
                   >
                     <ThumbsDown size={12} /> Pas utile ({review.not_helpful_count || 0})

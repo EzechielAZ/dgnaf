@@ -1,0 +1,31 @@
+.toast {
+  position: fixed; top: 16px; right: 16px; z-index: 600;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 10px 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line-strong, #e4e4e7);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  font: inherit; font-size: 13px; font-weight: 500;
+  color: var(--text, #111);
+  animation: toast-in 0.2s ease-out;
+  max-width: calc(100vw - 32px);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.icon {
+  flex: none; width: 22px; height: 22px;
+  display: grid; place-items: center;
+  border-radius: 50%; font-size: 12px; font-weight: 700;
+}
+
+.success { border-left: 3px solid var(--ok, #16a34a); }
+.success .icon { background: var(--ok-bg, #dcfce7); color: var(--ok, #16a34a); }
+
+.error { border-left: 3px solid var(--danger, #dc2626); }
+.error .icon { background: var(--danger-bg, #fee2e2); color: var(--danger, #dc2626); }
+
+.text { overflow: hidden; text-overflow: ellipsis; }

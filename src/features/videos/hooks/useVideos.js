@@ -1,3 +1,4 @@
+// features/videos/hooks/useVideos.js
 import { useState, useEffect, useCallback } from 'react'
 import { videoService } from '../services/videoService'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
@@ -9,6 +10,10 @@ export const useVideos = () => {
   const [error, setError] = useState(null)
   const [watching, setWatching] = useState(false)
   const [watchProgress, setWatchProgress] = useState(0)
+
+  // ✅ NOUVEAU : config du parcours séquentiel
+  // { feature_enabled, sequence_started, current_position, ... }
+  const [sequenceConfig, setSequenceConfig] = useState(null)
 
   const { user } = useAuthContext()
 
@@ -22,9 +27,10 @@ export const useVideos = () => {
     setError(null)
 
     try {
-      const { data, error } = await videoService.getAvailableVideos(user.id)
+      const { data, error, config } = await videoService.getAvailableVideos(user.id)
       if (error) throw error
       setVideos(data || [])
+      setSequenceConfig(config || null)   // ✅ AJOUT
     } catch (err) {
       console.error('Erreur chargement vidéos:', err)
       setError(err.message)
@@ -70,7 +76,9 @@ export const useVideos = () => {
   const updateProgress = (progress) => setWatchProgress(progress)
 
   const finishWatching = async (tempsRegarde) => {
-    if (!user || !currentVideo) return
+    if (!user || !currentVideo) {
+      return { success: false, error: 'Non connecté ou vidéo manquante' }
+    }
 
     try {
       const { error } = await videoService.recordWatch(user.id, currentVideo.id, tempsRegarde)
@@ -93,6 +101,7 @@ export const useVideos = () => {
 
   return {
     videos, currentVideo, loading, error, watching, watchProgress,
+    sequenceConfig,   // ✅ AJOUT
     loadVideos, loadVideo, startWatching, updateProgress, finishWatching
   }
 }

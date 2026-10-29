@@ -1,0 +1,156 @@
+.form { display: contents; }
+
+.btnPrimary {
+  min-height: 40px; padding: 0 18px;
+  background: #0f766e; color: #fff;
+  border: none; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: filter 0.12s;
+}
+.btnPrimary:hover:not(:disabled) { filter: brightness(0.94); }
+.btnPrimary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btnSecondary {
+  min-height: 40px; padding: 0 18px;
+  background: #fff; color: #18181b;
+  border: 1px solid #e4e4e7; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.btnSecondary:hover:not(:disabled) { background: #f4f4f5; }
+.btnSecondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Cards Type ─────────────────────────────────────────────── */
+.typeGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 560px) {
+  .typeGrid { grid-template-columns: 1fr 1fr; }
+}
+
+.typeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.typeCard:hover {
+  border-color: #d4d4d8;
+  background: #fafafb;
+}
+
+.typeCardActive {
+  border-color: #0f766e;
+  background: rgba(15, 118, 110, 0.04);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+.typeCardActive:hover {
+  border-color: #0f766e;
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.typeCardIcon {
+  flex: none;
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  background: #f4f4f5;
+  border-radius: 8px;
+  color: #52525b;
+  transition: background 0.15s, color 0.15s;
+}
+.typeCardActive .typeCardIcon {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+
+.typeCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.typeCardLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: #18181b;
+  line-height: 1.3;
+}
+.typeCardActive .typeCardLabel { color: #0f766e; }
+
+.typeCardDesc {
+  font-size: 12px;
+  color: #71717a;
+  line-height: 1.4;
+}
+
+/* ── Champ Expiration (readonly visuel) ─────────────────────── */
+.expirationField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 12px;
+  background: #fafafb;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #52525b;
+}
+
+.expirationIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px; height: 20px;
+  color: #0f766e;
+}
+
+.expirationText {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Info box ───────────────────────────────────────────────── */
+.infoBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #075985;
+}
+.infoBox svg {
+  flex: none;
+  margin-top: 1px;
+  color: #0284c7;
+}

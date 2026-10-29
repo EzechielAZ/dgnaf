@@ -1,8 +1,10 @@
 // features/video-rewards/components/VideoRewardsPlayer.jsx
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import CustomVideoPlayer from '../../ecommerce/components/ProductDetail/CustomVideoPlayer'
 import { useVideoRewards } from '../hooks/useVideoRewards'
+import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import RestrictedGuard from './RestrictedGuard'
 import {
   ChevronLeft, Trophy, Loader2, Clock, Zap,
@@ -48,6 +50,18 @@ function fmtCount(n) {
   return String(n)
 }
 
+// ── Toast config partagé ──────────────────────────────────────────────────────
+const POINTS_TOAST_STYLE = {
+  background: '#1a1a1a',
+  color: '#fff',
+  border: '1px solid rgba(255,107,53,0.4)',
+  borderRadius: '10px',
+  fontFamily: 'Outfit, sans-serif',
+  fontSize: '13px',
+  fontWeight: '600',
+  padding: '8px 16px',
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 export default function VideoRewardsPlayer({
   video,
@@ -58,14 +72,17 @@ export default function VideoRewardsPlayer({
 }) {
   const navigate = useNavigate()
   const videoZoneRef = useRef(null)
+  const { user } = useAuthContext()
 
   const {
     videoLikes, userLiked, toggleLike,
     videoComments, commentLoading,
     addComment, deleteComment, initSocialData,
+    toggleCommentLike,
+    currentUserId,
   } = useVideoRewards()
 
-  // ── State (plus de `submitted`, ni `localPoints` permanent) ────────────────
+  // ── State ─────────────────────────────────────────────────────────────────
   const [sessionPoints, setSessionPoints] = useState(0)
   const firstGainRef = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -80,11 +97,13 @@ export default function VideoRewardsPlayer({
   // Comments
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
-  const [likePending, setLikePending] = useState(false)
+  const [videoLikePending, setVideoLikePending] = useState(false)   // like vidéo (pill du haut)
+  const [likePending, setLikePending] = useState(() => new Set())   // likes commentaires en cours
+  const commentLikedHistory = useRef(new Set())                     // anti re-like toast
   const commentInputRef = useRef(null)
   const watchIntervalRef = useRef(null)
 
-  // ── Config (uniquement points par seconde) ─────────────────────────────────
+  // ── Config ────────────────────────────────────────────────────────────────
   const minWatchSeconds = pointsConfig?.min_seconds ?? 30
   const pointsPerSecond = pointsConfig?.points_per_second ?? 0.1
   const maxPointsPerVideo = pointsConfig?.max_points_per_video ?? 500
@@ -94,11 +113,11 @@ export default function VideoRewardsPlayer({
   const isLiked = userLiked[video.id] ?? false
   const comments = videoComments[video.id] ?? []
   const isLoadingComments = commentLoading[video.id] ?? false
-  const topComments = comments.filter(c => !c.parent_id)
+  const topComments = comments.filter(c => !c.parent_comment_id)
 
   useEffect(() => { initSocialData(video.id) }, [video.id, initSocialData])
 
-  // ── Toast ─────────────────────────────────────────────────────────────────
+  // ── Toast interne ─────────────────────────────────────────────────────────
   const showToast = useCallback((msg) => {
     setToastMsg(msg); setToastVisible(true)
     setTimeout(() => setToastVisible(false), 3000)
@@ -119,13 +138,11 @@ export default function VideoRewardsPlayer({
 
   useEffect(() => () => stopTick(), [stopTick])
 
-  // ── Réinitialisation du compteur à la fin de la vidéo ──────────────────────
   const handleVideoEnded = useCallback(() => {
-    setWatchedSec(0)        // permet de recommencer le tracking pour une nouvelle récompense
+    setWatchedSec(0)
     stopTick()
   }, [stopTick])
 
-  // ── Watch complete – récompense multiple (pas de blocage permanent) ────────
   const handleWatchComplete = async (watchedSeconds) => {
     if (isSubmitting) return
     setIsSubmitting(true)
@@ -147,18 +164,57 @@ export default function VideoRewardsPlayer({
     }
   }
 
-
-
-  // ── Like ──────────────────────────────────────────────────────────────────
+  // ── Like vidéo ────────────────────────────────────────────────────────────
   const handleLike = async () => {
-    if (likePending) return
-    setLikePending(true)
+    if (videoLikePending) return
+    setVideoLikePending(true)
     try { await toggleLike(video.id) }
-    finally { setLikePending(false) }
+    finally { setVideoLikePending(false) }
+  }
+
+  // ── Like commentaire (avec toast succès ET erreur) ───────────────────────
+  const handleCommentLike = async (commentId) => {
+    if (likePending.has(commentId)) return
+
+    if (!currentUserId) {
+      toast.error('Connectez-vous pour aimer un commentaire', {
+        duration: 2500,
+        position: 'top-center',
+        style: POINTS_TOAST_STYLE,
+      })
+      return
+    }
+
+    setLikePending(prev => new Set(prev).add(commentId))
+    const result = await toggleCommentLike(commentId)
+    setLikePending(prev => {
+      const s = new Set(prev)
+      s.delete(commentId)
+      return s
+    })
+
+    // Échec : on affiche l'erreur (plus de silence)
+    if (!result.success) {
+      toast.error(result.error || 'Impossible de liker ce commentaire', {
+        duration: 3500,
+        position: 'top-center',
+        style: POINTS_TOAST_STYLE,
+      })
+      return
+    }
+
+    // Succès sur un NOUVEAU like (pas sur un re-like)
+    if (result.liked && !commentLikedHistory.current.has(commentId)) {
+      commentLikedHistory.current.add(commentId)
+      toast.success('+1 point pour votre interaction', {
+        duration: 2200,
+        position: 'top-center',
+        style: POINTS_TOAST_STYLE,
+      })
+    }
   }
 
   // ── Share & Copy ─────────────────────────────────────────────────────────
-  // Remplace la ligne shareUrl existante
   const shareUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/api/og?videoId=${video.id}`
     : ''
@@ -169,7 +225,7 @@ export default function VideoRewardsPlayer({
     const t = encodeURIComponent(shareText)
     const map = {
       whatsapp: `https://wa.me/?text=${t}%20${u}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`, // ← retire &quote=
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
       telegram: `https://t.me/share/url?url=${u}&text=${t}`,
     }
     window.open(map[net], '_blank', 'noopener,noreferrer')
@@ -181,7 +237,6 @@ export default function VideoRewardsPlayer({
       setCopied(true); showToast('Lien copié !')
       setTimeout(() => setCopied(false), 2000)
     } catch (err) {
-      // Fallback pour navigateurs anciens
       const textarea = document.createElement('textarea')
       textarea.value = shareUrl
       document.body.appendChild(textarea)
@@ -219,7 +274,7 @@ export default function VideoRewardsPlayer({
     }
 
     scrollContainer.addEventListener('scroll', handleScroll)
-    handleScroll() // Vérification initiale
+    handleScroll()
 
     return () => scrollContainer.removeEventListener('scroll', handleScroll)
   }, [])
@@ -241,7 +296,6 @@ export default function VideoRewardsPlayer({
             <span className="vrp-header-label">Vidéo &amp; Récompenses</span>
           </div>
 
-          {/* Badge dynamique : affiche les points juste gagnés, sinon 0 */}
           <div className={`vrp-pts-chip${sessionPoints > 0 ? ' vrp-pts-chip--active' : ''}`}>
             <Trophy size={11} strokeWidth={2.5} />
             <span>{sessionPoints}</span>
@@ -269,7 +323,7 @@ export default function VideoRewardsPlayer({
         {/* ════════════════════════════════ SCROLLABLE BODY ══════════════════ */}
         <div className="vrp-body">
 
-          {/* ── Bandeau "Détails" YouTube-like ────────────────────────────── */}
+          {/* Bandeau "Détails" YouTube-like */}
           <div className={`vrp-details-banner ${showDetailsBanner ? 'vrp-details-banner--visible' : ''}`}>
             <span>📄 Détails</span>
           </div>
@@ -278,7 +332,6 @@ export default function VideoRewardsPlayer({
           <section className="vrp-section vrp-section--title">
             <h1 className="vrp-title">{video.titre}</h1>
 
-            {/* Progress bar inline sous le titre */}
             <div className="vrp-progress-inline">
               <div className="vrp-progress-track">
                 <div
@@ -298,7 +351,6 @@ export default function VideoRewardsPlayer({
               </div>
             </div>
 
-            {/* Description accordéon */}
             {video.description && (
               <div className={`vrp-desc-box${descExpanded ? ' vrp-desc-box--open' : ''}`}>
                 <p className="vrp-desc-text">{video.description}</p>
@@ -311,15 +363,14 @@ export default function VideoRewardsPlayer({
 
           <div className="vrp-divider" />
 
-          {/* ── BLOC 2 · Interactions (like · dislike) ──────────────────── */}
+          {/* ── BLOC 2 · Interactions (like · dislike · share) ──────────── */}
           <section className="vrp-section vrp-section--actions">
             <div className="vrp-actions-row">
-              {/* Like / Dislike pill */}
               <div className="vrp-ld-pill">
                 <button
                   className={`vrp-ld-btn vrp-ld-btn--like${isLiked ? ' vrp-ld-btn--active' : ''}`}
                   onClick={handleLike}
-                  disabled={likePending}
+                  disabled={videoLikePending}
                   aria-label="J'aime"
                 >
                   <ThumbsUp size={14} strokeWidth={isLiked ? 2.5 : 1.8} />
@@ -331,7 +382,6 @@ export default function VideoRewardsPlayer({
                 </button>
               </div>
 
-              {/* Share trigger */}
               <button
                 className={`vrp-action-chip${shareOpen ? ' vrp-action-chip--active' : ''}`}
                 onClick={() => setShareOpen(o => !o)}
@@ -342,7 +392,7 @@ export default function VideoRewardsPlayer({
             </div>
           </section>
 
-          {/* ── BLOC 3 · Partage (accordéon séparé) ────────────────────── */}
+          {/* ── BLOC 3 · Partage ─────────────────────────────────────────── */}
           {shareOpen && (
             <section className="vrp-section vrp-section--share">
               <div className="vrp-share-panel">
@@ -382,7 +432,6 @@ export default function VideoRewardsPlayer({
           {/* ── BLOC 4 · Commentaires ────────────────────────────────────── */}
           <section className="vrp-section vrp-section--comments">
 
-            {/* En-tête commentaires */}
             <div className="vrp-cmt-header">
               <h2 className="vrp-cmt-heading">
                 Commentaires
@@ -390,7 +439,6 @@ export default function VideoRewardsPlayer({
               </h2>
             </div>
 
-            {/* Zone de saisie */}
             <div className="vrp-cmt-compose">
               <div className="vrp-cmt-compose-avatar">U</div>
               <div className="vrp-cmt-compose-right">
@@ -429,6 +477,12 @@ export default function VideoRewardsPlayer({
               </div>
             </div>
 
+            {/* Bannière info points */}
+            <div className="vrp-points-hint">
+              <Trophy size={12} strokeWidth={2} />
+              <span>Gagnez des points en commentant, en likant et en répondant aux autres membres</span>
+            </div>
+
             {/* Liste */}
             <div className="vrp-cmt-list">
               {isLoadingComments ? (
@@ -447,9 +501,12 @@ export default function VideoRewardsPlayer({
                   <CommentItem
                     key={cmt.id}
                     comment={cmt}
+                    currentUserId={currentUserId}
                     onReply={handleReply}
                     onDelete={(id) => deleteComment(video.id, id)}
-                    replies={comments.filter(c => c.parent_id === cmt.id)}
+                    onLike={handleCommentLike}
+                    likePending={likePending.has(cmt.id)}
+                    replies={comments.filter(c => c.parent_comment_id === cmt.id)}
                   />
                 ))
               )}
@@ -458,7 +515,7 @@ export default function VideoRewardsPlayer({
 
           <div className="vrp-divider" />
 
-          {/* ── BLOC 5 · Récompense (pied de page) – uniquement points par seconde ── */}
+          {/* ── BLOC 5 · Récompense (footer) ─────────────────────────────── */}
           <section className="vrp-section vrp-section--reward vrp-section--reward-footer">
             <div className="vrp-reward-card">
               <div className="vrp-reward-left">
@@ -484,14 +541,13 @@ export default function VideoRewardsPlayer({
           <div style={{ height: 32 }} />
         </div>
 
-        {/* ── Toast ─────────────────────────────────────────────────────────── */}
+        {/* ── Toast interne (points gagnés en regardant) ────────────────────── */}
         {toastVisible && (
           <div className="vrp-toast">
             <Trophy size={13} />
             <span>{toastMsg}</span>
           </div>
         )}
-
 
         <style>{CSS}</style>
       </div>
@@ -500,26 +556,50 @@ export default function VideoRewardsPlayer({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CommentItem (inchangé, complet)
+// CommentItem — patché : like + compteur + badge "Vous" + replies likables
 // ─────────────────────────────────────────────────────────────────────────────
-function CommentItem({ comment, onReply, onDelete, replies = [] }) {
+function CommentItem({
+  comment,
+  onReply,
+  onDelete,
+  onLike,
+  likePending = false,
+  currentUserId = null,
+  replies = [],
+}) {
   const [showReplies, setShowReplies] = useState(false)
-  const author = comment.user?.nom_complet ?? 'Utilisateur'
-  const isOwn = false // hook useAuthContext si besoin
+  const isOwn = !!currentUserId && comment.user_id === currentUserId
+  const authorName = isOwn ? 'Vous' : (comment.user?.nom_complet || 'Utilisateur')
+  const isLiked = comment.user_liked === true
+  const likeCount = comment.like_count || 0
 
   return (
     <div className="vrp-cmt-item">
-      <div className="vrp-cmt-ava">{initials(author)}</div>
+      <div className="vrp-cmt-ava">{initials(authorName)}</div>
       <div className="vrp-cmt-body">
         <div className="vrp-cmt-byline">
-          <span className="vrp-cmt-author">{author}</span>
+          <span className="vrp-cmt-author">
+            {authorName}
+            {isOwn && <span className="vrp-cmt-you-badge">· vous</span>}
+          </span>
           <span className="vrp-cmt-time">{timeAgo(comment.created_at)}</span>
         </div>
         <p className="vrp-cmt-text">{comment.contenu ?? comment.content}</p>
 
         <div className="vrp-cmt-toolbar">
-          <button className="vrp-cmt-tool-btn vrp-cmt-tool-btn--like" aria-label="J'aime">
-            <ThumbsUp size={11} strokeWidth={1.8} />
+          <button
+            className={`vrp-cmt-tool-btn vrp-cmt-tool-btn--like${isLiked ? ' vrp-cmt-tool-btn--liked' : ''}`}
+            onClick={() => onLike?.(comment.id)}
+            disabled={likePending}
+            aria-label={isLiked ? "Retirer le like" : "J'aime"}
+            aria-pressed={isLiked}
+          >
+            <ThumbsUp
+              size={11}
+              strokeWidth={isLiked ? 2.4 : 1.8}
+              fill={isLiked ? 'currentColor' : 'none'}
+            />
+            {likeCount > 0 && <span className="vrp-cmt-like-count">{likeCount}</span>}
           </button>
           <button className="vrp-cmt-tool-btn" onClick={() => onReply(comment)}>
             Répondre
@@ -541,25 +621,37 @@ function CommentItem({ comment, onReply, onDelete, replies = [] }) {
         {showReplies && (
           <div className="vrp-replies">
             {replies.map(rep => {
-              const repAuthor = rep.user?.nom_complet ?? 'Utilisateur'
+              const repIsOwn = !!currentUserId && rep.user_id === currentUserId
+              const repAuthorName = repIsOwn ? 'Vous' : (rep.user?.nom_complet || 'Utilisateur')
+              const repLiked = rep.user_liked === true
+              const repLikeCount = rep.like_count || 0
               return (
                 <div key={rep.id} className="vrp-reply-item">
-                  <div className="vrp-cmt-ava vrp-cmt-ava--sm">{initials(repAuthor)}</div>
+                  <div className="vrp-cmt-ava vrp-cmt-ava--sm">{initials(repAuthorName)}</div>
                   <div className="vrp-cmt-body">
                     <div className="vrp-cmt-byline">
-                      <span className="vrp-cmt-author">{repAuthor}</span>
+                      <span className="vrp-cmt-author">
+                        {repAuthorName}
+                        {repIsOwn && <span className="vrp-cmt-you-badge">· vous</span>}
+                      </span>
                       <span className="vrp-cmt-time">{timeAgo(rep.created_at)}</span>
                     </div>
                     <p className="vrp-cmt-text">{rep.contenu ?? rep.content}</p>
                     <div className="vrp-cmt-toolbar">
-                      <button className="vrp-cmt-tool-btn vrp-cmt-tool-btn--like" aria-label="J'aime">
-                        <ThumbsUp size={11} strokeWidth={1.8} />
+                      <button
+                        className={`vrp-cmt-tool-btn vrp-cmt-tool-btn--like${repLiked ? ' vrp-cmt-tool-btn--liked' : ''}`}
+                        onClick={() => onLike?.(rep.id)}
+                        disabled={likePending}
+                        aria-label={repLiked ? "Retirer le like" : "J'aime"}
+                        aria-pressed={repLiked}
+                      >
+                        <ThumbsUp
+                          size={11}
+                          strokeWidth={repLiked ? 2.4 : 1.8}
+                          fill={repLiked ? 'currentColor' : 'none'}
+                        />
+                        {repLikeCount > 0 && <span className="vrp-cmt-like-count">{repLikeCount}</span>}
                       </button>
-                      {isOwn && (
-                        <button className="vrp-cmt-tool-btn vrp-cmt-tool-btn--del" onClick={() => onDelete(rep.id)}>
-                          <Trash2 size={11} />
-                        </button>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -573,7 +665,7 @@ function CommentItem({ comment, onReply, onDelete, replies = [] }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CSS (identique à l’original, complet)
+// CSS
 // ─────────────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -659,8 +751,7 @@ const CSS = `
     background: #000; overflow: hidden;
   }
   .vrp-video-zone > * { width: 100% !important; height: 100% !important; }
-  
-  /* Forcer les contrôles vidéo en fullwidth */
+
   .vrp-video-zone video,
   .vrp-video-zone .custom-video-player,
   .vrp-video-zone .video-js,
@@ -670,7 +761,7 @@ const CSS = `
     display: flex !important;
   }
 
-  /* ── Bandeau Détails YouTube-like ──────────────────────────────────────── */
+  /* ── Bandeau Détails ──────────────────────────────────────────────────── */
   .vrp-details-banner {
     position: sticky;
     top: 0;
@@ -713,7 +804,6 @@ const CSS = `
     color: var(--c-text); letter-spacing: -0.01em; margin-bottom: 12px;
   }
 
-  /* Progress inline */
   .vrp-progress-inline { margin-bottom: 12px; }
   .vrp-progress-track {
     width: 100%; height: 2px;
@@ -736,12 +826,7 @@ const CSS = `
     font-size: 10px; color: var(--c-text-3); font-family: var(--font-mono);
   }
   .vrp-progress-pending { font-size: 10px; color: var(--c-text-3); font-style: italic; }
-  .vrp-progress-done {
-    display: flex; align-items: center; gap: 4px;
-    font-size: 10px; font-weight: 700; color: #4ade80;
-  }
 
-  /* Description accordéon */
   .vrp-desc-box {
     font-size: 13px; line-height: 1.65;
     color: var(--c-text-2);
@@ -776,7 +861,6 @@ const CSS = `
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   }
 
-  /* Like/Dislike pill */
   .vrp-ld-pill {
     display: flex; align-items: stretch;
     background: var(--c-surface);
@@ -800,7 +884,6 @@ const CSS = `
   .vrp-ld-count { font-family: var(--font-mono); font-size: 12px; }
   .vrp-ld-sep { width: 1px; background: var(--c-border); align-self: stretch; }
 
-  /* Generic action chips */
   .vrp-action-chip {
     display: flex; align-items: center; gap: 7px;
     padding: 8px 14px; border-radius: 20px;
@@ -900,7 +983,6 @@ const CSS = `
     color: var(--c-text-3); font-weight: 500;
   }
 
-  /* Zone saisie */
   .vrp-cmt-compose {
     display: flex; gap: 12px;
     margin-bottom: 24px;
@@ -970,7 +1052,6 @@ const CSS = `
   }
   .vrp-cmt-submit--active:hover { opacity: 0.88; }
 
-  /* Liste */
   .vrp-cmt-list { display: flex; flex-direction: column; }
   .vrp-cmt-loader {
     display: flex; align-items: center; gap: 10px;
@@ -986,7 +1067,6 @@ const CSS = `
   .vrp-cmt-empty p { font-size: 14px; font-weight: 600; color: var(--c-text-2); }
   .vrp-cmt-empty span { font-size: 12px; }
 
-  /* Commentaire item */
   .vrp-cmt-item {
     display: flex; gap: 12px;
     padding: 14px 0;
@@ -1029,6 +1109,49 @@ const CSS = `
   .vrp-cmt-tool-btn--like:hover { color: var(--c-blue); }
   .vrp-cmt-tool-btn--del:hover { color: var(--c-red); }
 
+  /* Badge "Vous" à côté du nom */
+  .vrp-cmt-you-badge {
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(255,107,53,0.7);
+    margin-left: 6px;
+    font-family: var(--font-mono);
+  }
+
+  /* Like actif */
+  .vrp-cmt-tool-btn--liked {
+    color: #3EA6FF !important;
+  }
+  .vrp-cmt-tool-btn--liked:hover {
+    background: rgba(62,166,255,0.08) !important;
+  }
+  .vrp-cmt-like-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    margin-left: 3px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Bannière info points */
+  .vrp-points-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    background: rgba(255,107,53,0.06);
+    border: 1px solid rgba(255,107,53,0.18);
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255,107,53,0.85);
+  }
+  .vrp-points-hint svg {
+    flex-shrink: 0;
+    color: #FF6B35;
+  }
+
   /* Réponses */
   .vrp-replies-toggle {
     display: inline-flex; align-items: center; gap: 5px;
@@ -1052,7 +1175,7 @@ const CSS = `
   }
   .vrp-reply-item:last-child { border-bottom: none; }
 
-  /* ── REWARD CARD (pied de page) ───────────────────────────────────────── */
+  /* ── REWARD CARD ───────────────────────────────────────────────────────── */
   .vrp-section--reward-footer {
     padding: 16px 16px 24px;
   }
@@ -1088,13 +1211,8 @@ const CSS = `
     font-family: var(--font-mono);
     transition: all 0.3s;
   }
-  .vrp-reward-badge--earned {
-    background: rgba(43,166,64,0.1);
-    border-color: rgba(43,166,64,0.3);
-    color: #4ade80;
-  }
 
-  /* ── TOAST ─────────────────────────────────────────────────────────────── */
+  /* ── TOAST interne ─────────────────────────────────────────────────────── */
   .vrp-toast {
     position: fixed; bottom: 24px; left: 50%;
     transform: translateX(-50%);

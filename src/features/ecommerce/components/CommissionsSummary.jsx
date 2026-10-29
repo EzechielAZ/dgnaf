@@ -1,16 +1,14 @@
-// ========== COMMISSIONS SUMMARY — Design system Dashboard ==========
-
 import { useState } from 'react'
+import { useMoney } from '../../../shared/hooks/useMoney'
 
 const LEVEL_CONFIG = {
   1: { label: 'Direct', color: '#2B6FE8', bg: 'rgba(43,111,232,0.08)', border: 'rgba(43,111,232,0.16)', icon: '⇢' },
   2: { label: 'Indirect', color: '#6C3FC8', bg: 'rgba(108,63,200,0.08)', border: 'rgba(108,63,200,0.16)', icon: '⇢⇢' },
 }
 
-
-// ─── Stat card ────────────────────────────────────────────────────────────────
 function CommStat({ label, value, color, accent, index, ratio = 0 }) {
   const [hovered, setHovered] = useState(false)
+  const { formatAs } = useMoney()
   const GRAD = `conic-gradient(from var(--angle,0deg), ${accent} 0%, ${accent}88 30%, ${accent} 55%, transparent 68%)`
 
   return (
@@ -24,8 +22,7 @@ function CommStat({ label, value, color, accent, index, ratio = 0 }) {
         <div className="cs-inner-glow" />
         <div className="cs-label">{label}</div>
         <div className="cs-value">
-          {(value || 0).toLocaleString()}
-          <span className="cs-currency">FCFA</span>
+          {formatAs(value, 'xof').formatted}
         </div>
         <div className="cs-bar">
           <div className="cs-bar-fill" style={{ width: `${ratio}%` }} />
@@ -35,8 +32,8 @@ function CommStat({ label, value, color, accent, index, ratio = 0 }) {
   )
 }
 
-// ─── Commission row ───────────────────────────────────────────────────────────
 function CommRow({ comm }) {
+  const { formatAs } = useMoney()
   const cfg = LEVEL_CONFIG[comm.niveau] || LEVEL_CONFIG[1]
   return (
     <div className="cr-row">
@@ -49,12 +46,11 @@ function CommRow({ comm }) {
           <p className="cr-date">{new Date(comm.date_calcul).toLocaleDateString('fr-FR')}</p>
         </div>
       </div>
-      <div className="cr-amount">+{(comm.montant || 0).toLocaleString()} FCFA</div>
+      <div className="cr-amount">+{formatAs(comm.montant, 'xof').formatted}</div>
     </div>
   )
 }
 
-// ─── CommissionsSummary ───────────────────────────────────────────────────────
 export default function CommissionsSummary({ commissions }) {
   if (!commissions || !commissions.totals) return null
   const { totals } = commissions
@@ -65,15 +61,12 @@ export default function CommissionsSummary({ commissions }) {
     <>
       <style>{CSS}</style>
       <div className="cm-root">
-
-        {/* Stats grid */}
         <div className="cm-stats">
-          <CommStat index={0} label="Niveau 1 — Direct" value={totals.niveau1} accent="#2B6FE8" ratio={ratio1} />
+          <CommStat index={0} label="Niveau 1 — Direct"   value={totals.niveau1} accent="#2B6FE8" ratio={ratio1} />
           <CommStat index={1} label="Niveau 2 — Indirect" value={totals.niveau2} accent="#6C3FC8" ratio={ratio2} />
-          <CommStat index={2} label="Total commissions" value={totals.total} accent="#F97316" ratio={100} />
+          <CommStat index={2} label="Total commissions"   value={totals.total}   accent="#F97316" ratio={100} />
         </div>
 
-        {/* History */}
         {commissions.list?.length > 0 && (
           <div className="cm-history">
             <div className="cm-history-head">
@@ -87,7 +80,6 @@ export default function CommissionsSummary({ commissions }) {
             </div>
           </div>
         )}
-
       </div>
     </>
   )
@@ -105,7 +97,6 @@ const CSS = `
     display: flex; flex-direction: column; gap: 14px;
   }
 
-  /* ── Stat cards ── */
   .cm-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -162,17 +153,10 @@ const CSS = `
   }
 
   .cs-value {
-    font-size: 28px; font-weight: 800;
-    color: #fff; letter-spacing: -0.04em; line-height: 1;
+    font-size: 22px; font-weight: 800;
+    color: #fff; letter-spacing: -0.03em; line-height: 1.1;
     margin-bottom: 14px;
-  }
-
-  .cs-currency {
-    font-size: 10px; font-weight: 400;
-    color: var(--accent);
-    font-family: 'Space Mono', monospace;
-    margin-left: 5px; vertical-align: super;
-    letter-spacing: 0.05em;
+    word-break: break-word;
   }
 
   .cs-bar {
@@ -180,13 +164,12 @@ const CSS = `
     border-radius: 2px; overflow: hidden;
   }
   .cs-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), transparent);
-  border-radius: 2px;
-  transition: width 0.6s ease;  /* ✅ animation fluide */
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    border-radius: 2px;
+    transition: width 0.6s ease;
   }
 
-  /* ── History ── */
   .cm-history {
     border: 1px solid rgba(255,255,255,0.07);
     border-radius: 14px;
@@ -217,7 +200,6 @@ const CSS = `
 
   .cm-history-list { padding: 8px 0; }
 
-  /* ── Commission row ── */
   .cr-row {
     display: flex; align-items: center;
     justify-content: space-between;

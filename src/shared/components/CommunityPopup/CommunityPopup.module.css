@@ -1,0 +1,241 @@
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes pulseRing {
+  0%, 100% { transform: scale(1);    opacity: 0.6; }
+  50%      { transform: scale(1.08); opacity: 0.35; }
+}
+
+/* ── Overlay ────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 400;
+  background: rgba(8, 6, 16, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* ── Modal (centré via framer-motion x/y, PAS de transform CSS) ── */
+.modal {
+  position: fixed; z-index: 401;
+  top: 50%; left: 50%;
+  /* ⚠️ AUCUN transform ici — framer-motion gère x/y/scale */
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  background: linear-gradient(180deg, #0F0A1E 0%, #0A0714 100%);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  overflow: hidden;
+  outline: none;
+  box-shadow:
+    0 40px 100px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ── Zone scrollable interne ───────────────────────────── */
+.scrollArea {
+  padding: 36px 28px 24px;
+  overflow-y: auto;
+  text-align: center;
+  max-height: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 139, 250, 0.3) transparent;
+}
+.scrollArea::-webkit-scrollbar { width: 4px; }
+.scrollArea::-webkit-scrollbar-track { background: transparent; }
+.scrollArea::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.3);
+  border-radius: 4px;
+}
+
+/* ── Glow décoratif ────────────────────────────────────── */
+.glow {
+  position: absolute;
+  top: -80px; left: 50%;
+  transform: translateX(-50%);
+  width: 340px; height: 200px;
+  background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.35), transparent 70%);
+  pointer-events: none;
+  filter: blur(20px);
+  z-index: 0;
+}
+
+.scrollArea { position: relative; z-index: 1; }
+
+/* ── Bouton fermer ─────────────────────────────────────── */
+.close {
+  position: absolute;
+  top: 12px; right: 12px;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  z-index: 2;
+}
+.close:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+/* ── Icône animée ──────────────────────────────────────── */
+.iconWrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  animation: float 3s ease-in-out infinite;
+}
+
+.iconRing {
+  position: relative;
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(108, 63, 200, 0.3) 0%, rgba(43, 111, 232, 0.2) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: 20px;
+  color: #D4C4FF;
+  box-shadow:
+    0 12px 32px rgba(108, 63, 200, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.iconRing::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 26px;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  animation: pulseRing 2.4s ease-in-out infinite;
+}
+
+/* ── Texte ─────────────────────────────────────────────── */
+.title {
+  margin: 0 0 12px;
+  font-family: 'Bricolage Grotesque', 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  background: linear-gradient(180deg, #FFFFFF 0%, rgba(255, 255, 255, 0.75) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.message {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ── Bénéfices ─────────────────────────────────────────── */
+.benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+}
+
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+.benefitDot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #8B5CF6;
+  box-shadow: 0 0 6px rgba(139, 92, 246, 0.8);
+  flex-shrink: 0;
+}
+
+/* ── Actions ───────────────────────────────────────────── */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+
+.btnGhost {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btnGhost:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: linear-gradient(135deg, #7C4DEA 0%, #4A2FC0 100%);
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: -0.005em;
+  box-shadow: 0 10px 24px rgba(90, 59, 196, 0.45);
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.btnPrimary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(90, 59, 196, 0.6);
+}
+.btnPrimary:active { transform: scale(0.98); }
+
+/* ── Mobile ─────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .modal {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 18px;
+  }
+  .scrollArea { padding: 30px 20px 18px; }
+  .title   { font-size: 18px; }
+  .message { font-size: 12.5px; margin-bottom: 18px; }
+  .benefits { padding: 12px 14px; margin-bottom: 20px; gap: 6px; }
+  .benefit { font-size: 12px; }
+  .iconRing { width: 52px; height: 52px; }
+  .iconWrap { margin-bottom: 16px; }
+  .actions {
+    grid-template-columns: 1fr 1.4fr;
+    gap: 8px;
+  }
+  .btnGhost, .btnPrimary {
+    min-height: 42px;
+    font-size: 13px;
+    padding: 0 12px;
+  }
+}

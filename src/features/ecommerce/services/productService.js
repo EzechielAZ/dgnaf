@@ -304,48 +304,50 @@ export const productService = {
   // ============================================================
 
   async getProducts() {
-    const { data, error } = await supabase
-      .from('products')
-      .select(`
-        *,
-        categorie:product_categories (
-          id,
-          nom,
-          slug,
-          description,
-          image_url,
-          parent_id,
-          is_active
-        ),
-        product_images (
-          id,
-          image_url,
-          position,
-          is_primary,
-          alt_text,
-          created_at
-        ),
-        videos (
-          id,
-          titre,
-          description,
-          url,
-          type,
-          module,
-          date_publication,
-          date_expiration,
-          statut,
-          thumbnail_url,
-          created_at,
-          updated_at
-        )
-      `)
-      .eq('statut', 'actif')
-      .order('date_creation', { ascending: false })
+  const { data, error } = await supabase
+    .from('products')
+    .select(`
+      *,
+      categorie:product_categories (
+        id,
+        nom,
+        slug,
+        description,
+        image_url,
+        parent_id,
+        is_active
+      ),
+      product_images (
+        id,
+        image_url,
+        position,
+        is_primary,
+        alt_text,
+        created_at
+      ),
+      videos (
+        id,
+        titre,
+        description,
+        url,
+        type,
+        module,
+        date_publication,
+        date_expiration,
+        statut,
+        thumbnail_url,
+        created_at,
+        updated_at
+      )
+    `)
+    .eq('statut', 'actif')
+    .order('featured', { ascending: false })
+    .order('position', { ascending: true })
+    .order('date_creation', { ascending: false })
 
-    if (error) return { data: null, error }
-    return { data: data.map(_normalizeProductComplete), error: null }
-  },
+  if (error) return { data: null, error }
+  return { data: data.map(_normalizeProductComplete), error: null }
+},
 
   async getProductById(productId) {
     const { data, error } = await supabase

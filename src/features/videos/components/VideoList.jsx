@@ -70,7 +70,7 @@ function VerticalList({ videos, title }) {
 }
 
 // ─── VideoList principal ──────────────────────────────────────────────────────
-export default function VideoList({ videos, loading, error }) {
+export default function VideoList({ videos, loading, error, sequenceConfig }) {
 
   if (loading) {
     return (
@@ -121,15 +121,27 @@ export default function VideoList({ videos, loading, error }) {
     )
   }
 
-  // Hebdomadaires : non regardées en premier, puis date décroissante
+  // ── Hebdomadaires : tri séquentiel si positions présentes, sinon tri legacy ──
   const weeklyVideos = videos
     .filter(v => v.type === 'hebdomadaire')
     .sort((a, b) => {
+      // Vidéos séquentielles : ordre strict par position
+      if (a.sequence_position != null && b.sequence_position != null) {
+        return a.sequence_position - b.sequence_position
+      }
+      // Sinon : déjà vues à la fin, puis par date
       if (a.alreadyWatched === b.alreadyWatched) {
         return new Date(b.date_publication) - new Date(a.date_publication)
       }
       return a.alreadyWatched ? 1 : -1
     })
+
+  // Le parcours est-il actif ? (au moins une vidéo séquentielle + feature activée)
+  const hasSequence =
+    weeklyVideos.some(v => v.sequence_position != null) &&
+    (sequenceConfig?.feature_enabled ?? true)
+
+  const weeklyTitle = hasSequence ? 'Parcours' : 'Cette semaine'
 
   const permanentVideos = videos.filter(v => v.type === 'permanente')
   const otherVideos = videos.filter(v => !['hebdomadaire', 'permanente'].includes(v.type))
@@ -138,9 +150,9 @@ export default function VideoList({ videos, loading, error }) {
     <>
       <style>{LIST_CSS}</style>
       <div className="vl-root">
-        {/* Liste verticale hebdomadaire */}
+        {/* Liste verticale hebdomadaire / parcours */}
         {weeklyVideos.length > 0 && (
-          <VerticalList videos={weeklyVideos} title="Cette semaine" />
+          <VerticalList videos={weeklyVideos} title={weeklyTitle} />
         )}
 
         {/* Permanentes en grille */}

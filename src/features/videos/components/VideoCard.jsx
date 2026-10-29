@@ -10,6 +10,17 @@ const TYPE_CONFIG = {
   marketing_affilie:    { label: 'Marketing',     color: '#A78BFA', bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.18)', icon: '◎' },
 }
 
+// ── Format countdown "Dans Xj Yh" / "Dans Yh" ──────────────
+function formatCountdown(unlocksAt) {
+  if (!unlocksAt) return null
+  const diff = new Date(unlocksAt) - new Date()
+  if (diff <= 0) return 'Maintenant'
+  const days = Math.floor(diff / 86400000)
+  const hours = Math.floor((diff % 86400000) / 3600000)
+  if (days > 0) return `Dans ${days}j ${hours}h`
+  return `Dans ${hours}h`
+}
+
 export default function VideoCard({ video }) {
   const [hovered, setHovered] = useState(false)
   const navigate = useNavigate()
@@ -24,7 +35,14 @@ export default function VideoCard({ video }) {
   const watched = video.alreadyWatched
   const GRAD = `conic-gradient(from var(--angle,0deg), ${cfg.color} 0%, ${cfg.color}88 30%, ${cfg.color} 55%, transparent 68%)`
 
+  // ── État séquentiel ─────────────────────────────────────
+  const seq = video.sequence
+  const isLocked = !!(seq && !seq.unlocked)
+  const isTimerPending = isLocked && seq.reason === 'timer_pending'
+  const isOrderBlocked = isLocked && seq.reason === 'previous_not_watched'
+
   const handleCardClick = () => {
+    if (isLocked) return
     navigate(`/video-rewards/play/${video.id}`)
   }
 
@@ -32,7 +50,7 @@ export default function VideoCard({ video }) {
     <>
       <style>{CARD_CSS}</style>
       <div
-        className={`vc-wrap ${hovered ? 'vc-hover' : 'vc-rest'} ${watched ? 'vc-watched-card' : 'vc-clickable'}`}
+        className={`vc-wrap ${hovered ? 'vc-hover' : 'vc-rest'} ${watched ? 'vc-watched-card' : ''} ${isLocked ? 'vc-locked-card' : 'vc-clickable'}`}
         style={{ '--grad': GRAD, '--accent': cfg.color }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -64,6 +82,15 @@ export default function VideoCard({ video }) {
               </div>
             )}
 
+            {/* ── Lock overlay ── */}
+            {isLocked && (
+              <div className="vc-lock-overlay">
+                <span className="vc-lock-icon">
+                  {isTimerPending ? '⏱' : '🔒'}
+                </span>
+              </div>
+            )}
+
             <div className="vc-duration">{video.duree || '—:——'}</div>
           </div>
 
@@ -74,6 +101,7 @@ export default function VideoCard({ video }) {
                 {cfg.icon} {cfg.label}
               </span>
               {watched && <span className="vc-seen">✓ Vue</span>}
+              {isLocked && !watched && <span className="vc-locked-label">Verrouillée</span>}
             </div>
 
             <h3 className="vc-title">{video.titre}</h3>
@@ -89,28 +117,40 @@ export default function VideoCard({ video }) {
               </p>
             )}
 
-            {/* CTA — desktop uniquement, la card entière est cliquable sur mobile */}
-            <Link
-              to={watched ? '#' : `/videos/${video.id}`}
-              className={`vc-cta ${watched ? 'vc-cta-watched' : 'vc-cta-active'}`}
-              onClick={e => { e.stopPropagation(); watched && e.preventDefault() }}
-            >
-              {watched ? (
-                <>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M20 6L9 17l-5-5"/>
-                  </svg>
-                  Déjà regardée
-                </>
-              ) : (
-                <>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7z"/>
-                  </svg>
-                  Regarder
-                </>
-              )}
-            </Link>
+            {/* CTA */}
+            {isLocked ? (
+              <div className="vc-cta vc-cta-locked">
+                <span>
+                  {isTimerPending
+                    ? `Débloque ${formatCountdown(seq.unlocks_at)}`
+                    : isOrderBlocked
+                      ? 'Voir la précédente d\'abord'
+                      : 'Verrouillée'}
+                </span>
+              </div>
+            ) : (
+              <Link
+                to={watched ? '#' : `/videos/${video.id}`}
+                className={`vc-cta ${watched ? 'vc-cta-watched' : 'vc-cta-active'}`}
+                onClick={e => { e.stopPropagation(); watched && e.preventDefault() }}
+              >
+                {watched ? (
+                  <>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    Déjà regardée
+                  </>
+                ) : (
+                  <>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    Regarder
+                  </>
+                )}
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -129,6 +169,7 @@ const CARD_CSS = `
 
   .vc-clickable { cursor: pointer; }
   .vc-watched-card { cursor: default; }
+  .vc-locked-card { cursor: not-allowed; }
 
   .vc-rest {
     border-radius: 14px;
@@ -166,6 +207,11 @@ const CARD_CSS = `
     height: 100%;
     display: flex;
     flex-direction: column;
+  }
+
+  /* Locked : désature légèrement la carte */
+  .vc-locked-card .vc-inner {
+    opacity: 0.92;
   }
 
   /* Thumbnail */
@@ -216,13 +262,28 @@ const CARD_CSS = `
     font-size: 14px;
   }
 
+  /* ── Lock overlay ── */
+  .vc-lock-overlay {
+    position: absolute; inset: 0;
+    background: rgba(8,6,16,0.75);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    display: grid; place-items: center;
+    z-index: 3;
+  }
+  .vc-lock-icon {
+    font-size: 24px;
+    opacity: 0.85;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+  }
+
   .vc-duration {
     position: absolute; bottom: 8px; right: 10px;
     font-size: 9px; font-weight: 700;
     font-family: 'Space Mono', monospace;
     color: rgba(255,255,255,0.7);
     letter-spacing: 0.05em;
-    z-index: 3;
+    z-index: 4;
     background: rgba(8,6,16,0.55);
     padding: 2px 6px;
     border-radius: 4px;
@@ -251,6 +312,13 @@ const CARD_CSS = `
   .vc-seen {
     font-size: 9.5px; font-weight: 600;
     color: #4ADE80;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .vc-locked-label {
+    font-size: 9.5px; font-weight: 600;
+    color: rgba(255,255,255,0.35);
     font-family: 'Space Mono', monospace;
     letter-spacing: 0.04em;
   }
@@ -322,6 +390,16 @@ const CARD_CSS = `
     cursor: not-allowed;
   }
 
+  /* ── CTA locked ── */
+  .vc-cta-locked {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.35);
+    cursor: not-allowed;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+  }
+
   /* ── Mobile ── */
   @media (max-width: 640px) {
     .vc-thumb        { aspect-ratio: 16/8; }
@@ -331,5 +409,7 @@ const CARD_CSS = `
     .vc-meta-row     { display: none; }
     .vc-cta          { display: none; }
     .vc-watched-overlay { display: none; }
+    .vc-lock-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .vc-lock-icon    { font-size: 20px; }
   }
 `

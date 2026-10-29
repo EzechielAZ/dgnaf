@@ -118,16 +118,14 @@ export const useVideoRewards = () => {
     setPointsConfig(configMap)
   }, [videos])
 
-  // ================== NOUVELLES FONCTIONS LIKES / COMMENTAIRES ==================
+  // ================== LIKES VIDÉO ==================
 
-  // Charger le nombre de likes pour une vidéo
   const loadLikesCount = useCallback(async (videoId) => {
     const { count } = await videoRewardsService.getVideoLikes(videoId)
     setVideoLikes(prev => ({ ...prev, [videoId]: count }))
     return count
   }, [])
 
-  // Charger si l'utilisateur a liké une vidéo
   const loadUserLiked = useCallback(async (videoId) => {
     if (!user) return false
     const { liked } = await videoRewardsService.getUserLike(videoId, user.id)
@@ -135,12 +133,10 @@ export const useVideoRewards = () => {
     return liked
   }, [user])
 
-  // Basculer le like (toggle)
   const toggleLike = useCallback(async (videoId) => {
     if (!user) return false
     const result = await videoRewardsService.toggleLike(videoId, user.id)
     if (!result.error) {
-      // Mettre à jour les états localement
       setUserLiked(prev => ({ ...prev, [videoId]: result.liked }))
       setVideoLikes(prev => ({
         ...prev,
@@ -150,16 +146,17 @@ export const useVideoRewards = () => {
     return result.liked
   }, [user])
 
-  // Charger les commentaires d'une vidéo
+  // ================== COMMENTAIRES ==================
+
+  // Charger les commentaires d'une vidéo (avec user_liked calculé côté service)
   const loadComments = useCallback(async (videoId, page = 0) => {
     setCommentLoading(prev => ({ ...prev, [videoId]: true }))
-    const { comments } = await videoRewardsService.getComments(videoId, page)
+    const { comments } = await videoRewardsService.getComments(videoId, user?.id || null, page)
     setVideoComments(prev => ({ ...prev, [videoId]: comments }))
     setCommentLoading(prev => ({ ...prev, [videoId]: false }))
     return comments
-  }, [])
+  }, [user?.id])
 
-  // Ajouter un commentaire
   const addComment = useCallback(async (videoId, content, parentId = null) => {
     if (!user) return null
     const { comment, error } = await videoRewardsService.addComment(videoId, user.id, content, parentId)
@@ -172,7 +169,6 @@ export const useVideoRewards = () => {
     return comment
   }, [user])
 
-  // Supprimer un commentaire
   const deleteComment = useCallback(async (videoId, commentId) => {
     if (!user) return false
     const { error } = await videoRewardsService.deleteComment(commentId, user.id)
@@ -184,6 +180,39 @@ export const useVideoRewards = () => {
       return true
     }
     return false
+  }, [user])
+
+  // Basculer le like d'un commentaire (avec optimistic update)
+  // ── PATCH : logs explicites + garde user + message d'erreur clair ──
+  const toggleCommentLike = useCallback(async (commentId) => {
+    if (!user) {
+      console.warn('[useVideoRewards] toggleCommentLike: user non connecté')
+      return { success: false, error: 'Connectez-vous pour aimer un commentaire' }
+    }
+
+    const result = await videoRewardsService.toggleCommentLike(commentId, user.id)
+    if (result.error) {
+      console.error('[useVideoRewards] toggleCommentLike error:', result.error)
+      return { success: false, error: result.error.message || 'Erreur inconnue' }
+    }
+
+    setVideoComments(prev => {
+      const updated = {}
+      for (const videoId in prev) {
+        updated[videoId] = prev[videoId].map(c =>
+          c.id === commentId
+            ? {
+                ...c,
+                user_liked: result.liked,
+                like_count: Math.max(0, (c.like_count || 0) + (result.liked ? 1 : -1)),
+              }
+            : c
+        )
+      }
+      return updated
+    })
+
+    return { success: true, liked: result.liked }
   }, [user])
 
   // Initialiser les données sociales pour une vidéo (à appeler dans le player)
@@ -226,7 +255,7 @@ export const useVideoRewards = () => {
     trackWatch,
     loadUserStats,
 
-    // Likes
+    // Likes vidéo
     videoLikes,        // object { videoId: count }
     userLiked,         // object { videoId: boolean }
     toggleLike,
@@ -239,6 +268,10 @@ export const useVideoRewards = () => {
     loadComments,
     addComment,
     deleteComment,
+    toggleCommentLike, // ← AJOUT (avec logs + gestion d'erreur)
     initSocialData,    // charge likes + userLiked + comments en une fois
+
+    // ✅ NOUVEAU : ID de l'utilisateur courant, exposé pour détecter "Vous"
+    currentUserId: user?.id || null,
   }
 }

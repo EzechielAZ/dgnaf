@@ -3,6 +3,7 @@ import 'react-loading-skeleton/dist/skeleton.css'
 import { useProducts } from '../hooks/useProducts'
 import { useWallet } from '../hooks/useWallet'
 import { useDashboard } from '../../dashboard/hooks/useDashboard'
+import { useMoney, formatAmount } from '../../../shared/hooks/useMoney'
 import CommissionsSummary from '../components/CommissionsSummary'
 import WalletSummary from '../components/WalletSummary'
 
@@ -12,7 +13,6 @@ const SK = ({ children }) => (
   </SkeletonTheme>
 )
 
-// ─── SVG Icons ────────────────────────────────────────────────────────────────
 const IconRefresh = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
     <path d="M23 4v6h-6M1 20v-6h6" />
@@ -20,7 +20,6 @@ const IconRefresh = () => (
   </svg>
 )
 
-// ─── Section wrapper ──────────────────────────────────────────────────────────
 const Section = ({ num, title, children, delay = 0 }) => (
   <div className="gp-section" style={{ animationDelay: `${delay}ms` }}>
     <div className="gp-section-head">
@@ -32,15 +31,19 @@ const Section = ({ num, title, children, delay = 0 }) => (
   </div>
 )
 
-// ─── Points summary ───────────────────────────────────────────────────────────
-const PointRow = ({ label, value, accent }) => (
-  <div className="gp-pt-row">
-    <span className="gp-pt-label">{label}</span>
-    <span className="gp-pt-value" style={{ color: accent }}>
-      {(value || 0).toLocaleString()} pts
-    </span>
-  </div>
-)
+// ── 1. PointRow : toujours en "pts" (indépendant du mode global) ──
+const PointRow = ({ label, value, accent }) => {
+  const { rates } = useMoney()
+  const display = formatAmount({ amount: value, kind: 'points', mode: 'pts', rates })
+  return (
+    <div className="gp-pt-row">
+      <span className="gp-pt-label">{label}</span>
+      <span className="gp-pt-value" style={{ color: accent }}>
+        {display.formatted}
+      </span>
+    </div>
+  )
+}
 
 const PointsSummary = ({ points }) => (
   <div className="gp-points">
@@ -54,7 +57,7 @@ const PointsSummary = ({ points }) => (
   </div>
 )
 
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
+// ─── SKELETON ─────────────────────────────────────────────────
 function GainsSkeleton() {
   return (
     <SK>
@@ -66,23 +69,49 @@ function GainsSkeleton() {
               <Skeleton width={80} height={9} style={{ marginBottom: 7 }} />
               <Skeleton width={160} height={22} />
             </div>
-            <Skeleton width={32} height={32} borderRadius={8} style={{ marginTop: 18 }} />
-          </div>
-          <div className="gp-sep" />
-          {[...Array(3)].map((_, i) => (
-            <div key={i} style={{ marginBottom: 32 }}>
-              <Skeleton width={120} height={12} style={{ marginBottom: 14 }} />
-              <Skeleton height={1} style={{ marginBottom: 14 }} />
-              <Skeleton height={120} borderRadius={14} />
+            <div style={{ paddingTop: 18 }}>
+              <Skeleton width={30} height={30} borderRadius={8} />
             </div>
-          ))}
+          </div>
+
+          <div className="gp-sep" />
+
+          {/* Section Points skeleton */}
+          <div className="gp-section">
+            <div className="gp-section-head">
+              <Skeleton width={20} height={9} />
+              <Skeleton width={100} height={18} />
+            </div>
+            <div className="gp-sep" />
+            <div className="gp-sk-points">
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="gp-sk-pt-row">
+                  <Skeleton width={140} height={13} />
+                  <Skeleton width={80} height={13} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section Wallets skeleton */}
+          <div className="gp-section">
+            <div className="gp-section-head">
+              <Skeleton width={20} height={9} />
+              <Skeleton width={80} height={18} />
+            </div>
+            <div className="gp-sep" />
+            <div className="gp-sk-wallet">
+              <Skeleton height={36} borderRadius={8} style={{ marginBottom: 14 }} />
+              <Skeleton height={140} borderRadius={16} style={{ marginBottom: 10 }} />
+              <Skeleton height={140} borderRadius={16} />
+            </div>
+          </div>
         </main>
       </div>
     </SK>
   )
 }
 
-// ─── GainsPage ────────────────────────────────────────────────────────────────
 export default function GainsPage() {
   const { loading: loadingComm, error: errorComm, loadUserCommissions } = useProducts()
   const { points, loading: loadingPoints, refresh: refreshPoints } = useDashboard()
@@ -105,81 +134,63 @@ export default function GainsPage() {
   if (loading) return <GainsSkeleton />
 
   return (
-    <>
+    <div className="gp-root">
       <style>{CSS}</style>
-      <div className="gp-root">
-        <main className="gp-main">
-
-          {/* ── Top ── */}
-          <div className="gp-top">
-            <div>
-              <p className="gp-eyebrow">
-                <span className="gp-dot" />
-                Revenus & Récompenses
-              </p>
-              <h1 className="gp-title">Mes Gains</h1>
-            </div>
-            <button className="gp-refresh" onClick={handleRefresh} title="Rafraîchir">
-              <IconRefresh />
-            </button>
+      <main className="gp-main">
+        <div className="gp-top">
+          <div>
+            <p className="gp-eyebrow">
+              <span className="gp-dot" />
+              Revenus & Récompenses
+            </p>
+            <h1 className="gp-title">Mes Gains</h1>
           </div>
+          <button className="gp-refresh" onClick={handleRefresh} title="Rafraîchir">
+            <IconRefresh />
+          </button>
+        </div>
 
-          <div className="gp-sep" />
+        <div className="gp-sep" />
 
-          {/* ── Section 1 : Points ── */}
-          <Section num="01" title="Points" delay={0}>
-            <PointsSummary points={points} />
-          </Section>
+        {/* ── 2. Section 01 avec hint explicatif ── */}
+        <Section num="01" title="Points cumulés" delay={0}>
+          <p className="gp-section-hint">
+            Vos points bruts accumulés. Convertissez-les en AGC pour les créditer sur votre Wallet AGC.
+          </p>
+          <PointsSummary points={points} />
+        </Section>
 
-          {/* ── Section 2 : Commissions ── */}
-          {false &&
-            <Section num="02" title="Commissions" delay={80}>
-              {errorComm ? (
-                <div className="gp-error">
-                  <p>{errorComm}</p>
-                  <button className="gp-retry" onClick={loadUserCommissions}>Réessayer</button>
-                </div>
-              ) : (
-                <CommissionsSummary commissions={commissions} />
-              )}
-            </Section>
-          }
-
-          {/* ── Section 3 : Wallet ── */}
-          <Section num="02" title="Wallets" delay={80}>
-            {errorWallet ? (
-              <div className="gp-error">
-                <p>{errorWallet}</p>
-                <button className="gp-retry" onClick={loadWallet}>Réessayer</button>
-              </div>
-            ) : (
-              <WalletSummary
-                stats={stats}
-                conversions={conversions}
-                commissions={commissions}
-                retraits={retraits}
-                rate={rate}
-                minUsd={minUsd}
-                userPoints={points?.total || 0}
-                currency={currency}
-                xofToUsd={xofToUsd}
-                converting={converting}
-                withdrawing={withdrawing}
-                convertError={convertError}
-                withdrawError={withdrawError}
-                onConvert={convertPoints}
-                onWithdraw={requestWithdrawal}
-              />
-            )}
-          </Section>
-
-        </main>
-      </div>
-    </>
+        <Section num="02" title="Wallets" delay={80}>
+          {errorWallet ? (
+            <div className="gp-error">
+              <p>{errorWallet}</p>
+              <button className="gp-retry" onClick={loadWallet}>Réessayer</button>
+            </div>
+          ) : (
+            <WalletSummary
+              stats={stats}
+              conversions={conversions}
+              commissions={commissions}
+              retraits={retraits}
+              rate={rate}
+              minUsd={minUsd}
+              userPoints={points?.total || 0}
+              currency={currency}
+              xofToUsd={xofToUsd}
+              converting={converting}
+              withdrawing={withdrawing}
+              convertError={convertError}
+              withdrawError={withdrawError}
+              onConvert={convertPoints}
+              onWithdraw={requestWithdrawal}
+            />
+          )}
+        </Section>
+      </main>
+    </div>
   )
 }
 
-// ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
 
@@ -200,42 +211,28 @@ const CSS = `
     overflow-x: hidden;
   }
 
-  .gp-main {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 34px 28px 64px;
-  }
+  .gp-main { max-width: 1280px; margin: 0 auto; padding: 34px 28px 64px; }
 
-  /* ── Top ── */
   .gp-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    display: flex; align-items: flex-start; justify-content: space-between;
     margin-bottom: 16px;
     animation: fade-up 0.35s ease both;
   }
 
   .gp-eyebrow {
-    font-size: 11.5px;
-    color: rgba(255,255,255,0.26);
-    margin-bottom: 5px;
+    font-size: 11.5px; color: rgba(255,255,255,0.26); margin-bottom: 5px;
     display: flex; align-items: center; gap: 7px;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.02em;
+    font-family: 'Space Mono', monospace; letter-spacing: 0.02em;
   }
 
   .gp-dot {
-    display: inline-block;
-    width: 6px; height: 6px;
+    display: inline-block; width: 6px; height: 6px;
     background: #4ADE80; border-radius: 50%;
     box-shadow: 0 0 6px rgba(74,222,128,0.8);
     animation: gp-pulse 2.5s ease infinite;
   }
 
-  .gp-title {
-    font-size: 25px; font-weight: 800;
-    color: #fff; letter-spacing: -0.035em; line-height: 1;
-  }
+  .gp-title { font-size: 25px; font-weight: 800; color: #fff; letter-spacing: -0.035em; line-height: 1; }
 
   .gp-refresh {
     width: 32px; height: 32px;
@@ -243,54 +240,35 @@ const CSS = `
     border: 1px solid rgba(255,255,255,0.07);
     border-radius: 8px;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    color: rgba(255,255,255,0.28);
+    cursor: pointer; color: rgba(255,255,255,0.28);
     margin-top: 18px;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .gp-refresh:hover {
-    background: rgba(255,255,255,0.07);
-    color: #fff;
-    border-color: rgba(255,255,255,0.12);
-  }
-  .gp-refresh:active {
-    transform: rotate(180deg);
-    transition: transform 0.4s ease;
-  }
+  .gp-refresh:hover { background: rgba(255,255,255,0.07); color: #fff; border-color: rgba(255,255,255,0.12); }
+  .gp-refresh:active { transform: rotate(180deg); transition: transform 0.4s ease; }
 
-  /* ── Sep ── */
-  .gp-sep {
-    height: 1px;
-    background: rgba(255,255,255,0.04);
-    margin-bottom: 20px;
-  }
+  .gp-sep { height: 1px; background: rgba(255,255,255,0.04); margin-bottom: 20px; }
 
-  /* ── Section ── */
-  .gp-section {
-    margin-bottom: 40px;
-    animation: fade-up 0.4s ease both;
-  }
+  .gp-section { margin-bottom: 40px; animation: fade-up 0.4s ease both; }
 
-  .gp-section-head {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
+  .gp-section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
 
   .gp-section-num {
     font-family: 'Space Mono', monospace;
     font-size: 10px; font-weight: 700;
-    color: rgba(108,63,200,0.6);
-    letter-spacing: 0.14em;
+    color: rgba(108,63,200,0.6); letter-spacing: 0.14em;
   }
 
-  .gp-section-title {
-    font-size: 18px; font-weight: 800;
-    color: #fff; letter-spacing: -0.02em;
+  .gp-section-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+
+  .gp-section-hint {
+    margin: -6px 0 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.32);
+    line-height: 1.5;
+    max-width: 520px;
   }
 
-  /* ── Points ── */
   .gp-points {
     background: #0C0918;
     border: 1px solid rgba(255,255,255,0.07);
@@ -299,44 +277,22 @@ const CSS = `
   }
 
   .gp-pt-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    transition: background 0.15s;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; transition: background 0.15s;
   }
   .gp-pt-row:hover { background: rgba(255,255,255,0.02); }
 
-  .gp-pt-label {
-    font-size: 13px; font-weight: 500;
-    color: rgba(255,255,255,0.5);
-  }
+  .gp-pt-label { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.5); }
+  .gp-pt-value { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .gp-pt-sep { height: 1px; background: rgba(255,255,255,0.04); margin: 0 20px; }
 
-  .gp-pt-value {
-    font-family: 'Space Mono', monospace;
-    font-size: 14px; font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
-  .gp-pt-sep {
-    height: 1px;
-    background: rgba(255,255,255,0.04);
-    margin: 0 20px;
-  }
-
-  /* ── Error ── */
   .gp-error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
     padding: 40px 24px;
     background: rgba(239,68,68,0.02);
     border: 1px solid rgba(239,68,68,0.08);
     border-radius: 14px;
-    text-align: center;
-    font-size: 12.5px;
-    color: rgba(239,68,68,0.7);
+    text-align: center; font-size: 12.5px; color: rgba(239,68,68,0.7);
   }
 
   .gp-retry {
@@ -348,16 +304,26 @@ const CSS = `
     color: #A78BFA;
     font-size: 10.5px; font-weight: 600;
     font-family: 'Space Mono', monospace;
-    letter-spacing: 0.04em;
-    cursor: pointer;
+    letter-spacing: 0.04em; cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
   }
-  .gp-retry:hover {
-    background: rgba(108,63,200,0.14);
-    border-color: rgba(108,63,200,0.32);
-  }
+  .gp-retry:hover { background: rgba(108,63,200,0.14); border-color: rgba(108,63,200,0.32); }
 
-  /* ── Responsive ── */
+  /* ── Skeleton blocks ───────────────────────────────────── */
+  .gp-sk-points {
+    background: #0C0918;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 6px 0;
+  }
+  .gp-sk-pt-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .gp-sk-pt-row:last-child { border-bottom: none; }
+  .gp-sk-wallet { padding: 0; }
+
   @media (max-width: 640px) {
     .gp-main { padding: 18px 14px 48px; }
     .gp-title { font-size: 20px; }

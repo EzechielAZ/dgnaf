@@ -2,20 +2,22 @@
 // CommissionsAccessDenied.jsx
 // Carte "non éligible aux commissions" — drop-in pour WalletSummary
 //
-// Usage dans WalletSummary :
-//   import CommissionsAccessDenied from './CommissionsAccessDenied'
+// Le critère par défaut est calculé dynamiquement via useMoney(),
+// donc il s'adapte automatiquement au mode d'affichage actif :
+//   - mode AGC  → "Effectuer un dépôt d'au moins 85 AGC"
+//   - mode XOF  → "Effectuer un dépôt d'au moins 50 000 FCFA"
+//   - mode USD  → "Effectuer un dépôt d'au moins 85.00 USD"
 //
-//   {!isEligible && (
-//     <CommissionsAccessDenied
-//       criteriaLabel="Critère principal :"
-//       criteriaText="Effectuer un dépôt d'au moins 50 000 XOF"
-//     />
-//   )}
+// Le parent peut passer un `criteriaText` explicite pour override.
 // ─────────────────────────────────────────────────────────────
 import { Link } from "react-router-dom"
+import { useMoney } from "../../../shared/hooks/useMoney"
 
 const SVG_URL =
     'https://pub-1bd4de15235a4c759dc8eef71fecea0b.r2.dev/commissions_wallet_access_denied.svg'
+
+const DEFAULT_DEPOSIT_XOF = 50000
+const UNLOCK_PRODUCT_URL = '/produit/243bb70a-16a0-46dd-a173-26c5b0e3cc5b'
 
 const IconLockBtn = () => (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -33,15 +35,19 @@ const IconInfo = () => (
 )
 
 export default function CommissionsAccessDenied({
-    // Texte du critère affiché dans le bloc monospace
     criteriaLabel = 'Critère principal :',
-    criteriaText = 'Effectuer un dépôt d\'au moins 50 000 XOF',
-    // Callback bouton "Débloquer l'accès"
-    // Optionnel : remplacer le label du bouton
+    criteriaText,
     unlockLabel = "Débloquer l'accès",
-    // Optionnel : texte description
     description = "Pour le moment, vous ne remplissez pas les conditions requises pour gagner des commissions sur vos filleuls.",
+    unlockTo = UNLOCK_PRODUCT_URL,
 }) {
+    const { formatAs } = useMoney()
+
+    // Si le parent fournit un texte, on respecte. Sinon on génère dynamiquement
+    // depuis le montant XOF de référence → l'affichage suit le mode actif.
+    const displayCriteria = criteriaText
+        ?? `Effectuer un dépôt d'au moins ${formatAs(DEFAULT_DEPOSIT_XOF, 'xof').formatted}`
+
     return (
         <>
             <style>{CSS}</style>
@@ -67,7 +73,7 @@ export default function CommissionsAccessDenied({
                 <div className="cad-criteria">
                     <span className="cad-criteria-label">{criteriaLabel}</span>
                     <div className="cad-criteria-row">
-                        <span className="cad-criteria-text">{criteriaText}</span>
+                        <span className="cad-criteria-text">{displayCriteria}</span>
                         <span className="cad-criteria-info">
                             <IconInfo />
                         </span>
@@ -75,7 +81,7 @@ export default function CommissionsAccessDenied({
                 </div>
 
                 {/* ── CTA ── */}
-                <Link to="/produit/243bb70a-16a0-46dd-a173-26c5b0e3cc5b">
+                <Link to={unlockTo}>
                     <button className="cad-unlock-btn">
                         <IconLockBtn />
                         {unlockLabel}
