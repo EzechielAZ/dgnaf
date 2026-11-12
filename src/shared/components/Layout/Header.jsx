@@ -154,8 +154,8 @@ export default function Header() {
 
           {/* ══ LOGO ══ */}
           <Link to="/" className="hdr-logo">
-            <img src={logo} alt="AfrignityMarket" className="hdr-logo-img" />
-            <span className="hdr-logo-text">AfrignityMarket<span className="hdr-logo-dot">.</span></span>
+            <img src={logo} alt="Afrignity" className="hdr-logo-img" />
+            <span className="hdr-logo-text">Afrignity<span className="hdr-logo-dot">.</span></span>
           </Link>
 
           {/* ══ NAV DESKTOP ══ */}

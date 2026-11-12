@@ -6,6 +6,7 @@ import CustomVideoPlayer from '../../ecommerce/components/ProductDetail/CustomVi
 import VideoWithAds from '../../ads/components/VideoWithAds'
 import { useVideoRewards } from '../hooks/useVideoRewards'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
+import { supabase } from '../../../shared/lib/supabase'   // ⭐ AJOUT
 import RestrictedGuard from './RestrictedGuard'
 import {
   ChevronLeft, Trophy, Loader2, Clock, Zap,
@@ -98,6 +99,10 @@ export default function VideoRewardsPlayer({
   // Ads : on met en pause le timer pendant la pub
   const [adPlaying, setAdPlaying] = useState(false)
 
+  // ⭐ NOUVEAU : refs pour le multiplicateur
+  const rpcCallCountRef = useRef(0)
+  const multiplierAppliedRef = useRef(false)
+
   // Comments
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
@@ -153,14 +158,43 @@ export default function VideoRewardsPlayer({
     stopTick()
   }, [stopTick])
 
+  // ── ⭐ Watch complete : record + multiplicateur ──────────────────────────
   const handleWatchComplete = async (watchedSeconds) => {
     if (isSubmitting) return
     setIsSubmitting(true)
+
+    rpcCallCountRef.current += 1
+    const isFirstCall = rpcCallCountRef.current === 1
+
     try {
       const result = await onComplete?.(watchedSeconds)
+
       if (result?.success && result.points_awarded > 0) {
-        setSessionPoints(prev => prev + result.points_awarded)
-        if (!firstGainRef.current) {
+        let totalAwarded = result.points_awarded
+
+        // 🎁 Multiplicateur (le SQL gère la différence)
+        try {
+          const { data: bonusData, error: bonusErr } = await supabase.rpc(
+            'rpc_apply_watch_multiplier',
+            { p_video_id: video.id, p_base_points: result.points_awarded }
+          )
+
+          if (bonusErr) {
+            console.warn('[watch_multiplier]', bonusErr)
+          } else if (bonusData?.bonus_applied) {
+            totalAwarded += bonusData.bonus_points
+            multiplierAppliedRef.current = true
+            showToast(
+              `🎁 Pub regardée ×${bonusData.multiplier} — +${bonusData.bonus_points} pts`
+            )
+          }
+        } catch (e) {
+          console.warn('[watch_multiplier]', e)
+        }
+
+        setSessionPoints(prev => prev + totalAwarded)
+
+        if (isFirstCall && !firstGainRef.current) {
           firstGainRef.current = true
           showToast('Points en cours d\'accumulation !')
         }
@@ -676,7 +710,7 @@ function CommentItem({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CSS (inchangé par rapport à l'original)
+// CSS (inchangé)
 // ─────────────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');

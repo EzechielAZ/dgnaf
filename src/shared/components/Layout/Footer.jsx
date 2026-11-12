@@ -117,7 +117,7 @@ export default function Footer() {
         <div className="ft-bottom">
           <p className="ft-copy">
             © {new Date().getFullYear()}&nbsp;
-            <strong>AfrignityMARKET</strong>.
+            <strong>Afrignity</strong>.
             Tous droits réservés.
           </p>
           <p className="ft-made">

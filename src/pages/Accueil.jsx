@@ -589,7 +589,7 @@ export default function Accueil() {
 
           {/* ── Footer ── */}
           <footer className="ac-footer">
-            <div className="foot-logo">AfrignityMARKET — 2026</div>
+            <div className="foot-logo">Afrignity — 2026</div>
             <div className="foot-legal">Tous droits réservés · Programme de récompenses</div>
           </footer>
 

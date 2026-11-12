@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { 
-  Plus, Play, Pause, Edit2, Megaphone, ChevronLeft, ChevronRight, BarChart2, 
+import {
+  Plus, Play, Pause, Edit2, Megaphone, ChevronLeft, ChevronRight,
   MoreVertical, Calendar, Square, CheckCircle2
 } from 'lucide-react'
 import { useAdminCampaigns } from '../hooks/useAdminAds'
@@ -22,12 +23,12 @@ const STATUS_TABS = [
 ]
 
 const STATUS_MAP = {
-  draft: { label: 'Brouillon', cls: 'statusDraft' },
-  scheduled: { label: 'Planifiée', cls: 'statusScheduled' },
-  active: { label: 'Active', cls: 'statusActive' },
-  paused: { label: 'En pause', cls: 'statusPaused' },
-  stopped: { label: 'Arrêtée', cls: 'statusStopped' },
-  ended: { label: 'Terminée', cls: 'statusEnded' },
+  draft: { label: 'Brouillon' },
+  scheduled: { label: 'Planifiée' },
+  active: { label: 'Active' },
+  paused: { label: 'En pause' },
+  stopped: { label: 'Arrêtée' },
+  ended: { label: 'Terminée' },
 }
 
 // Transitions disponibles par statut.
@@ -61,61 +62,109 @@ const TRANSITIONS = {
   ],
 }
 
+const isMobile = () =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches
+
+const fmtDate = (d) =>
+  new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+const fmtNum = (n) => (Number(n) || 0).toLocaleString('fr-FR')
+
 export default function AdminCampaigns() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [filterStatut, setFilterStatut] = useState('')
-  const [menuOpen, setMenuOpen] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(null) // { campaign, pos }
   const [confirmAction, setConfirmAction] = useState(null)
   const [scheduleModal, setScheduleModal] = useState(null)
   const [scheduling, setScheduling] = useState(false)
   const [busyId, setBusyId] = useState(null)
-  
+
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
 
-  const { campaigns, total, pageSize, totalPages, loading, error, changeStatus, update } = useAdminCampaigns({ 
-    page, search, statut: filterStatut 
+  const { campaigns, total, pageSize, totalPages, loading, error, changeStatus, update } = useAdminCampaigns({
+    page, search, statut: filterStatut
   })
 
   useEffect(() => { setPage(1) }, [search, filterStatut])
 
-  // Fermer le menu au clic extérieur / touche Escape
   const closeMenu = useCallback((restoreFocus = true) => {
     setMenuOpen(null)
-    if (restoreFocus) triggerRef.current?.focus?.()
+    if (restoreFocus) triggerRef.current?.focus?.({ preventScroll: true })
   }, [])
 
+  // Fermeture : Échap, clic extérieur, scroll / resize (desktop)
   useEffect(() => {
     if (!menuOpen) return
     const onKey = (e) => { if (e.key === 'Escape') closeMenu() }
-    const onClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) closeMenu(false)
+    const onDown = (e) => {
+      if (menuRef.current?.contains(e.target) || triggerRef.current?.contains(e.target)) return
+      closeMenu(false)
     }
+    const onScroll = (e) => {
+      if (isMobile() || menuRef.current?.contains(e.target)) return
+      closeMenu(false)
+    }
+    const onResize = () => { if (!isMobile()) closeMenu(false) }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('mousedown', onClick)
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [menuOpen, closeMenu])
 
+  // Focus sur le premier élément à l'ouverture
+  useEffect(() => {
+    if (!menuOpen) return
+    const t = setTimeout(() => menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true }), 0)
+    return () => clearTimeout(t)
+  }, [menuOpen])
+
   const openMenu = (e, campaign) => {
-    if (menuOpen?.id === campaign.id) { closeMenu(); return }
-    triggerRef.current = e.currentTarget
-    setMenuOpen(campaign)
+    if (menuOpen?.campaign.id === campaign.id) { closeMenu(); return }
+    const btn = e.currentTarget
+    triggerRef.current = btn
+    const r = btn.getBoundingClientRect()
+    const count = (TRANSITIONS[campaign.statut] || []).length
+    const estimated = count * 40 + 76
+    const below = window.innerHeight - r.bottom
+    const flip = below < estimated + 16 && r.top > below
+    setMenuOpen({
+      campaign,
+      pos: {
+        right: Math.max(8, window.innerWidth - r.right),
+        top: flip ? undefined : r.bottom + 6,
+        bottom: flip ? window.innerHeight - r.top + 6 : undefined
+      }
+    })
+  }
+
+  const onMenuKey = (e) => {
+    const items = [...(menuRef.current?.querySelectorAll('[role="menuitem"]') || [])]
+    const i = items.indexOf(document.activeElement)
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus() }
+    else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus() }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus() }
+    else if (e.key === 'Tab') closeMenu()
   }
 
   const handleAction = async (campaign, transition) => {
     closeMenu(false)
-    
+
     // Planifier : ouvre la modale de sélection de date
     if (transition.to === 'scheduled') {
       setScheduleModal(campaign)
       return
     }
-    
+
     if (transition.confirm) {
       setConfirmAction({ campaign, transition })
       return
@@ -127,7 +176,7 @@ export default function AdminCampaigns() {
     setBusyId(campaign.id)
     const res = await changeStatus(campaign.id, transition.to, `Action manuelle: ${transition.label}`)
     setBusyId(null)
-    
+
     if (res.data?.success) {
       const mat = res.data.videos_materialized
       toast.success(
@@ -181,12 +230,13 @@ export default function AdminCampaigns() {
 
   const hasFilters = Boolean(search || filterStatut)
   const resetFilters = () => { setSearch(''); setFilterStatut('') }
+  const menuTransitions = menuOpen ? TRANSITIONS[menuOpen.campaign.statut] || [] : []
 
   return (
-    <div className={styles.page} onClick={() => menuOpen && closeMenu(false)}>
+    <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>Campagnes Publicitaires</h1>
+          <h1 className={styles.title}>Campagnes publicitaires</h1>
           <p className={styles.subtitle}>Configurez le ciblage, le placement et les limites de diffusion.</p>
         </div>
         <Link to="/admin/ads/campaigns/new" className={styles.btnCreate}>
@@ -201,11 +251,12 @@ export default function AdminCampaigns() {
       />
 
       <div className={styles.metaBar}>
-        <div className={styles.tabs} role="group">
+        <div className={styles.tabs} role="group" aria-label="Filtrer par statut">
           {STATUS_TABS.map(t => (
             <button
               key={t.value}
               type="button"
+              aria-pressed={filterStatut === t.value}
               onClick={() => setFilterStatut(t.value)}
               className={`${styles.tab} ${filterStatut === t.value ? styles.tabActive : ''}`}
             >
@@ -216,33 +267,41 @@ export default function AdminCampaigns() {
         {total > 0 && !loading && <span className={styles.count}>{total} campagne{total > 1 ? 's' : ''}</span>}
       </div>
 
-      {error && <div className={styles.stateError}>{error}</div>}
+      {error && <div className={styles.stateError} role="alert">{error}</div>}
 
       {loading && campaigns.length === 0 && (
         <div className={styles.card}>
-          {[1, 2, 3].map(i => <div key={i} className={styles.skeleton} />)}
+          {[1, 2, 3].map(i => (
+            <div key={i} className={styles.skeleton}>
+              <span className={styles.skThumb} />
+              <span className={styles.skLines}>
+                <span className={styles.skLine} />
+                <span className={styles.skLine} />
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
       {!loading && campaigns.length === 0 && (
         <div className={styles.emptyState}>
-          <Megaphone size={32} className={styles.emptyIcon} />
+          <span className={styles.emptyIcon}><Megaphone size={22} /></span>
           <h3 className={styles.emptyTitle}>Aucune campagne</h3>
           <p className={styles.emptyDesc}>
             {hasFilters ? 'Aucun résultat pour ces filtres.' : 'Créez votre première campagne publicitaire.'}
           </p>
-          {hasFilters && <button className={styles.linkBtn} onClick={resetFilters}>Réinitialiser les filtres</button>}
+          {hasFilters && <button type="button" className={styles.linkBtn} onClick={resetFilters}>Réinitialiser les filtres</button>}
         </div>
       )}
 
       {campaigns.length > 0 && (
         <div className={styles.card}>
-          <div className={styles.head}>
+          <div className={styles.head} aria-hidden="true">
             <span>Campagne / Création</span>
             <span>Statut</span>
             <span>Diffusions</span>
             <span>Période</span>
-            <span>Actions</span>
+            <span />
           </div>
           <ul className={styles.list}>
             {campaigns.map(c => {
@@ -250,9 +309,9 @@ export default function AdminCampaigns() {
               const hasCap = c.max_impressions_total > 0
               const progress = hasCap ? Math.min((c.impressions_count / c.max_impressions_total) * 100, 100) : 0
               const isBusy = busyId === c.id
-              const isMenuOpen = menuOpen?.id === c.id
+              const isMenuOpen = menuOpen?.campaign.id === c.id
               const transitions = TRANSITIONS[c.statut] || []
-              
+
               return (
                 <li key={c.id} className={`${styles.row} ${isBusy ? styles.rowBusy : ''}`}>
                   <div className={styles.cellMain}>
@@ -261,21 +320,30 @@ export default function AdminCampaigns() {
                     </div>
                     <div className={styles.mainText}>
                       <span className={styles.mainName}>{c.nom}</span>
-                      <span className={styles.subText}>{c.advertiser_nom} • {c.creative_titre}</span>
+                      <span className={styles.subText}>{c.advertiser_nom} · {c.creative_titre}</span>
                     </div>
                   </div>
 
                   <div className={styles.cellStatus}>
-                    <span className={`${styles.badge} ${styles[sMeta.cls]}`}>{sMeta.label}</span>
+                    <span className={styles.badge} data-status={c.statut}>{sMeta.label}</span>
                   </div>
 
                   <div className={styles.cellStats}>
-                    <div className={styles.statRow}>
-                      <BarChart2 size={13} className={styles.statIcon} />
-                      <span>{c.impressions_count} {hasCap ? `/ ${c.max_impressions_total}` : ''}</span>
+                    <div className={styles.statTop}>
+                      <span className={styles.statValue}>{fmtNum(c.impressions_count)}</span>
+                      {hasCap
+                        ? <span className={styles.statCap}>/ {fmtNum(c.max_impressions_total)}</span>
+                        : <span className={styles.statCap}>diffusions</span>}
+                      {hasCap && <span className={styles.statPct}>{Math.round(progress)}%</span>}
                     </div>
                     {hasCap && (
-                      <div className={styles.progressBar}>
+                      <div
+                        className={styles.progressBar}
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(progress)}
+                      >
                         <div className={styles.progressFill} style={{ width: `${progress}%` }} />
                       </div>
                     )}
@@ -283,59 +351,36 @@ export default function AdminCampaigns() {
 
                   <div className={styles.cellDate}>
                     {c.ends_at ? (
-                      <span>Fin : {new Date(c.ends_at).toLocaleDateString('fr-FR')}</span>
+                      <span>Fin · {fmtDate(c.ends_at)}</span>
                     ) : (
-                      <span className={styles.muted}>Sans fin</span>
+                      <span className={styles.muted}>Sans date de fin</span>
                     )}
+                    {c.starts_at && <span className={styles.dateSub}>Début · {fmtDate(c.starts_at)}</span>}
                   </div>
 
                   <div className={styles.cellAction}>
-                    <button 
-                      className={styles.actionBtn} 
+                    <button
+                      type="button"
+                      className={styles.actionBtn}
                       onClick={() => navigate(`/admin/ads/campaigns/${c.id}`)}
                       title="Modifier"
+                      aria-label={`Modifier ${c.nom}`}
                     >
                       <Edit2 size={16} />
                     </button>
 
                     {transitions.length > 0 && (
-                      <button 
+                      <button
+                        type="button"
                         className={`${styles.actionBtn} ${isMenuOpen ? styles.actionBtnActive : ''}`}
-                        onClick={(e) => { e.stopPropagation(); openMenu(e, c); }}
+                        onClick={(e) => openMenu(e, c)}
                         title="Changer le statut"
+                        aria-label={`Changer le statut de ${c.nom}`}
                         aria-haspopup="menu"
                         aria-expanded={isMenuOpen}
                       >
                         <MoreVertical size={16} />
                       </button>
-                    )}
-
-                    {isMenuOpen && (
-                      <div 
-                        ref={menuRef} 
-                        className={styles.menu} 
-                        onClick={e => e.stopPropagation()}
-                        role="menu"
-                      >
-                        <div className={styles.menuHeader}>
-                          Changer le statut
-                        </div>
-                        {transitions.map(tr => {
-                          const Icon = tr.icon
-                          return (
-                            <button
-                              key={tr.to}
-                              type="button"
-                              role="menuitem"
-                              className={`${styles.menuItem} ${styles[`tone_${tr.tone}`]}`}
-                              onClick={() => handleAction(c, tr)}
-                            >
-                              <Icon size={15} />
-                              {tr.label}
-                            </button>
-                          )
-                        })}
-                      </div>
                     )}
                   </div>
                 </li>
@@ -346,14 +391,58 @@ export default function AdminCampaigns() {
       )}
 
       {totalPages > 1 && (
-        <nav className={styles.pagination}>
+        <nav className={styles.pagination} aria-label="Pagination">
           <span className={styles.pageInfo}>{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} sur {total}</span>
           <div className={styles.pageBtns}>
-            <button className={styles.pageBtn} disabled={page <= 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></button>
+            <button type="button" className={styles.pageBtn} disabled={page <= 1} onClick={() => setPage(p => p - 1)} aria-label="Page précédente"><ChevronLeft size={16} /></button>
             <span className={styles.pageCurrent}>{page} / {totalPages}</span>
-            <button className={styles.pageBtn} disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></button>
+            <button type="button" className={styles.pageBtn} disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} aria-label="Page suivante"><ChevronRight size={16} /></button>
           </div>
         </nav>
+      )}
+
+      {/* Menu de statut : portail → jamais coupé par la carte, bottom sheet sur mobile */}
+      {menuOpen && createPortal(
+        <>
+          <div className={styles.menuBackdrop} />
+          <div
+            ref={menuRef}
+            className={styles.menu}
+            role="menu"
+            aria-label="Changer le statut"
+            style={{
+              '--right': `${menuOpen.pos.right}px`,
+              '--top': menuOpen.pos.top !== undefined ? `${menuOpen.pos.top}px` : undefined,
+              '--bottom': menuOpen.pos.bottom !== undefined ? `${menuOpen.pos.bottom}px` : undefined
+            }}
+            onKeyDown={onMenuKey}
+          >
+            <div className={styles.sheetHandle} />
+            <div className={styles.menuHeader}>
+              <span className={styles.menuEyebrow}>Changer le statut</span>
+              <span className={styles.menuName}>{menuOpen.campaign.nom}</span>
+            </div>
+            {menuTransitions.map((tr, idx) => {
+              const Icon = tr.icon
+              const prev = menuTransitions[idx - 1]
+              return (
+                <div key={tr.to + tr.label}>
+                  {tr.tone === 'danger' && prev && prev.tone !== 'danger' && <div className={styles.menuSep} />}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.menuItem} ${styles[`tone_${tr.tone}`] || ''}`}
+                    onClick={() => handleAction(menuOpen.campaign, tr)}
+                  >
+                    <Icon size={16} />
+                    {tr.label}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </>,
+        document.body
       )}
 
       <ConfirmDialog
