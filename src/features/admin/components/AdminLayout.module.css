@@ -115,3 +115,196 @@
 
   .main { padding: 40px 48px 64px; }
 }
+@media (max-width: 900px) {
+  .main {
+    padding-bottom: 80px; /* L'espace réservé pour le tabbar habituellement */
+  }
+  .mainNoTabbar {
+    padding-bottom: 24px !important; /* On réinitialise quand la tabbar est absente */
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE HAMBURGER & DRAWER
+   ═══════════════════════════════════════════════════════════════ */
+
+/* On cache le burger sur desktop */
+.burgerBtn {
+  display: none;
+  background: none;
+  border: none;
+  color: #18181b;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+.burgerBtn:hover {
+  background: #f4f4f5;
+}
+
+/* On cache l'ancien bouton de déconnexion de la topbar sur mobile, 
+   puisqu'il est dans le drawer */
+@media (max-width: 900px) {
+  .topbar > .iconBtn {
+    display: none;
+  }
+  .burgerBtn {
+    display: grid;
+    place-items: center;
+  }
+}
+
+/* ── Overlay ── */
+.mobileOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 15, 18, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 900;
+}
+
+/* ── Drawer (Panneau latéral) ── */
+.mobileDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 300px;
+  max-width: 85vw;
+  background: #ffffff;
+  z-index: 901;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 40px rgba(0, 0, 0, 0.1);
+}
+
+/* Header du Drawer */
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #f0f0f2;
+}
+.drawerTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: #18181b;
+}
+.closeBtn {
+  background: none;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+}
+.closeBtn:hover {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+/* User info block */
+.drawerUser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  background: #fafafb;
+  border-bottom: 1px solid #f0f0f2;
+}
+.drawerAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #0f766e;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+.drawerUserInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+.drawerUserEmail {
+  font-size: 13px;
+  font-weight: 600;
+  color: #18181b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawerUserRole {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Navigation links */
+.drawerNav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.drawerLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: #52525b;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.drawerLink:hover {
+  background: #f4f4f5;
+  color: #18181b;
+}
+.drawerLinkActive {
+  background: #eff6ff;
+  color: #3b82f6;
+  font-weight: 600;
+}
+.drawerLinkActive:hover {
+  background: #dbeafe;
+}
+
+/* Footer (Logout) */
+.drawerFooter {
+  padding: 20px 24px;
+  border-top: 1px solid #f0f0f2;
+}
+.drawerLogout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.drawerLogout:hover {
+  background: #fee2e2;
+  color: #991b1b;
+}

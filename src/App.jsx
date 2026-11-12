@@ -31,11 +31,12 @@ import DownloadPage from './features/ecommerce/pages/DownloadPage'
 import VideoRewardsPage from './features/video-rewards/pages/VideoRewardsPage'
 import VideoPlayerPage from './features/video-rewards/pages/VideoPlayerPage'
 
-// Pages pour vérification d'âge
+// Pages pour vérification d'âge & Auth
 import CompleteProfile from './features/auth/pages/CompleteProfile'
 import AgeRestricted from './pages/AgeRestricted'
 import ForgotPassword from './features/auth/pages/ForgotPassword'
 import ResetPassword from './features/auth/pages/ResetPassword'
+import ConfirmEmail from './features/auth/pages/ConfirmEmail' // ⭐ AJOUT IMPORT
 
 // ⭐ Nouvelle page : ressources marketing par produit
 import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPage'
@@ -58,6 +59,15 @@ import AdminDashboard from './features/admin/pages/AdminDashboard'
 import AdminVideos from './features/admin/pages/AdminVideos'
 import AdminProducts from './features/admin/pages/AdminProducts'
 import AdminSettings from './features/admin/pages/AdminSettings'
+import AdminSequence from './features/admin/pages/AdminSequence'
+import AdminAmbassadors from './features/admin/pages/AdminAmbassadors'
+import AdminUsers from './features/admin/pages/AdminUsers'
+
+// ⭐ Admin - Publicités (ADS) ⭐ NOUVEAUX IMPORTS
+import AdminAdvertisers from './features/admin/pages/AdminAdvertisers'
+import AdminCreatives from './features/admin/pages/AdminCreatives'
+import AdminCampaigns from './features/admin/pages/AdminCampaigns'
+import AdminCampaignEdit from './features/admin/pages/AdminCampaignEdit'
 
 function App() {
   return (
@@ -86,6 +96,10 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/logout" element={<Logout />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              
+              {/* ⭐ Route de confirmation d'email */}
+              <Route path="/auth/confirm" element={<ConfirmEmail />} />
+              
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/ref/:module/:code" element={<ReferralRedirect />} />
             </Route>
@@ -152,6 +166,16 @@ function App() {
               <Route path="videos" element={<AdminVideos />} />
               <Route path="products" element={<AdminProducts />} />
               <Route path="settings" element={<AdminSettings />} />
+              <Route path="sequence" element={<AdminSequence />} />
+              <Route path="ambassadors" element={<AdminAmbassadors />} />
+              <Route path="users" element={<AdminUsers />} />
+              
+              {/* ⭐ NOUVELLES ROUTES PUBLICITÉS */}
+              <Route path="ads/advertisers" element={<AdminAdvertisers />} />
+              <Route path="ads/creatives" element={<AdminCreatives />} />
+              <Route path="ads/campaigns" element={<AdminCampaigns />} />
+              <Route path="ads/campaigns/new" element={<AdminCampaignEdit />} />
+              <Route path="ads/campaigns/:id" element={<AdminCampaignEdit />} />
             </Route>
           </Routes>
         </TenantRouter>

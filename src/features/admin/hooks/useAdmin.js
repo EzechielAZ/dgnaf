@@ -115,3 +115,23 @@ export const useAdminSettings = () => {
     update: wrap(adminService.updateSetting),
   }
 }
+
+export const useAdminSequence = () => {
+  const state = useAsync(adminService.listSequenceVideos)
+  const { rows, loading, error, reload } = unwrap(state)
+
+  const wrap = (fn) => async (...args) => {
+    const r = await fn(...args)
+    if (r.data?.success) reload()
+    return r
+  }
+
+  return {
+    videos: rows,
+    loading,
+    error,
+    reload,
+    reorder: wrap(adminService.reorderSequence),
+    setDelay: wrap(adminService.setSequenceDelay),
+  }
+}

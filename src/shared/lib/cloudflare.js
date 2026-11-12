@@ -58,12 +58,36 @@ function buildKey(folder, filename) {
   return `${cleanFolder}/${timestamp}-${random}-${filename}`
 }
 
+/**
+ * Récupère le token JWT de la session active de manière sécurisée.
+ * Lève une erreur si l'utilisateur n'est pas connecté.
+ */
+async function getAuthHeaders() {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error || !session) {
+    throw new Error("Session expirée ou introuvable. Veuillez vous reconnecter.")
+  }
+  return {
+    Authorization: `Bearer ${session.access_token}`
+  }
+}
+
 async function getPresignedUrl(key, contentType, preset) {
+  // 1. On récupère le token de l'utilisateur connecté
+  const headers = await getAuthHeaders()
+
+  // 2. On appelle l'Edge Function en passant explicitement l'Authorization
   const { data, error } = await supabase.functions.invoke('upload-presign', {
     body: { key, contentType, preset },
+    headers
   })
-  if (error) throw new Error(`Presign échoué : ${error.message}`)
-  if (!data?.uploadUrl) throw new Error('Réponse presign invalide')
+
+  if (error) {
+    throw new Error(`Presign échoué : ${error.message}`)
+  }
+  if (!data?.uploadUrl) {
+    throw new Error('Réponse presign invalide')
+  }
 
   return {
     uploadUrl: data.uploadUrl,
@@ -89,7 +113,7 @@ function uploadToR2(uploadUrl, file, onProgress) {
       else reject(new Error(`Upload R2 échoué (HTTP ${xhr.status})`))
     }
     xhr.onerror = () => reject(new Error('Erreur réseau pendant l\'upload'))
-    xhr.timeout = 5 * 60 * 1000
+    xhr.timeout = 5 * 60 * 1000 // 5 minutes max
     xhr.ontimeout = () => reject(new Error('Upload expiré'))
 
     xhr.send(file)
@@ -100,8 +124,13 @@ export async function uploadFile(file, preset, folder, onProgress) {
   assertValidFile(file, preset)
   const filename = sanitizeFilename(file.name)
   const key = buildKey(folder, filename)
+  
+  // Récupération de l'URL présignée
   const { uploadUrl, publicUrl } = await getPresignedUrl(key, file.type, preset)
+  
+  // Envoi direct du fichier vers Cloudflare R2
   await uploadToR2(uploadUrl, file, onProgress)
+  
   return { url: publicUrl, key }
 }
 
@@ -137,7 +166,14 @@ export async function uploadMultiple(files, preset, folder, onItemProgress) {
 }
 
 export async function deleteFile(key) {
-  const { error } = await supabase.functions.invoke('upload-delete', { body: { key } })
+  // On sécurise aussi la suppression avec le token
+  const headers = await getAuthHeaders()
+
+  const { error } = await supabase.functions.invoke('upload-delete', { 
+    body: { key },
+    headers
+  })
+  
   if (error) throw new Error(`Suppression échouée : ${error.message}`)
   return true
 }

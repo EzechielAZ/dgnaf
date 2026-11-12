@@ -1,0 +1,14 @@
+.pageHeader { margin-bottom: 20px; }
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #111114;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.4;
+}

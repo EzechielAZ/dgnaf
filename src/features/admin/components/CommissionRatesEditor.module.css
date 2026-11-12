@@ -1,0 +1,107 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  background: #fafafb;
+  border: 1px solid #f0f0f2;
+  border-radius: 12px;
+  transition: border-color 0.12s, background 0.12s;
+}
+.card:focus-within {
+  background: #fff;
+  border-color: #99d5cf;
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.inputGroup {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 28px 8px 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #18181b;
+  background: #fff;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.input:hover { border-color: #d4d4d8; }
+.input:focus {
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.suffix {
+  position: absolute;
+  right: 11px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #a1a1aa;
+  pointer-events: none;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  background: #f0fdfa;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #115e59;
+}
+.total strong { font-size: 13px; font-weight: 700; }
+.total em { font-style: normal; font-weight: 600; }
+
+.totalWarn {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px;
+  background: #fafafb;
+  border: 1px dashed #e4e4e7;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #71717a;
+}
+
+@media (max-width: 720px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 16px minimum : évite le zoom automatique d'iOS */
+  .input { font-size: 16px; min-height: 44px; }
+}

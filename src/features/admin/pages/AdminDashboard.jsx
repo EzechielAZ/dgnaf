@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAdminStats } from '../hooks/useAdmin'
 import WelcomeBanner from '../components/WelcomeBanner'
+import AmbassadorWidget from '../components/AmbassadorWidget'
 import styles from './AdminDashboard.module.css'
 
 function Card({ to, label, value, sub, ratio }) {
@@ -26,6 +27,7 @@ export default function AdminDashboard() {
     <div>
       <WelcomeBanner />
 
+      {/* ── Stats ── */}
       {loading && (
         <div className={styles.grid}>
           {[0, 1, 2, 3].map(i => <div key={i} className={styles.skeleton} />)}
@@ -45,6 +47,11 @@ export default function AdminDashboard() {
           <Card label="Commandes" value={stats.orders} />
         </div>
       )}
+
+      {/* ── Widget Ambassadeurs (après les stats) ── */}
+      <div style={{ marginTop: 24 }}>
+        <AmbassadorWidget />
+      </div>
     </div>
   )
 }

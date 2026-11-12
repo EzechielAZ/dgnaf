@@ -1,0 +1,578 @@
+/* ═══════════════════════════════════════════════════════════════
+   AdminAmbassadors.module.css
+   Invitation · vues par onglets · liste fluide · menu d'actions
+   ═══════════════════════════════════════════════════════════════ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+  padding-bottom: 24px;
+}
+
+/* ── En-tête ──────────────────────────────────────────────── */
+.header { margin-bottom: 2px; }
+.title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: #111114;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.5;
+}
+
+/* ── Carte d'invitation ───────────────────────────────────── */
+.inviteCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #ececef;
+  border-radius: 14px;
+}
+
+.inviteIntro { display: flex; align-items: flex-start; gap: 14px; }
+
+.inviteIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #eff6ff;
+  border-radius: 11px;
+  color: #3b82f6;
+}
+
+.inviteTitle { margin: 0 0 2px; font-size: 15px; font-weight: 650; color: #18181b; }
+.inviteDesc { margin: 0; font-size: 12.5px; color: #71717a; line-height: 1.5; }
+
+.inviteForm { display: flex; align-items: flex-start; gap: 10px; }
+.inviteField { flex: 1; min-width: 0; }
+
+.inputWrap { position: relative; }
+.inputIcon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a1a1aa;
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px 0 38px;
+  background: #fafafb;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: #18181b;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.input::placeholder { color: #a1a1aa; }
+.input:hover { border-color: #d4d4d8; }
+.input:focus {
+  background: #fff;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+.inputError { border-color: #fca5a5; background: #fff; }
+.inputError:focus { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+.input:disabled { opacity: 0.6; }
+
+.fieldError { margin: 6px 2px 0; font-size: 12px; font-weight: 500; color: #dc2626; }
+
+.btnInvite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 20px;
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.12s, transform 0.1s;
+}
+.btnInvite:hover:not(:disabled) { filter: brightness(0.94); }
+.btnInvite:active:not(:disabled) { transform: scale(0.98); }
+.btnInvite:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.55s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Onglets de vue + recherche ───────────────────────────── */
+.viewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.viewTabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: #f4f4f5;
+  border-radius: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.viewTabs::-webkit-scrollbar { display: none; }
+
+.viewTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #52525b;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.viewTab:hover { color: #18181b; }
+.viewTabActive,
+.viewTabActive:hover {
+  background: #fff;
+  color: #18181b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.viewCount { font-size: 12px; font-weight: 500; color: #a1a1aa; }
+.viewTabActive .viewCount { color: #71717a; }
+
+.pendingDot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.searchWrap { position: relative; width: 260px; }
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a1a1aa;
+  pointer-events: none;
+}
+.searchInput {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px 0 34px;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13.5px;
+  color: #18181b;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.searchInput::placeholder { color: #a1a1aa; }
+.searchInput:hover { border-color: #d4d4d8; }
+.searchInput:focus {
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+/* ── Filtres de statut (pastilles) ────────────────────────── */
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #52525b;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.chip:hover { background: #fafafb; border-color: #d4d4d8; }
+.chipActive,
+.chipActive:hover {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}
+.chipCount { font-size: 11.5px; font-weight: 600; opacity: 0.65; }
+
+.viewTab:focus-visible,
+.chip:focus-visible,
+.kebab:focus-visible,
+.linkBtn:focus-visible,
+.menuItem:focus-visible,
+.btnInvite:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* ── Carte liste ──────────────────────────────────────────── */
+.card {
+  background: #fff;
+  border: 1px solid #ececef;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.gridInv { grid-template-columns: minmax(0, 2.4fr) 140px 130px 48px; }
+.gridAmb { grid-template-columns: minmax(0, 2.4fr) 130px; }
+
+.head,
+.row {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+}
+
+.head {
+  min-height: 40px;
+  background: #fafafb;
+  border-bottom: 1px solid #ececef;
+  font-size: 11px;
+  font-weight: 600;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.list { margin: 0; padding: 0; list-style: none; }
+
+.row {
+  min-height: 64px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f4f4f5;
+  transition: background 0.12s, opacity 0.12s;
+}
+.row:last-child { border-bottom: none; }
+.row:hover { background: #fafafb; }
+.rowBusy { opacity: 0.5; pointer-events: none; }
+
+.cellMain { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mainText { min-width: 0; }
+.mainName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: #18181b;
+  line-height: 1.3;
+}
+.mainSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: #71717a;
+  line-height: 1.4;
+}
+
+.cellDate { font-size: 13px; color: #71717a; white-space: nowrap; }
+.cellAction { display: flex; justify-content: flex-end; }
+.noAction { padding-right: 10px; color: #d4d4d8; font-size: 14px; cursor: help; }
+
+/* ── Badges ───────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.statusPending   { background: #fef3c7; color: #92400e; }
+.statusAccepted  { background: #dcfce7; color: #15803d; }
+.statusExpired   { background: #f4f4f5; color: #52525b; }
+.statusCancelled { background: #fee2e2; color: #991b1b; }
+
+/* ── Bouton « ⋮ » ─────────────────────────────────────────── */
+.kebab {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #71717a;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.kebab:hover:not(:disabled),
+.kebabOpen {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+  color: #18181b;
+}
+.kebab:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Menu d'actions ───────────────────────────────────────── */
+.backdrop { position: fixed; inset: 0; z-index: 59; background: transparent; }
+.backdropSheet { background: rgba(24, 24, 27, 0.42); animation: fadeIn 0.18s ease-out; }
+
+.menu {
+  position: fixed;
+  z-index: 60;
+  width: 240px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #ececef;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
+  animation: popIn 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.menuHead {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  margin-bottom: 4px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #f4f4f5;
+}
+.menuHeadName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: #18181b;
+}
+.menuHeadSub { font-size: 12px; color: #71717a; }
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #27272a;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.menuItem:hover,
+.menuItem:focus-visible { background: #f4f4f5; }
+
+.tone_warn { color: #b45309; }
+.tone_warn:hover, .tone_warn:focus-visible { background: #fffbeb; }
+.tone_danger { color: #dc2626; }
+.tone_danger:hover, .tone_danger:focus-visible { background: #fef2f2; }
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── États ────────────────────────────────────────────────── */
+.stateError {
+  padding: 14px 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  background: #fff;
+  border: 1px dashed #d4d4d8;
+  border-radius: 14px;
+  text-align: center;
+}
+.emptyIcon { margin-bottom: 4px; color: #d4d4d8; }
+.emptyTitle { margin: 0; font-size: 14px; font-weight: 600; color: #52525b; }
+.emptyDesc { margin: 0; font-size: 12.5px; color: #a1a1aa; }
+
+.linkBtn {
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f766e;
+  cursor: pointer;
+}
+.linkBtn:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.skeleton {
+  height: 64px;
+  border-bottom: 1px solid #f4f4f5;
+  background: linear-gradient(90deg, #f4f4f5 25%, #fafafa 50%, #f4f4f5 75%);
+  background-size: 200% 100%;
+  animation: shine 1.2s linear infinite;
+}
+.skeleton:last-child { border-bottom: none; }
+@keyframes shine { to { background-position: -200% 0; } }
+
+/* ── Tablette ─────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .gridInv { grid-template-columns: minmax(0, 2fr) 130px 48px; }
+  .gridInv > :nth-child(3) { display: none; }   /* date masquée */
+  .head,
+  .row { gap: 12px; padding-left: 16px; padding-right: 16px; }
+}
+
+/* ── Mobile : chaque ligne devient une carte ──────────────── */
+@media (max-width: 720px) {
+  .title { font-size: 20px; }
+
+  .inviteCard { padding: 16px; }
+  .inviteForm { flex-direction: column; align-items: stretch; }
+  .btnInvite { width: 100%; }
+  .input { font-size: 16px; }              /* évite le zoom auto d'iOS */
+
+  .viewBar { flex-direction: column; align-items: stretch; }
+  .viewTabs { width: 100%; }
+  .viewTab { flex: 1; justify-content: center; padding: 0 10px; }
+  .searchWrap { width: 100%; }
+  .searchInput { font-size: 16px; min-height: 44px; }
+
+  .head { display: none; }
+
+  /* Invitations : email + ⋮ en haut, statut et date en dessous */
+  .gridInv {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main action"
+      "status date";
+    row-gap: 10px;
+    column-gap: 8px;
+    padding: 14px 16px;
+  }
+  .gridInv > :nth-child(1) { grid-area: main; }
+  .gridInv > :nth-child(2) { grid-area: status; }
+  .gridInv > :nth-child(3) { grid-area: date; display: block; text-align: right; font-size: 12.5px; }
+  .gridInv > :nth-child(4) { grid-area: action; align-self: start; }
+
+  /* Actifs : nom + email, date en dessous */
+  .gridAmb {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+    padding: 14px 16px;
+  }
+  .gridAmb .cellDate { padding-left: 48px; font-size: 12.5px; }
+
+  .kebab { width: 44px; height: 44px; margin: -4px -6px 0 0; }
+
+  /* Menu : feuille qui remonte du bas de l'écran */
+  .menu,
+  .menuSheet {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    padding: 8px;
+    border-radius: 18px;
+    animation: sheetIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .menuHead { padding: 8px 12px 12px; }
+  .menuItem { min-height: 48px; padding: 0 12px; font-size: 15px; }
+}
+
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .backdropSheet, .skeleton, .spinner { animation: none; }
+  .row, .kebab, .viewTab, .chip, .menuItem, .btnInvite { transition: none; }
+}

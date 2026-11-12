@@ -14,10 +14,10 @@ export const adminService = {
       supabase.from('products').select('*', { count: 'exact', head: true }).eq('statut', 'actif'),
     ])
     return {
-      videos:   { total: v.count ?? 0, draft: vDraft.count ?? 0, published: vPub.count ?? 0 },
+      videos: { total: v.count ?? 0, draft: vDraft.count ?? 0, published: vPub.count ?? 0 },
       products: { total: p.count ?? 0, draft: pInact.count ?? 0, active: pAct.count ?? 0 },
-      users:    u.count ?? 0,
-      orders:   o.count ?? 0,
+      users: u.count ?? 0,
+      orders: o.count ?? 0,
     }
   },
 
@@ -118,5 +118,41 @@ export const adminService = {
   },
   async updateSetting(key, value) {
     return supabase.rpc('admin_update_setting', { p_key: key, p_value: value })
+  },
+  // ── Sequence (parcours vidéo) ─────────────────────────
+  async listSequenceVideos() {
+    const { data, error } = await supabase
+      .from('videos')
+      .select('id, titre, thumbnail_url, duree, sequence_position, unlock_after_hours, date_publication')
+      .eq('type', 'hebdomadaire')
+      .eq('statut', 'publie')
+      .order('sequence_position', { ascending: true, nullsFirst: false })
+      .order('date_publication', { ascending: false })
+    return { data: data || [], error }
+  },
+  async reorderSequence(videoIds) {
+    return supabase.rpc('admin_reorder_sequence_videos', { p_video_ids: videoIds })
+  },
+  async setSequenceDelay(videoId, hours) {
+    return supabase.rpc('admin_set_sequence_delay', { p_video_id: videoId, p_hours: hours })
+  },
+    // ── Users (Global) ─────────────────────────────────────
+  async listUsers({ page = 1, pageSize = 20, search = '', role = '', statut = '' } = {}) {
+    const { data, error } = await supabase.rpc('admin_list_users_search', {
+      p_search: search || null,
+      p_role: role || null,
+      p_statut: statut || null,
+      p_page: page,
+      p_page_size: pageSize,
+    })
+    if (error) return { data: [], error, total: 0, page, pageSize }
+    const r = data || {}
+    return { data: r.items || [], error: null, total: r.total || 0, page: r.page || page, pageSize: r.page_size || pageSize }
+  },
+  async updateUserStatus(id, statut) {
+    return supabase.rpc('admin_update_user_status', { p_target_id: id, p_new_status: statut })
+  },
+  async updateUserRole(id, role) {
+    return supabase.rpc('admin_update_user_role', { p_target_id: id, p_new_role: role })
   },
 }

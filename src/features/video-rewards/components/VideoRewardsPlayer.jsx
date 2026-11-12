@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import CustomVideoPlayer from '../../ecommerce/components/ProductDetail/CustomVideoPlayer'
+import VideoWithAds from '../../ads/components/VideoWithAds'
 import { useVideoRewards } from '../hooks/useVideoRewards'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import RestrictedGuard from './RestrictedGuard'
@@ -94,12 +95,15 @@ export default function VideoRewardsPlayer({
   const [shareOpen, setShareOpen] = useState(false)
   const [showDetailsBanner, setShowDetailsBanner] = useState(false)
 
+  // Ads : on met en pause le timer pendant la pub
+  const [adPlaying, setAdPlaying] = useState(false)
+
   // Comments
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
-  const [videoLikePending, setVideoLikePending] = useState(false)   // like vidéo (pill du haut)
-  const [likePending, setLikePending] = useState(() => new Set())   // likes commentaires en cours
-  const commentLikedHistory = useRef(new Set())                     // anti re-like toast
+  const [videoLikePending, setVideoLikePending] = useState(false)
+  const [likePending, setLikePending] = useState(() => new Set())
+  const commentLikedHistory = useRef(new Set())
   const commentInputRef = useRef(null)
   const watchIntervalRef = useRef(null)
 
@@ -126,10 +130,11 @@ export default function VideoRewardsPlayer({
   // ── Watch timer ───────────────────────────────────────────────────────────
   const startTick = useCallback(() => {
     if (watchIntervalRef.current) return
+    if (adPlaying) return
     watchIntervalRef.current = setInterval(() => {
       setWatchedSec(s => s + 1)
     }, 1000)
-  }, [])
+  }, [adPlaying])
 
   const stopTick = useCallback(() => {
     clearInterval(watchIntervalRef.current)
@@ -137,6 +142,11 @@ export default function VideoRewardsPlayer({
   }, [])
 
   useEffect(() => () => stopTick(), [stopTick])
+
+  // Met le timer en pause quand la pub démarre
+  useEffect(() => {
+    if (adPlaying) stopTick()
+  }, [adPlaying, stopTick])
 
   const handleVideoEnded = useCallback(() => {
     setWatchedSec(0)
@@ -172,7 +182,7 @@ export default function VideoRewardsPlayer({
     finally { setVideoLikePending(false) }
   }
 
-  // ── Like commentaire (avec toast succès ET erreur) ───────────────────────
+  // ── Like commentaire ─────────────────────────────────────────────────────
   const handleCommentLike = async (commentId) => {
     if (likePending.has(commentId)) return
 
@@ -193,7 +203,6 @@ export default function VideoRewardsPlayer({
       return s
     })
 
-    // Échec : on affiche l'erreur (plus de silence)
     if (!result.success) {
       toast.error(result.error || 'Impossible de liker ce commentaire', {
         duration: 3500,
@@ -203,7 +212,6 @@ export default function VideoRewardsPlayer({
       return
     }
 
-    // Succès sur un NOUVEAU like (pas sur un re-like)
     if (result.liked && !commentLikedHistory.current.has(commentId)) {
       commentLikedHistory.current.add(commentId)
       toast.success('+1 point pour votre interaction', {
@@ -303,21 +311,26 @@ export default function VideoRewardsPlayer({
           </div>
         </header>
 
-        {/* ════════════════════════════════ VIDEO ════════════════════════════ */}
+        {/* ════════════════════════════════ VIDEO + ADS ══════════════════════ */}
         <div className="vrp-video-zone" ref={videoZoneRef}>
-          <CustomVideoPlayer
-            src={video.url}
-            poster={video.thumbnail_url}
-            autoPlay={false}
-            loop={false}
+          <VideoWithAds
             videoId={video.id}
-            onWatchComplete={handleWatchComplete}
-            minWatchSeconds={minWatchSeconds}
-            onUserInteract={startTick}
-            onVideoPause={stopTick}
-            onVideoPlay={startTick}
-            onVideoEnded={handleVideoEnded}
-          />
+            onAdStateChange={setAdPlaying}
+          >
+            <CustomVideoPlayer
+              src={video.url}
+              poster={video.thumbnail_url}
+              autoPlay={false}
+              loop={false}
+              videoId={video.id}
+              onWatchComplete={handleWatchComplete}
+              minWatchSeconds={minWatchSeconds}
+              onUserInteract={startTick}
+              onVideoPause={stopTick}
+              onVideoPlay={startTick}
+              onVideoEnded={handleVideoEnded}
+            />
+          </VideoWithAds>
         </div>
 
         {/* ════════════════════════════════ SCROLLABLE BODY ══════════════════ */}
@@ -477,13 +490,11 @@ export default function VideoRewardsPlayer({
               </div>
             </div>
 
-            {/* Bannière info points */}
             <div className="vrp-points-hint">
               <Trophy size={12} strokeWidth={2} />
               <span>Gagnez des points en commentant, en likant et en répondant aux autres membres</span>
             </div>
 
-            {/* Liste */}
             <div className="vrp-cmt-list">
               {isLoadingComments ? (
                 <div className="vrp-cmt-loader">
@@ -541,7 +552,7 @@ export default function VideoRewardsPlayer({
           <div style={{ height: 32 }} />
         </div>
 
-        {/* ── Toast interne (points gagnés en regardant) ────────────────────── */}
+        {/* ── Toast interne ────────────────────────────────────────────────── */}
         {toastVisible && (
           <div className="vrp-toast">
             <Trophy size={13} />
@@ -556,7 +567,7 @@ export default function VideoRewardsPlayer({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CommentItem — patché : like + compteur + badge "Vous" + replies likables
+// CommentItem
 // ─────────────────────────────────────────────────────────────────────────────
 function CommentItem({
   comment,
@@ -665,12 +676,11 @@ function CommentItem({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CSS
+// CSS (inchangé par rapport à l'original)
 // ─────────────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
-  /* ── Reset & Root ──────────────────────────────────────────────────────── */
   .vrp-root *, .vrp-root *::before, .vrp-root *::after {
     box-sizing: border-box; margin: 0; padding: 0;
   }
@@ -1109,7 +1119,6 @@ const CSS = `
   .vrp-cmt-tool-btn--like:hover { color: var(--c-blue); }
   .vrp-cmt-tool-btn--del:hover { color: var(--c-red); }
 
-  /* Badge "Vous" à côté du nom */
   .vrp-cmt-you-badge {
     font-size: 10px;
     font-weight: 500;
@@ -1118,7 +1127,6 @@ const CSS = `
     font-family: var(--font-mono);
   }
 
-  /* Like actif */
   .vrp-cmt-tool-btn--liked {
     color: #3EA6FF !important;
   }
@@ -1133,7 +1141,6 @@ const CSS = `
     letter-spacing: 0.02em;
   }
 
-  /* Bannière info points */
   .vrp-points-hint {
     display: flex;
     align-items: center;
@@ -1152,7 +1159,6 @@ const CSS = `
     color: #FF6B35;
   }
 
-  /* Réponses */
   .vrp-replies-toggle {
     display: inline-flex; align-items: center; gap: 5px;
     margin-top: 8px; padding: 5px 10px;

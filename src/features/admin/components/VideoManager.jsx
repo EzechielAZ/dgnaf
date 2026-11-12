@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, ChevronRight, ListOrdered } from 'lucide-react'
 import { useAdminVideos } from '../hooks/useAdmin'
 import AdminToolbar from './AdminToolbar'
 import ConfirmDialog from './ConfirmDialog'
@@ -64,6 +65,9 @@ export default function VideoManager() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [opening, setOpening] = useState(null)
   const [confirm, setConfirm] = useState(null)
+
+  // Vérifie s'il y a au moins une vidéo hebdomadaire dans la liste actuelle
+  const hasWeeklyVideos = videos.some(v => v.type === 'hebdomadaire')
 
   const openCreate = () => { setEditing(null); setEditorOpen(true) }
 
@@ -151,6 +155,20 @@ export default function VideoManager() {
           { key: 'module', label: 'Module', value: filterModule, onChange: setFilterModule, options: MODULE_OPTIONS },
         ]}
       />
+
+      {/* ── Bannière Parcours Séquentiel ── */}
+      {!loading && hasWeeklyVideos && (
+        <Link to="/admin/sequence" className={styles.sequenceBanner}>
+          <div className={styles.sequenceBannerIcon}>
+            <ListOrdered size={20} />
+          </div>
+          <div className={styles.sequenceBannerText}>
+            <span className={styles.sequenceBannerTitle}>Gérer le parcours des vidéos hebdomadaires</span>
+            <span className={styles.sequenceBannerSubtitle}>Définissez l'ordre de lecture et les délais de déblocage</span>
+          </div>
+          <ChevronRight size={18} className={styles.sequenceBannerArrow} />
+        </Link>
+      )}
 
       {loading && (
         <div className={styles.grid}>
