@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { HashLoader } from 'react-spinners'
 import { useAuthContext } from '../contexts/AuthContext'
+import PageLoader from './PageLoader'
 
-const EXCLUDED_ROUTES = ['/complete-profile', '/age-restricted', '/login', '/register', '/logout', '/ref']
+const EXCLUDED_ROUTES = [
+  '/complete-profile',
+  '/age-restricted',
+  '/login',
+  '/register',
+  '/logout',
+  '/ref',
+]
+
+const AUTH_TIMEOUT_MS = 10_000
 
 export default function ProtectedRoute({ requiredRole }) {
-  const { user, loading, profileLoading, isAuthenticated, profile, isProfileComplete } = useAuthContext()
+  const {
+    user,
+    loading,
+    profileLoading,
+    isAuthenticated,
+    profile,
+    isProfileComplete,
+  } = useAuthContext()
+
   const location = useLocation()
   const [authTimeout, setAuthTimeout] = useState(false)
 
@@ -18,25 +35,20 @@ export default function ProtectedRoute({ requiredRole }) {
       return
     }
 
-    const timer = setTimeout(() => {
-      setAuthTimeout(true)
-    }, 10000)
-
+    const timer = setTimeout(() => setAuthTimeout(true), AUTH_TIMEOUT_MS)
     return () => clearTimeout(timer)
   }, [loading, user])
 
-  const isExcludedRoute = EXCLUDED_ROUTES.some(route => location.pathname.startsWith(route))
+  const isExcludedRoute = EXCLUDED_ROUTES.some(route =>
+    location.pathname.startsWith(route)
+  )
 
-  // 1. Chargement auth initial
+  // 1. Auth initiale en cours
   if (loading || user === undefined) {
     if (authTimeout) {
       return <Navigate to="/login" replace state={{ authTimeout: true }} />
     }
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#080610' }}>
-        <HashLoader color="#6C3FC8" size={45} />
-      </div>
-    )
+    return <PageLoader label="Connexion" />
   }
 
   // 2. Non authentifié
@@ -44,22 +56,17 @@ export default function ProtectedRoute({ requiredRole }) {
     return <Navigate to="/login" replace />
   }
 
-  // 3. Vérification du rôle
+  // 3. Rôle insuffisant
   if (requiredRole && profile?.role !== requiredRole) {
     return <Navigate to="/dashboard" replace />
   }
 
-  // 4. FIX : si le profil est encore en train de charger (ex: retour d'arrière-plan via TOKEN_REFRESHED),
-  //    on attend avant de juger isProfileComplete — sinon on redirige à tort vers /complete-profile
+  // 4. Profil en cours de chargement (retour d'arrière-plan, token refresh…)
   if (!isExcludedRoute && profileLoading) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#080610' }}>
-        <HashLoader color="#6C3FC8" size={45} />
-      </div>
-    )
+    return <PageLoader label="Chargement" />
   }
 
-  // 5. Vérification de complétion du profil (seulement quand le profil est chargé)
+  // 5. Profil incomplet → redirection
   if (!isExcludedRoute && !isProfileComplete()) {
     return <Navigate to="/complete-profile" replace state={{ from: location }} />
   }

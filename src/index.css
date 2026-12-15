@@ -13,10 +13,5 @@
 }
 
 body {
-  background: #080610;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.animate-fadeInUp {
-  animation: fadeInUp 0.3s ease-out forwards;
+  background: #FFFFFF;
 }

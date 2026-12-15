@@ -10,7 +10,6 @@ const fmt = (s) => {
 }
 
 // ─── Icônes SVG ───────────────────────────────────────────────────────────────
-
 const IPlay = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
     <path d="M5 3.5L14.5 9L5 14.5V3.5Z" fill="currentColor" />
@@ -58,8 +57,6 @@ const IPip = () => (
   </svg>
 )
 
-// ─── Spinner SVG pro ──────────────────────────────────────────────────────────
-
 const Spinner = () => (
   <div className="cvp-spinner" aria-label="Chargement…">
     <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
@@ -77,8 +74,6 @@ const Spinner = () => (
   </div>
 )
 
-// ─── Indicateur double-tap ────────────────────────────────────────────────────
-
 const SeekIndicator = ({ side, delta, animKey }) => (
   <div key={animKey} className={`cvp-seek-ind cvp-seek-ind--${side}`}>
     <div className="cvp-seek-ripple" />
@@ -92,8 +87,7 @@ const SeekIndicator = ({ side, delta, animKey }) => (
   </div>
 )
 
-// ─── CSS ──────────────────────────────────────────────────────────────────────
-
+// ─── CSS (inchangé) ───────────────────────────────────────────────────────────
 const PLAYER_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap');
 
@@ -146,7 +140,6 @@ const PLAYER_CSS = `
     box-shadow: 0 0 18px 2px rgba(255,255,255,0.07);
     pointer-events: none;
   }
-
   @keyframes cvp-spin { to { transform: rotate(360deg); } }
 
   .cvp-flash {
@@ -175,12 +168,7 @@ const PLAYER_CSS = `
     100% { opacity: 0; transform: translate(-50%,-50%) scale(1.18); }
   }
 
-  .cvp-click-zone {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    cursor: inherit;
-  }
+  .cvp-click-zone { position: absolute; inset: 0; z-index: 5; cursor: inherit; }
 
   .cvp-gradient {
     position: absolute;
@@ -200,9 +188,7 @@ const PLAYER_CSS = `
 
   .cvp-controls {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    bottom: 0; left: 0; right: 0;
     z-index: 9;
     padding: 16px 18px;
     box-sizing: border-box;
@@ -236,21 +222,17 @@ const PLAYER_CSS = `
   }
   .cvp-progress-wrap:hover .cvp-progress-track { height: 3.5px; }
   .cvp-progress-buffered {
-    position: absolute;
-    top: 0; left: 0; height: 100%;
+    position: absolute; top: 0; left: 0; height: 100%;
     background: rgba(255,255,255,0.2);
     pointer-events: none;
     transition: width 0.3s linear;
   }
   .cvp-progress-fill {
-    position: absolute;
-    top: 0; left: 0; height: 100%;
-    background: #fff;
-    pointer-events: none;
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: #fff; pointer-events: none;
   }
   .cvp-progress-thumb {
-    position: absolute;
-    top: 50%;
+    position: absolute; top: 50%;
     width: 11px; height: 11px;
     border-radius: 50%;
     background: #fff;
@@ -279,11 +261,7 @@ const PLAYER_CSS = `
   }
   .cvp-progress-wrap:hover .cvp-time-tooltip { opacity: 1; }
 
-  .cvp-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
+  .cvp-row { display: flex; align-items: center; gap: 2px; }
   .cvp-row-right { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 
   .cvp-btn {
@@ -291,8 +269,7 @@ const PLAYER_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    background: none;
-    border: none;
+    background: none; border: none;
     color: rgba(255,255,255,0.7);
     cursor: pointer;
     border-radius: 0;
@@ -315,11 +292,7 @@ const PLAYER_CSS = `
   .cvp-time-current { color: rgba(255,255,255,0.88); }
   .cvp-time-sep     { color: rgba(255,255,255,0.18); margin: 0 2px; }
 
-  .cvp-volume-wrap {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
+  .cvp-volume-wrap { display: flex; align-items: center; gap: 2px; }
   .cvp-volume-slider-wrap {
     width: 0;
     overflow: hidden;
@@ -329,14 +302,10 @@ const PLAYER_CSS = `
   }
   .cvp-volume-wrap:hover .cvp-volume-slider-wrap { width: 68px; }
   .cvp-volume-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 62px;
-    height: 2px;
+    -webkit-appearance: none; appearance: none;
+    width: 62px; height: 2px;
     background: rgba(255,255,255,0.14);
-    outline: none;
-    cursor: pointer;
-    border-radius: 0;
+    outline: none; cursor: pointer; border-radius: 0;
     margin: 0 4px;
   }
   .cvp-volume-slider::-webkit-slider-thumb {
@@ -388,19 +357,15 @@ const PLAYER_CSS = `
   }
 
   .cvp-seek-chevrons {
-    display: flex;
-    gap: 2px;
-    color: #fff;
-    font-size: 18px;
-    line-height: 1;
-    letter-spacing: -2px;
+    display: flex; gap: 2px;
+    color: #fff; font-size: 18px;
+    line-height: 1; letter-spacing: -2px;
     text-shadow: 0 0 12px rgba(255,255,255,0.4);
   }
 
   .cvp-seek-label {
     font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    font-weight: 500;
+    font-size: 10px; font-weight: 500;
     letter-spacing: 0.08em;
     color: rgba(255,255,255,0.75);
   }
@@ -419,13 +384,10 @@ const PLAYER_CSS = `
 
   .cvp-fallback {
     width: 100%; height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     color: rgba(255,255,255,0.22);
     font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.1em;
+    font-size: 11px; letter-spacing: 0.1em;
     background: #050508;
   }
 `
@@ -453,19 +415,20 @@ export default function CustomVideoPlayer({
   const tapRef = useRef({ time: 0, side: null, timer: null })
   const interactedRef = useRef(false)
 
-  // ── CORRECTION : on stocke playing dans un ref pour éviter
-  //    que le useEffect des events ne se re-monte à chaque toggle ──────────────
   const playingRef = useRef(false)
 
-  // [POINTS] tracking du temps regardé
+  // ══════════════════════════════════════════════════════════════════════════
+  // [POINTS] Tracking robuste — CORRIGÉ
+  //   • lastTickRef : { video, wall } pour détecter seek / rate abuse
+  //   • reportingRef : anti-concurrence sur les appels serveur
+  // ══════════════════════════════════════════════════════════════════════════
   const watchedSecondsRef = useRef(0)
-  const lastUpdateRef = useRef(0)
   const lastReportedRef = useRef(0)
+  const lastTickRef = useRef({ video: 0, wall: 0 })
+  const reportingRef = useRef(false)
 
   const [playing, setPlaying] = useState(false)
   const [ended, setEnded] = useState(false)
-  // CORRECTION : on affiche le spinner uniquement sur "waiting" réseau,
-  // pas sur le chargement initial (on démarre dès que canplay est dispo)
   const [waiting, setWaiting] = useState(false)
   const [progress, setProgress] = useState(0)
   const [buffered, setBuffered] = useState(0)
@@ -481,39 +444,84 @@ export default function CustomVideoPlayer({
   const [flashActive, setFlashActive] = useState(false)
   const [seekInd, setSeekInd] = useState(null)
 
-  // [POINTS] Report de progression
-  const reportWatchProgress = useCallback(() => {
+  // ────────────────────────────────────────────────────────────────────────
+  // [POINTS] Report au serveur
+  //   - `force = true` : flush le reste (utile sur `ended`)
+  //   - `force = false` : seulement si delta >= minWatchSeconds
+  //   - Avance `lastReportedRef` AVANT l'appel → jamais de doublon envoyé
+  //     (le serveur doit gérer l'idempotence via idempotency_keys)
+  // ────────────────────────────────────────────────────────────────────────
+  const reportWatchProgress = useCallback(async (force = false) => {
     if (!videoId || !onWatchComplete) return
-    const delta = watchedSecondsRef.current - lastReportedRef.current
-    if (delta >= minWatchSeconds) {
-      lastReportedRef.current = watchedSecondsRef.current
-      onWatchComplete(delta)
+    if (reportingRef.current) return
+
+    const delta = Math.floor(watchedSecondsRef.current - lastReportedRef.current)
+    if (delta <= 0) return
+    if (!force && delta < minWatchSeconds) return
+
+    lastReportedRef.current += delta
+    reportingRef.current = true
+    try {
+      await onWatchComplete(delta)
+    } catch (e) {
+      console.warn('[CVP] Report de points échoué', e)
+    } finally {
+      reportingRef.current = false
     }
   }, [videoId, onWatchComplete, minWatchSeconds])
 
+  // ────────────────────────────────────────────────────────────────────────
+  // [POINTS] Mise à jour du temps regardé — CORRIGÉ
+  //   Compare la progression vidéo au temps réel écoulé (performance.now) :
+  //   - seek arrière           → ignoré
+  //   - seek avant / rate >1.5× → ignoré, mais on réaligne la référence
+  //   - lecture normale         → accumulé en fractionnaire
+  // ────────────────────────────────────────────────────────────────────────
   const updateWatchedTime = useCallback((currentTime) => {
-    const now = Math.floor(currentTime)
-    const last = lastUpdateRef.current
-    if (now > last) {
-      watchedSecondsRef.current += now - last
-      lastUpdateRef.current = now
-      if (watchedSecondsRef.current % 5 === 0) reportWatchProgress()
-    }
-  }, [reportWatchProgress])
+    const now = performance.now()
+    const last = lastTickRef.current
 
-  // Reset tracking quand la src change
+    if (last.wall === 0) {
+      lastTickRef.current = { video: currentTime, wall: now }
+      return
+    }
+
+    const videoDelta = currentTime - last.video
+    const wallDelta = (now - last.wall) / 1000
+
+    lastTickRef.current = { video: currentTime, wall: now }
+
+    // Seek arrière : ne pas créditer
+    if (videoDelta < -0.5) return
+
+    // Seek avant ou rate abuse : la vidéo ne peut pas avancer plus vite
+    // que le temps réel (tolérance 1.5× pour absorber le jitter des timeupdate)
+    if (videoDelta > 0 && wallDelta > 0) {
+      const rate = videoDelta / wallDelta
+      if (rate > 1.5) return
+    }
+
+    if (videoDelta > 0) {
+      watchedSecondsRef.current += videoDelta
+      if (watchedSecondsRef.current - lastReportedRef.current >= minWatchSeconds) {
+        reportWatchProgress()
+      }
+    }
+  }, [reportWatchProgress, minWatchSeconds])
+
+  // Reset du tracking quand la source change
   useEffect(() => {
     watchedSecondsRef.current = 0
-    lastUpdateRef.current = 0
     lastReportedRef.current = 0
+    lastTickRef.current = { video: 0, wall: 0 }
+    reportingRef.current = false
   }, [src])
 
   useEffect(() => {
     if (autoPlay) interactedRef.current = false
   }, [autoPlay])
 
-  // ── CORRECTION : le useEffect des events n'a PLUS `playing` en dépendance.
-  //    On lit playingRef.current à la place dans onTime. ──────────────────────
+  // ── Events vidéo ────────────────────────────────────────────────────────────
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
@@ -521,8 +529,6 @@ export default function CustomVideoPlayer({
     v.muted = false
     v.volume = volume
 
-    // CORRECTION streaming : on lance la lecture dès que le navigateur
-    // a assez de données (canplay), sans attendre le chargement complet.
     const onCanPlay = () => {
       setWaiting(false)
       if (autoPlay && v.paused && !playingRef.current) {
@@ -534,31 +540,37 @@ export default function CustomVideoPlayer({
       playingRef.current = true
       setPlaying(true)
       setEnded(false)
+      // Réinitialise la référence : évite d'inclure le temps de pause
+      lastTickRef.current = { video: v.currentTime, wall: performance.now() }
       onVideoPlay?.()
     }
+
     const onPause = () => {
       playingRef.current = false
       setPlaying(false)
+      // Flush si delta >= minWatchSeconds, sinon le prochain report s'en chargera
       reportWatchProgress()
-      onVideoPause?.()      // ← stopTick
+      onVideoPause?.()
     }
+
     const onEnded = () => {
       playingRef.current = false
       setPlaying(false)
       setEnded(true)
-      reportWatchProgress()
+      // CORRECTION bug #3 : force le flush du reste, même si < minWatchSeconds
+      reportWatchProgress(true)
       onVideoEnded?.()
     }
 
-    // "waiting" = le buffer est vide, on doit attendre des données réseau
     const onWaiting = () => {
       setWaiting(true)
-      onVideoPause?.()   // stopTick
+      onVideoPause?.()
     }
-    // "playing" event (pas l'état) = la lecture reprend après waiting
     const onPlaying = () => {
       setWaiting(false)
-      onVideoPlay?.()    // startTick
+      // Reprise après buffering : réinitialise pour ne pas créditer le gap
+      lastTickRef.current = { video: v.currentTime, wall: performance.now() }
+      onVideoPlay?.()
     }
 
     const onMeta = () => setDuration(v.duration || 0)
@@ -570,7 +582,6 @@ export default function CustomVideoPlayer({
       setProgress(d ? ct / d : 0)
       if (v.buffered.length)
         setBuffered(v.buffered.end(v.buffered.length - 1) / (d || 1))
-      // On lit playingRef (pas l'état React) → pas de dépendance cyclique
       if (playingRef.current) updateWatchedTime(ct)
     }
 
@@ -599,12 +610,9 @@ export default function CustomVideoPlayer({
       v.removeEventListener('progress', onTime)
       document.removeEventListener('fullscreenchange', onFs)
     }
-    // CORRECTION : plus `playing` dans les dépendances → le useEffect
-    // ne se remonte plus à chaque toggle play/pause
-  }, [src, autoPlay, updateWatchedTime, reportWatchProgress])
+  }, [src, autoPlay, updateWatchedTime, reportWatchProgress, volume])
 
   // ── Visibilité contrôles ────────────────────────────────────────────────────
-
   const showControls = useCallback(() => {
     setCtrlsVisible(true)
     setCursorVis(true)
@@ -625,7 +633,6 @@ export default function CustomVideoPlayer({
   }, [])
 
   // ── Flash centre ────────────────────────────────────────────────────────────
-
   const triggerFlash = () => {
     clearTimeout(flashTimer.current)
     setFlashActive(false)
@@ -636,11 +643,9 @@ export default function CustomVideoPlayer({
   }
 
   // ── Play / Pause ────────────────────────────────────────────────────────────
-
   const doTogglePlay = useCallback(() => {
     const v = videoRef.current
     if (!v) return
-    // On lit playingRef pour avoir l'état instantané sans dépendance React
     if (ended) {
       v.currentTime = 0
       v.play().catch(() => { })
@@ -661,7 +666,6 @@ export default function CustomVideoPlayer({
   }, [onUserInteract])
 
   // ── Double-tap / single-tap ─────────────────────────────────────────────────
-
   const doSeek = useCallback((side) => {
     const v = videoRef.current
     if (!v) return
@@ -697,7 +701,6 @@ export default function CustomVideoPlayer({
   }, [doSeek, doTogglePlay, notifyInteract])
 
   // ── Progress ────────────────────────────────────────────────────────────────
-
   const seek = (e) => {
     const rect = progressRef.current?.getBoundingClientRect()
     if (!rect) return
@@ -716,7 +719,6 @@ export default function CustomVideoPlayer({
   }
 
   // ── Volume ──────────────────────────────────────────────────────────────────
-
   const toggleMute = () => {
     const v = videoRef.current
     if (!v) return
@@ -734,14 +736,12 @@ export default function CustomVideoPlayer({
   }
 
   // ── Fullscreen ──────────────────────────────────────────────────────────────
-
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) rootRef.current?.requestFullscreen?.()
     else document.exitFullscreen?.()
   }
 
   // ── PiP ─────────────────────────────────────────────────────────────────────
-
   const togglePip = async () => {
     try {
       if (document.pictureInPictureElement) await document.exitPictureInPicture()
@@ -750,7 +750,6 @@ export default function CustomVideoPlayer({
   }
 
   // ── Clavier ─────────────────────────────────────────────────────────────────
-
   useEffect(() => {
     const onKey = (e) => {
       if (document.activeElement !== document.body && !rootRef.current?.contains(document.activeElement)) return
@@ -765,7 +764,6 @@ export default function CustomVideoPlayer({
   }, [doTogglePlay])
 
   // ── Rendu ────────────────────────────────────────────────────────────────────
-
   if (!src) {
     return (
       <>
@@ -789,11 +787,6 @@ export default function CustomVideoPlayer({
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
-        {/*
-          CORRECTION streaming :
-          - preload="auto" → le navigateur commence à télécharger sans attendre
-          - on retire tout attribut qui forcerait l'attente du chargement complet
-        */}
         <video
           ref={videoRef}
           src={src}

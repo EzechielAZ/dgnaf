@@ -31,6 +31,8 @@ import DownloadPage from './features/ecommerce/pages/DownloadPage'
 import VideoRewardsPage from './features/video-rewards/pages/VideoRewardsPage'
 import VideoPlayerPage from './features/video-rewards/pages/VideoPlayerPage'
 
+import MissionsScreen from './features/missions/pages/MissionsScreen'
+
 // Pages pour vérification d'âge & Auth
 import CompleteProfile from './features/auth/pages/CompleteProfile'
 import AgeRestricted from './pages/AgeRestricted'
@@ -113,6 +115,18 @@ function App() {
                 <Route path="/parrainage" element={<ReferralPage />} />
                 <Route path="/boutique" element={<ShopPage />} />
                 <Route path="/gains" element={<GainsPage />} />
+
+                {/* ⭐ Missions */}
+                <Route
+                  path="/missions"
+                  element={
+                    <MissionsScreen
+                      onOpenVideo={(video, kind) => {
+                        // TODO: brancher sur votre navigation (ex: navigate(`/video-rewards/play/${video.id}`))
+                      }}
+                    />
+                  }
+                />
 
                 {/* Video Rewards : liste et lecteur direct */}
                 <Route path="/video-rewards" element={<VideoRewardsPage />} />

@@ -39,16 +39,6 @@ const NAV_LINKS = [
 // ─── MENU EXTRAS (menu dropdown uniquement) ───────────────────────────────────
 const MENU_EXTRAS = [
   {
-    to: '/panier', label: 'Panier',
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" /></svg>,
-    badge: null,
-  },
-  {
-    to: '/commandes', label: 'Commandes',
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" /></svg>,
-    badge: null,
-  },
-  {
     to: '/chatbot', label: 'Assistant IA',
     icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><rect x="3" y="3" width="18" height="13" rx="3" /><path d="M8 16v3l4-3" /><circle cx="8.5" cy="9.5" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="9.5" r="1" fill="currentColor" stroke="none" /><circle cx="15.5" cy="9.5" r="1" fill="currentColor" stroke="none" /></svg>,
     accent: 'violet',
@@ -64,8 +54,8 @@ const MENU_EXTRAS = [
 ]
 
 // ─── ICONS ────────────────────────────────────────────────────────────────────
-const IconBell = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+const IconBell = ({ size = 13 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
     <path d="M13.73 21a2 2 0 01-3.46 0" />
   </svg>
@@ -76,33 +66,44 @@ const IconLogout = () => (
   </svg>
 )
 const HamburgerIcon = ({ open }) => (
-  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
     {open ? (
       <>
-        <line x1="2" y1="2" x2="14" y2="14" />
-        <line x1="14" y1="2" x2="2" y2="14" />
+        <line x1="3.5" y1="3.5" x2="14.5" y2="14.5" />
+        <line x1="14.5" y1="3.5" x2="3.5" y2="14.5" />
       </>
     ) : (
       <>
-        <line x1="2" y1="4" x2="14" y2="4" />
-        <line x1="2" y1="8" x2="10" y2="8" />
-        <line x1="2" y1="12" x2="14" y2="12" />
+        <line x1="2.5" y1="5" x2="15.5" y2="5" />
+        <line x1="2.5" y1="9" x2="15.5" y2="9" />
+        <line x1="2.5" y1="13" x2="15.5" y2="13" />
       </>
     )}
   </svg>
 )
 
+const SCROLL_RANGE = 72
+
+// Pages qui portent leur propre en-tête : le header global n'y est pas rendu
+const HIDDEN_ROUTES = ['/missions']
+
 // ─── HEADER ───────────────────────────────────────────────────────────────────
 export default function Header() {
-  const { isAuthenticated, user, logout, profile } = useAuthContext()
+  const { isAuthenticated, logout } = useAuthContext()
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [light, setLight] = useState(false)
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 })
+  const headerRef = useRef(null)
   const menuRef = useRef(null)
   const menuPortalRef = useRef(null)
   const notifRef = useRef(null)
+
+  const DARK_HERO_ROUTES = ['/dashboard']
+  const isHome = DARK_HERO_ROUTES.includes(location.pathname)
+  const darkText = !isHome || light
 
   const handleLogout = async () => {
     setMenuOpen(false)
@@ -112,11 +113,6 @@ export default function Header() {
 
   const isActive = (path) => location.pathname === path
 
-  const displayName = profile?.nom_complet?.split(' ')[0] || user?.email?.split('@')[0] || 'User'
-  const fullName = profile?.nom_complet || displayName
-  const initiale = displayName.charAt(0).toUpperCase()
-
-  // ── Calcule la position du menu au moment de l'ouverture ──────────────────
   const handleBurgerClick = () => {
     if (!menuOpen && menuRef.current) {
       const rect = menuRef.current.getBoundingClientRect()
@@ -128,7 +124,29 @@ export default function Header() {
     setMenuOpen(o => !o)
   }
 
-  // ── Fermer au clic extérieur (menu portalé inclus) ────────────────────────
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el) return
+    let raf = 0
+
+    const update = () => {
+      raf = 0
+      const y = window.scrollY || document.documentElement.scrollTop || 0
+      const p = Math.min(1, Math.max(0, y / SCROLL_RANGE))
+      el.style.setProperty('--p', p.toFixed(3))
+      const nextLight = p > 0.5
+      setLight(prev => (prev === nextLight ? prev : nextLight))
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [location.pathname])
+
   useEffect(() => {
     const handler = (e) => {
       const outsideMenu = menuRef.current && !menuRef.current.contains(e.target)
@@ -140,169 +158,144 @@ export default function Header() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // ── Fermer au changement de route ─────────────────────────────────────────
   useEffect(() => { setMenuOpen(false); setNotifOpen(false) }, [location.pathname])
 
+  if (HIDDEN_ROUTES.includes(location.pathname)) return null
 
   return (
     <>
       <style>{CSS}</style>
       {menuOpen && <div className="hdr-overlay" onClick={() => setMenuOpen(false)} />}
 
-      <header className="hdr">
-        <div className="hdr-in">
+      <header
+        ref={headerRef}
+        className={`hdr ${darkText ? 'is-light' : ''}`}
+      >
+        <div className="hdr-shell">
+          <div className="hdr-in">
 
-          {/* ══ LOGO ══ */}
-          <Link to="/" className="hdr-logo">
-            <img src={logo} alt="Afrignity" className="hdr-logo-img" />
-            <span className="hdr-logo-text">Afrignity<span className="hdr-logo-dot">.</span></span>
-          </Link>
+            <Link to="/" className="hdr-logo">
+              <img src={logo} alt="Afrignity" className="hdr-logo-img" />
+              <span className="hdr-logo-text">Afrignity<span className="hdr-logo-dot">.</span></span>
+            </Link>
 
-          {/* ══ NAV DESKTOP ══ */}
-          {isAuthenticated && (
-            <nav className="hdr-nav" role="navigation">
-              {NAV_LINKS.map(({ to, label, icon }) => {
-                const active = isActive(to)
-                return (
-                  <Link key={to} to={to} className={`hdr-nav-item ${active ? 'is-active' : ''}`}>
-                    <span className="hdr-nav-icon">{icon}</span>
-                    <span className="hdr-nav-label">{label}</span>
-                    {active && <span className="hdr-nav-pip" />}
-                  </Link>
-                )
-              })}
-            </nav>
-          )}
-
-          {/* ══ ACTIONS ══ */}
-          <div className="hdr-actions">
-            {isAuthenticated ? (
-              <>
-                {/* Notif */}
-                <div className="hdr-notif-wrap" ref={notifRef}>
-                  <button className="hdr-icon-btn" onClick={() => setNotifOpen(o => !o)} title="Notifications">
-                    <IconBell />
-                    <span className="hdr-notif-dot" />
-                  </button>
-                  {notifOpen && (
-                    <div className="hdr-notif-panel">
-                      <div className="hdr-notif-head">
-                        <span>Notifications</span>
-                        <span className="hdr-notif-count">0</span>
-                      </div>
-                      <div className="hdr-notif-empty">
-                        <IconBell />
-                        <p>Aucune notification</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="hdr-sep" />
-
-                {/* ── BURGER ── */}
-                <div className="hdr-menu-wrap" ref={menuRef}>
-                  <button
-                    className={`hdr-burger ${menuOpen ? 'hdr-burger-open' : ''}`}
-                    onClick={handleBurgerClick}
-                    aria-label="Menu"
-                    aria-expanded={menuOpen}
-                  >
-                    <div className="hdr-burger-avatar">{initiale}</div>
-                    <HamburgerIcon open={menuOpen} />
-                  </button>
-
-                  {/* ── DROPDOWN (portalé dans body, positionné en fixed) ── */}
-                  {menuOpen && createPortal(
-                    <div
-                      className="hdr-menu"
-                      ref={menuPortalRef}
-                      style={{ top: menuPos.top, right: menuPos.right }}
-                    >
-
-                      {/* User card */}
-                      <div className="hdr-menu-user">
-                        <div className="hdr-menu-avatar">{initiale}</div>
-                        <div className="hdr-menu-user-info">
-                          <span className="hdr-menu-name">{fullName}</span>
-                          <span className="hdr-menu-status">
-                            <span className="hdr-status-dot" />
-                            En ligne
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="hdr-menu-sep" />
-
-                      {/* ── Section Navigation ── */}
-                      <div className="hdr-menu-section">
-                        <span className="hdr-menu-section-label">Navigation</span>
-                        <div className="hdr-menu-nav">
-                          {NAV_LINKS.map(({ to, label, icon }) => {
-                            const active = isActive(to)
-                            return (
-                              <Link key={to} to={to} className={`hdr-menu-link ${active ? 'is-active' : ''}`}>
-                                <span className="hdr-menu-link-icon">{icon}</span>
-                                <span className="hdr-menu-link-label">{label}</span>
-                                {active && <span className="hdr-menu-active-dot" />}
-                              </Link>
-                            )
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="hdr-menu-sep" />
-
-                      {/* ── Section Outils ── */}
-                      <div className="hdr-menu-section">
-                        <span className="hdr-menu-section-label">Outils</span>
-                        <div className="hdr-menu-nav">
-                          {MENU_EXTRAS.map(({ to, label, icon, accent }) => {
-                            const active = isActive(to)
-                            return (
-                              <Link
-                                key={to}
-                                to={to}
-                                className={`hdr-menu-link ${active ? 'is-active' : ''} ${accent === 'violet' ? 'hdr-menu-link-violet' : ''}`}
-                              >
-                                <span className="hdr-menu-link-icon">{icon}</span>
-                                <span className="hdr-menu-link-label">{label}</span>
-                                {accent === 'violet' && !active && (
-                                  <span className="hdr-menu-link-tag">IA</span>
-                                )}
-                                {active && <span className="hdr-menu-active-dot" />}
-                              </Link>
-                            )
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="hdr-menu-sep" />
-
-                      {/* ── Déconnexion ── */}
-                      <div className="hdr-menu-footer">
-                        <button className="hdr-menu-logout" onClick={handleLogout}>
-                          <IconLogout />
-                          <span>Déconnexion</span>
-                        </button>
-                      </div>
-
-                    </div>,
-                    document.body
-                  )}
-                </div>
-
-              </>
-            ) : (
-              <>
-                <Link to="/login" className="hdr-link-plain">Connexion</Link>
-                <Link to="/register" className="hdr-cta">Inscription</Link>
-              </>
+            {isAuthenticated && (
+              <nav className="hdr-nav" role="navigation">
+                {NAV_LINKS.map(({ to, label, icon }) => {
+                  const active = isActive(to)
+                  return (
+                    <Link key={to} to={to} className={`hdr-nav-item ${active ? 'is-active' : ''}`}>
+                      <span className="hdr-nav-icon">{icon}</span>
+                      <span className="hdr-nav-label">{label}</span>
+                      {active && <span className="hdr-nav-pip" />}
+                    </Link>
+                  )
+                })}
+              </nav>
             )}
-          </div>
 
+            <div className="hdr-actions">
+              {isAuthenticated ? (
+                <>
+                  <div className="hdr-notif-wrap" ref={notifRef}>
+                    <button className="hdr-bell" onClick={() => setNotifOpen(o => !o)} title="Notifications" aria-label="Notifications">
+                      <IconBell size={19} />
+                      <span className="hdr-notif-dot" />
+                    </button>
+                    {notifOpen && (
+                      <div className="hdr-notif-panel">
+                        <div className="hdr-notif-head">
+                          <span>Notifications</span>
+                          <span className="hdr-notif-count">0</span>
+                        </div>
+                        <div className="hdr-notif-empty">
+                          <IconBell />
+                          <p>Aucune notification</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="hdr-menu-wrap" ref={menuRef}>
+                    <button
+                      className={`hdr-burger ${menuOpen ? 'hdr-burger-open' : ''}`}
+                      onClick={handleBurgerClick}
+                      aria-label="Menu"
+                      aria-expanded={menuOpen}
+                    >
+                      <HamburgerIcon open={menuOpen} />
+                    </button>
+
+                    {menuOpen && createPortal(
+                      <div
+                        className="hdr-menu"
+                        ref={menuPortalRef}
+                        style={{ top: menuPos.top, right: menuPos.right }}
+                      >
+                        <div className="hdr-menu-section">
+                          <span className="hdr-menu-section-label">Navigation</span>
+                          <div className="hdr-menu-nav">
+                            {NAV_LINKS.map(({ to, label, icon }) => {
+                              const active = isActive(to)
+                              return (
+                                <Link key={to} to={to} className={`hdr-menu-link ${active ? 'is-active' : ''}`}>
+                                  <span className="hdr-menu-link-icon">{icon}</span>
+                                  <span className="hdr-menu-link-label">{label}</span>
+                                  {active && <span className="hdr-menu-active-dot" />}
+                                </Link>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="hdr-menu-sep" />
+
+                        <div className="hdr-menu-section">
+                          <span className="hdr-menu-section-label">Outils</span>
+                          <div className="hdr-menu-nav">
+                            {MENU_EXTRAS.map(({ to, label, icon, accent }) => {
+                              const active = isActive(to)
+                              return (
+                                <Link
+                                  key={to}
+                                  to={to}
+                                  className={`hdr-menu-link ${active ? 'is-active' : ''} ${accent === 'violet' ? 'hdr-menu-link-violet' : ''}`}
+                                >
+                                  <span className="hdr-menu-link-icon">{icon}</span>
+                                  <span className="hdr-menu-link-label">{label}</span>
+                                  {accent === 'violet' && !active && (
+                                    <span className="hdr-menu-link-tag">IA</span>
+                                  )}
+                                  {active && <span className="hdr-menu-active-dot" />}
+                                </Link>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="hdr-menu-sep" />
+
+                        <div className="hdr-menu-footer">
+                          <button className="hdr-menu-logout" onClick={handleLogout}>
+                            <IconLogout />
+                            <span>Déconnexion</span>
+                          </button>
+                        </div>
+                      </div>,
+                      document.body
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" className="hdr-link-plain">Connexion</Link>
+                  <Link to="/register" className="hdr-cta">Inscription</Link>
+                </>
+              )}
+            </div>
+
+          </div>
         </div>
-        <div className="hdr-line" />
       </header>
     </>
   )
@@ -310,50 +303,69 @@ export default function Header() {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;500;600;700;800&display=swap');
 
   @keyframes hdr-pulse      { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.25;transform:scale(.5)} }
   @keyframes hdr-menu-in    { from{opacity:0;transform:translateY(-8px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
   @keyframes hdr-overlay-in { from{opacity:0} to{opacity:1} }
 
-  /* ── Root ─────────────────────────────────────────────────── */
   .hdr {
-    position: sticky; top: 0; z-index: 200;
-    background: rgba(8,6,16,0.97);
-    backdrop-filter: blur(28px);
-    -webkit-backdrop-filter: blur(28px);
-    font-family: 'Bricolage Grotesque', sans-serif;
+    --p: 0;
+    --hdr-h: 54px;
+    --hdr-orange: #F98A05;
+
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    padding: calc(var(--p) * 10px) calc(var(--p) * 24px);
+    pointer-events: none;
+    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
   }
+
+  .hdr-shell {
+    position: relative; isolation: isolate;
+    pointer-events: auto;
+    border-radius: calc(var(--p) * 20px);
+    box-shadow:
+      0 calc(var(--p) * 12px) calc(var(--p) * 32px) calc(var(--p) * -10px) rgba(15,23,42, calc(var(--p) * 0.28)),
+      0 0 0 1px rgba(15,23,42, calc(var(--p) * 0.06));
+    -webkit-backdrop-filter: blur(calc(var(--p) * 18px));
+            backdrop-filter: blur(calc(var(--p) * 18px));
+  }
+
+  .hdr-shell::after {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    border-radius: inherit; pointer-events: none;
+    background: #fff; opacity: calc(var(--p) * 0.94);
+  }
+
   .hdr-in {
     max-width: 1280px; margin: 0 auto;
-    padding: 0 28px; height: 54px;
+    padding: 0 28px; height: var(--hdr-h);
     display: flex; align-items: center;
   }
 
-  /* ── Overlay ──────────────────────────────────────────────── */
   .hdr-overlay {
     position: fixed; inset: 0;
-    background: rgba(8,6,16,0.45);
-    backdrop-filter: blur(2px);
+    background: rgba(15,23,42,0.28);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
     z-index: 199;
     animation: hdr-overlay-in 0.18s ease both;
   }
 
-  /* ── Logo ─────────────────────────────────────────────────── */
   .hdr-logo {
-    display: flex; align-items: center; gap: 9px;
+    display: flex; align-items: center; gap: 10px;
     text-decoration: none; flex-shrink: 0; margin-right: 32px;
   }
-  .hdr-logo-img  { height: 28px; width: auto; display: block; flex-shrink: 0; }
+  .hdr-logo-img  { height: 26px; width: auto; display: block; flex-shrink: 0; transition: filter 0.25s; }
   .hdr-logo-text {
+    font-family: 'Bricolage Grotesque', sans-serif;
     font-size: 17px; font-weight: 800;
-    font-family: 'Orbitron', monospace;
-    color: #fff; letter-spacing: 0.1em;
-    text-transform: uppercase; white-space: nowrap;
+    color: #fff; letter-spacing: 0.05em;
+    text-transform: uppercase; white-space: nowrap; line-height: 1;
+    transition: color 0.25s;
   }
-  .hdr-logo-dot { color: #F97316; }
+  .hdr-logo-dot { color: var(--hdr-orange); }
 
-  /* ── Nav desktop ──────────────────────────────────────────── */
   .hdr-nav {
     flex: 1; display: flex; align-items: center;
     justify-content: center; gap: 2px;
@@ -367,18 +379,18 @@ const CSS = `
     display: inline-flex; align-items: center; gap: 6px;
     padding: 5px 11px; border-radius: 7px;
     font-size: 12px; font-weight: 500;
-    color: rgba(255,255,255,0.26);
+    color: rgba(255,255,255,0.55);
     text-decoration: none; letter-spacing: 0.005em;
-    transition: color 0.15s, background 0.15s; white-space: nowrap;
+    transition: color 0.2s, background 0.2s; white-space: nowrap;
   }
   .hdr-nav-icon {
     display: flex; align-items: center;
-    opacity: 0.6; transition: opacity 0.15s; flex-shrink: 0;
+    opacity: 0.7; transition: opacity 0.15s; flex-shrink: 0;
   }
-  .hdr-nav-item:hover               { color: rgba(255,255,255,0.56); background: rgba(255,255,255,0.04); }
-  .hdr-nav-item:hover .hdr-nav-icon { opacity: 0.85; }
-  .hdr-nav-item.is-active           { color: #fff; background: rgba(108,63,200,0.1); font-weight: 600; }
-  .hdr-nav-item.is-active .hdr-nav-icon { opacity: 1; color: #6C3FC8; }
+  .hdr-nav-item:hover               { color: #fff; background: rgba(255,255,255,0.07); }
+  .hdr-nav-item:hover .hdr-nav-icon { opacity: 1; }
+  .hdr-nav-item.is-active           { color: #fff; background: rgba(108,63,200,0.22); font-weight: 600; }
+  .hdr-nav-item.is-active .hdr-nav-icon { opacity: 1; color: #A78BFA; }
   .hdr-nav-pip {
     position: absolute; bottom: -1px; left: 50%;
     transform: translateX(-50%);
@@ -387,299 +399,261 @@ const CSS = `
     border-radius: 2px 2px 0 0; opacity: 0.8;
   }
 
-  /* ── Actions ──────────────────────────────────────────────── */
   .hdr-actions {
     display: flex; align-items: center;
-    gap: 8px; flex-shrink: 0; margin-left: auto;
+    gap: 6px; flex-shrink: 0; margin-left: auto;
   }
 
-  /* Icon btn */
-  .hdr-icon-btn {
-    position: relative;
-    width: 32px; height: 32px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(255,255,255,0.28);
-    cursor: pointer; transition: all 0.15s;
-  }
-  .hdr-icon-btn:hover {
-    background: rgba(255,255,255,0.06);
-    color: rgba(255,255,255,0.6);
-    border-color: rgba(255,255,255,0.12);
-  }
-
-  /* Notif */
   .hdr-notif-wrap { position: relative; }
+  .hdr-bell {
+    position: relative;
+    width: 36px; height: 36px;
+    background: transparent; border: none; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.92);
+    cursor: pointer; transition: background 0.15s, color 0.25s;
+  }
+  .hdr-bell:hover { background: rgba(255,255,255,0.08); }
   .hdr-notif-dot {
-    position: absolute; top: 6px; right: 6px;
-    width: 5px; height: 5px;
-    background: #F97316; border-radius: 50%;
-    box-shadow: 0 0 5px rgba(249,115,22,0.8);
+    position: absolute; top: 6px; right: 7px;
+    width: 6px; height: 6px;
+    background: var(--hdr-orange); border-radius: 50%;
+    box-shadow: 0 0 6px rgba(249,138,5,0.8);
     animation: hdr-pulse 2.5s ease infinite;
   }
+
+  /* ── Panneau notifications — light ── */
   .hdr-notif-panel {
-    position: absolute; top: calc(100% + 8px); right: 0;
-    width: 240px; background: #0E0B1E;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px; overflow: hidden;
+    position: absolute; top: calc(100% + 10px); right: 0;
+    width: 260px;
+    background: var(--surface-0, #FFFFFF);
+    border: 1px solid var(--border-default, #E2E8F0);
+    border-radius: var(--radius-lg, 10px);
+    overflow: hidden;
     z-index: 300;
-    box-shadow: 0 16px 48px rgba(0,0,0,0.55);
+    box-shadow:
+      0 24px 64px -16px rgba(15,23,42,0.20),
+      0 8px 24px -8px rgba(15,23,42,0.10);
     animation: hdr-menu-in 0.2s ease both;
   }
   .hdr-notif-head {
     display: flex; align-items: center; justify-content: space-between;
     padding: 12px 14px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid var(--border-subtle, #F1F5F9);
     font-size: 10px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.35);
+    color: var(--text-secondary, #475569);
     letter-spacing: 0.08em; text-transform: uppercase;
   }
   .hdr-notif-count {
-    font-size: 9px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 4px; padding: 2px 6px;
-    color: rgba(255,255,255,0.18);
+    font-size: 10px; font-weight: 700;
+    background: var(--surface-2, #F1F5F9);
+    border: 1px solid var(--border-default, #E2E8F0);
+    border-radius: var(--radius-xs, 4px); padding: 2px 7px;
+    color: var(--text-tertiary, #94A3B8);
   }
   .hdr-notif-empty {
     padding: 28px 14px;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    color: rgba(255,255,255,0.12); font-size: 11px;
-    font-family: 'Space Mono', monospace; letter-spacing: 0.03em;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--text-tertiary, #94A3B8);
+    font-size: 11.5px;
+    letter-spacing: 0.01em;
   }
 
-  .hdr-sep {
-    width: 1px; height: 20px;
-    background: rgba(255,255,255,0.07); flex-shrink: 0;
-  }
-
-  /* ── BURGER BUTTON ────────────────────────────────────────── */
   .hdr-menu-wrap { position: relative; }
-
   .hdr-burger {
-    display: inline-flex; align-items: center; gap: 7px;
-    height: 34px; padding: 0 10px 0 5px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.08);
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 36px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.32);
     border-radius: 10px;
     cursor: pointer;
-    color: rgba(255,255,255,0.4);
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    color: #fff;
+    transition: background 0.2s, border-color 0.2s, color 0.25s;
   }
   .hdr-burger:hover {
-    background: rgba(255,255,255,0.06);
-    border-color: rgba(255,255,255,0.13);
-    color: rgba(255,255,255,0.72);
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.5);
   }
   .hdr-burger-open {
-    background: rgba(108,63,200,0.1);
-    border-color: rgba(108,63,200,0.3);
-    color: #A78BFA;
-  }
-  .hdr-burger-open:hover {
-    background: rgba(108,63,200,0.15);
-    border-color: rgba(108,63,200,0.42);
+    background: rgba(108,63,200,0.22);
+    border-color: rgba(167,139,250,0.55);
+    color: #C4B5FD;
   }
 
-  .hdr-burger-avatar {
-    width: 22px; height: 22px;
-    background: linear-gradient(135deg, rgba(108,63,200,0.5), rgba(43,111,232,0.5));
-    border: 1px solid rgba(108,63,200,0.4);
-    border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10px; font-weight: 800;
-    font-family: 'Orbitron', monospace;
-    color: rgba(255,255,255,0.9);
-    flex-shrink: 0; line-height: 1;
-  }
-
-  /* ── DROPDOWN ─────────────────────────────────────────────── */
+  /* ── Dropdown — light ── */
   .hdr-menu {
     position: fixed;
-    width: 248px;
-    background: #0D0A1C;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 16px;
+    width: 260px;
+    background: var(--surface-0, #FFFFFF);
+    border: 1px solid var(--border-default, #E2E8F0);
+    border-radius: var(--radius-xl, 14px);
     z-index: 300;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,200,0.06);
+    padding-top: 6px;
+    box-shadow:
+      0 24px 64px -16px rgba(15,23,42,0.22),
+      0 8px 24px -8px rgba(15,23,42,0.10),
+      0 0 0 1px rgba(15,23,42,0.02);
     animation: hdr-menu-in 0.22s cubic-bezier(0.16,1,0.3,1) both;
   }
 
-  /* User card */
-  .hdr-menu-user {
-    display: flex; align-items: center; gap: 11px;
-    padding: 16px 14px 14px;
-  }
-  .hdr-menu-avatar {
-    width: 38px; height: 38px; flex-shrink: 0;
-    background: linear-gradient(135deg, rgba(108,63,200,0.45), rgba(43,111,232,0.45));
-    border: 1px solid rgba(108,63,200,0.38);
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 15px; font-weight: 800;
-    font-family: 'Orbitron', monospace;
-    color: rgba(255,255,255,0.9);
-  }
-  .hdr-menu-user-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .hdr-menu-name {
-    font-size: 12.5px; font-weight: 700;
-    font-family: 'Bricolage Grotesque', sans-serif;
-    color: rgba(255,255,255,0.85);
-    letter-spacing: -0.01em; line-height: 1;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .hdr-menu-status {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 9.5px; font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.2); letter-spacing: 0.03em; line-height: 1;
-  }
-  .hdr-status-dot {
-    width: 5px; height: 5px;
-    background: #22C55E; border-radius: 50%;
-    box-shadow: 0 0 5px rgba(34,197,94,0.8); flex-shrink: 0;
-  }
+  .hdr-menu-sep { height: 1px; background: var(--border-subtle, #F1F5F9); }
 
-  /* Séparateur */
-  .hdr-menu-sep { height: 1px; background: rgba(255,255,255,0.05); }
-
-  /* Section */
   .hdr-menu-section { padding: 8px 6px 4px; }
   .hdr-menu-section-label {
     display: block;
-    font-size: 9px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.18);
-    letter-spacing: 0.1em; text-transform: uppercase;
-    padding: 0 6px 6px;
+    font-size: 10px; font-weight: 700;
+    color: var(--text-tertiary, #94A3B8);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 0 8px 6px;
   }
 
-  /* Nav links dans le menu */
   .hdr-menu-nav { display: flex; flex-direction: column; gap: 1px; }
 
   .hdr-menu-link {
     position: relative;
     display: flex; align-items: center; gap: 10px;
-    padding: 8px 10px; border-radius: 8px;
-    font-size: 12.5px; font-weight: 500;
-    color: rgba(255,255,255,0.3);
+    padding: 9px 10px; border-radius: var(--radius-md, 8px);
+    font-size: 13px; font-weight: 500;
+    color: var(--text-secondary, #475569);
     text-decoration: none;
     transition: background 0.12s, color 0.12s;
-    letter-spacing: 0.005em;
   }
   .hdr-menu-link-icon {
     display: flex; align-items: center;
-    opacity: 0.5; transition: opacity 0.12s; flex-shrink: 0;
+    color: var(--text-tertiary, #94A3B8);
+    transition: color 0.12s; flex-shrink: 0;
   }
   .hdr-menu-link-label { flex: 1; }
 
   .hdr-menu-link:hover {
-    background: rgba(255,255,255,0.04);
-    color: rgba(255,255,255,0.65);
+    background: var(--surface-2, #F1F5F9);
+    color: var(--text-strong, #0F172A);
   }
-  .hdr-menu-link:hover .hdr-menu-link-icon { opacity: 0.85; }
+  .hdr-menu-link:hover .hdr-menu-link-icon { color: var(--text-primary, #1E293B); }
 
   .hdr-menu-link.is-active {
-    background: rgba(108,63,200,0.1);
-    color: #fff; font-weight: 600;
+    background: var(--brand-violet-soft, #F4EFFE);
+    color: var(--brand-violet-deep, #5B2FB8);
+    font-weight: 600;
   }
-  .hdr-menu-link.is-active .hdr-menu-link-icon { opacity: 1; color: #6C3FC8; }
+  .hdr-menu-link.is-active .hdr-menu-link-icon { color: var(--brand-violet, #6C3FC8); }
 
-  /* Lien IA (violet accent) */
-  .hdr-menu-link-violet:not(.is-active) { color: rgba(167,139,250,0.5); }
+  .hdr-menu-link-violet:not(.is-active) .hdr-menu-link-icon { color: var(--brand-violet, #6C3FC8); }
   .hdr-menu-link-violet:not(.is-active):hover {
-    background: rgba(108,63,200,0.07);
-    color: #A78BFA;
+    background: var(--brand-violet-tint, #FAF7FF);
+    color: var(--brand-violet-deep, #5B2FB8);
   }
-  .hdr-menu-link-violet:not(.is-active) .hdr-menu-link-icon { color: rgba(167,139,250,0.6); }
 
-  /* Tag IA */
   .hdr-menu-link-tag {
-    font-size: 8px; font-weight: 800;
-    font-family: 'Orbitron', monospace;
-    color: #A78BFA;
-    background: rgba(108,63,200,0.12);
+    font-size: 9px; font-weight: 800;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    color: var(--brand-violet, #6C3FC8);
+    background: var(--brand-violet-soft, #F4EFFE);
     border: 1px solid rgba(108,63,200,0.22);
-    border-radius: 3px; padding: 1px 5px;
-    letter-spacing: 0.08em; flex-shrink: 0;
+    border-radius: var(--radius-xs, 4px); padding: 2px 6px;
+    letter-spacing: 0.06em; flex-shrink: 0;
+    text-transform: uppercase;
   }
 
-  /* Dot actif */
   .hdr-menu-active-dot {
-    position: absolute; right: 10px; top: 50%;
+    position: absolute; right: 12px; top: 50%;
     transform: translateY(-50%);
-    width: 5px; height: 5px;
-    background: #6C3FC8; border-radius: 50%;
-    box-shadow: 0 0 6px rgba(108,63,200,0.8);
+    width: 6px; height: 6px;
+    background: var(--brand-violet, #6C3FC8); border-radius: 50%;
     flex-shrink: 0;
   }
 
-  /* Footer logout */
   .hdr-menu-footer { padding: 4px 6px 6px; }
   .hdr-menu-logout {
     display: flex; align-items: center; gap: 10px;
     width: 100%; padding: 9px 10px;
     background: transparent; border: none;
-    border-radius: 8px;
-    font-size: 12.5px; font-weight: 500;
+    border-radius: var(--radius-md, 8px);
+    font-size: 13px; font-weight: 500;
     font-family: 'Bricolage Grotesque', sans-serif;
-    color: rgba(249,115,22,0.4);
-    cursor: pointer; letter-spacing: 0.01em;
+    color: var(--danger, #B91C1C);
+    cursor: pointer; letter-spacing: 0.005em;
     transition: background 0.12s, color 0.12s;
     text-align: left;
   }
   .hdr-menu-logout:hover {
-    background: rgba(249,115,22,0.05);
-    color: rgba(249,115,22,0.85);
+    background: var(--danger-soft, #FEF2F2);
+    color: var(--danger, #B91C1C);
   }
 
-  /* ── Unauthenticated ──────────────────────────────────────── */
   .hdr-link-plain {
     font-size: 12px; font-weight: 500;
-    color: rgba(255,255,255,0.3);
-    text-decoration: none; transition: color 0.15s;
+    color: rgba(255,255,255,0.7);
+    text-decoration: none; transition: color 0.2s;
   }
-  .hdr-link-plain:hover { color: rgba(255,255,255,0.65); }
+  .hdr-link-plain:hover { color: #fff; }
   .hdr-cta {
-    padding: 5px 14px;
-    background: rgba(108,63,200,0.1);
-    border: 1px solid rgba(108,63,200,0.26);
-    border-radius: 6px; font-size: 12px; font-weight: 600;
-    color: #A78BFA; text-decoration: none; transition: all 0.15s;
+    padding: 6px 14px;
+    background: rgba(108,63,200,0.18);
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 8px; font-size: 12px; font-weight: 600;
+    color: #C4B5FD; text-decoration: none; transition: all 0.2s;
   }
   .hdr-cta:hover {
-    background: rgba(108,63,200,0.18);
-    border-color: rgba(108,63,200,0.45); color: #C4B5FD;
+    background: rgba(108,63,200,0.3);
+    border-color: rgba(167,139,250,0.65); color: #fff;
   }
 
-  /* ── Shimmer line ─────────────────────────────────────────── */
-  .hdr-line { height: 1px; background: rgba(255,255,255,0.06); }
+  /* ══ État clair (texte foncé) ══ */
+  .hdr.is-light .hdr-logo-img  { filter: brightness(0); }
+  .hdr.is-light .hdr-logo-text { color: #0F172A; }
 
-  /* ── Responsive ───────────────────────────────────────────── */
+  .hdr.is-light .hdr-nav-item  { color: #64748B; }
+  .hdr.is-light .hdr-nav-item:hover { color: #0F172A; background: rgba(15,23,42,0.05); }
+  .hdr.is-light .hdr-nav-item.is-active { color: #5B2FB8; background: #F4EFFE; }
+  .hdr.is-light .hdr-nav-item.is-active .hdr-nav-icon { color: #6C3FC8; }
+
+  .hdr.is-light .hdr-bell { color: #1E293B; }
+  .hdr.is-light .hdr-bell:hover { background: rgba(15,23,42,0.05); }
+
+  .hdr.is-light .hdr-burger {
+    background: #fff; color: #0F172A;
+    border-color: rgba(15,23,42,0.14);
+  }
+  .hdr.is-light .hdr-burger:hover { background: #F8FAFC; border-color: rgba(15,23,42,0.24); }
+  .hdr.is-light .hdr-burger-open {
+    background: #F4EFFE; color: #5B2FB8;
+    border-color: rgba(108,63,200,0.35);
+  }
+
+  .hdr.is-light .hdr-link-plain { color: #475569; }
+  .hdr.is-light .hdr-link-plain:hover { color: #0F172A; }
+  .hdr.is-light .hdr-cta {
+    background: #6C3FC8; border-color: #6C3FC8; color: #fff;
+  }
+  .hdr.is-light .hdr-cta:hover { background: #5B2FB8; border-color: #5B2FB8; }
+
   @media (max-width: 1024px) {
     .hdr-nav { display: none; }
-    .hdr-sep { display: none; }
   }
   @media (max-width: 640px) {
-    .hdr-in        { padding: 0 16px; height: 50px; }
-    .hdr-logo      { margin-right: 0; gap: 7px; }
-    .hdr-logo-img  { height: 24px; }
-    .hdr-logo-text { font-size: 14px; letter-spacing: 0.08em; }
-    .hdr-actions   { gap: 6px; }
+    .hdr { --hdr-h: 50px; padding: calc(var(--p) * 8px) calc(var(--p) * 12px); }
+    .hdr-in        { padding: 0 16px; }
+    .hdr-logo      { margin-right: 0; gap: 9px; }
+    .hdr-logo-img  { height: 26px; }
+    .hdr-logo-text { font-size: 17px; }
+    .hdr-shell     { border-radius: calc(var(--p) * 18px); }
 
     .hdr-menu {
-      top: 58px !important;
-      right: 16px !important;
-      left: 16px;
+      top: 66px !important;
+      right: 12px !important;
+      left: 12px;
       width: auto;
-      max-height: calc(100dvh - 74px);
+      max-height: calc(100dvh - 82px);
       overflow-y: scroll;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
-      border-radius: 16px;
+      border-radius: var(--radius-xl, 14px);
     }
     .hdr-menu::-webkit-scrollbar { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hdr-notif-dot { animation: none; }
   }
 `

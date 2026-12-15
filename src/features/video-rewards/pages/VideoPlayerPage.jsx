@@ -4,23 +4,20 @@ import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { videoRewardsService } from '../services/videoRewardsService'
 import VideoRewardsPlayer from '../components/VideoRewardsPlayer'
 
-// ── Skeleton component for loading state ─────────────────────────────────────
+// ── Skeleton (light) ────────────────────────────────────────────────────────
 function VideoPlayerSkeleton() {
   return (
     <div className="vps-root">
-      {/* Header skeleton */}
       <div className="vps-header">
         <div className="vps-back" />
         <div className="vps-title" />
         <div className="vps-badge" />
       </div>
 
-      {/* Video player skeleton */}
       <div className="vps-video-zone">
         <div className="vps-video-placeholder" />
       </div>
 
-      {/* Body skeleton */}
       <div className="vps-body">
         <div className="vps-meta">
           <div className="vps-title-line" />
@@ -49,11 +46,11 @@ function VideoPlayerSkeleton() {
         .vps-root {
           position: fixed;
           inset: 0;
-          background: var(--c-bg, #0f0f0f);
+          background: var(--surface-1, #F8FAFC);
           display: flex;
           flex-direction: column;
           z-index: 1000;
-          font-family: 'Outfit', sans-serif;
+          font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
         }
         .vps-header {
           display: flex;
@@ -61,67 +58,63 @@ function VideoPlayerSkeleton() {
           gap: 10px;
           padding: 0 16px 0 12px;
           height: 52px;
-          background: var(--c-bg, #0f0f0f);
-          border-bottom: 1px solid rgba(255,255,255,0.08);
+          background: var(--surface-0, #FFFFFF);
+          border-bottom: 1px solid var(--border-subtle, #F1F5F9);
         }
         .vps-back {
           width: 36px;
           height: 36px;
           border-radius: 50%;
-          background: rgba(255,255,255,0.05);
-          animation: pulse 1.5s ease infinite;
+          background: var(--surface-2, #F1F5F9);
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-title {
           flex: 1;
           height: 20px;
           width: 40%;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 6px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-badge {
           width: 60px;
           height: 30px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 20px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-video-zone {
           flex-shrink: 0;
           width: 100%;
           aspect-ratio: 16/9;
           max-height: 340px;
-          background: #1a1a1a;
+          background: #000;
         }
         .vps-video-placeholder {
           width: 100%;
           height: 100%;
-          background: linear-gradient(90deg, #1a1a1a 25%, #222 50%, #1a1a1a 75%);
+          background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
           background-size: 200% 100%;
-          animation: shimmer 1.5s infinite;
+          animation: vps-shimmer 1.5s infinite;
         }
         .vps-body {
           flex: 1;
           overflow-y: auto;
           padding: 16px 16px 32px;
         }
-        .vps-meta {
-          margin-bottom: 16px;
-        }
+        .vps-meta { margin-bottom: 16px; }
         .vps-title-line {
           height: 20px;
           width: 70%;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 6px;
           margin-bottom: 12px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
-        .vps-progress-bar {
-          margin: 12px 0;
-        }
+        .vps-progress-bar { margin: 12px 0; }
         .vps-progress-track {
           height: 2px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 2px;
           width: 100%;
           position: relative;
@@ -134,17 +127,17 @@ function VideoPlayerSkeleton() {
           left: 0;
           width: 30%;
           height: 100%;
-          background: rgba(255,255,255,0.2);
+          background: var(--border-strong, #CBD5E1);
           border-radius: 2px;
-          animation: shimmer-progress 1.5s infinite;
+          animation: vps-shimmer-progress 1.5s infinite;
         }
         .vps-desc-line {
           height: 12px;
           width: 100%;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 4px;
           margin-top: 8px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-actions {
           display: flex;
@@ -154,27 +147,25 @@ function VideoPlayerSkeleton() {
         .vps-like-pill {
           width: 100px;
           height: 36px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 20px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-share-chip {
           width: 90px;
           height: 36px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 20px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
-        .vps-comments {
-          margin: 20px 0;
-        }
+        .vps-comments { margin: 20px 0; }
         .vps-cmt-header {
           height: 20px;
           width: 120px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 6px;
           margin-bottom: 16px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-cmt-compose {
           display: flex;
@@ -186,40 +177,42 @@ function VideoPlayerSkeleton() {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: rgba(255,255,255,0.05);
-          animation: pulse 1.5s ease infinite;
+          background: var(--surface-2, #F1F5F9);
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-cmt-compose::after {
           content: '';
           flex: 1;
           height: 32px;
-          background: rgba(255,255,255,0.05);
+          background: var(--surface-2, #F1F5F9);
           border-radius: 12px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-cmt-item {
           height: 70px;
-          background: rgba(255,255,255,0.03);
+          background: var(--surface-0, #FFFFFF);
+          border: 1px solid var(--border-subtle, #F1F5F9);
           border-radius: 12px;
           margin-bottom: 12px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
         .vps-reward-card {
           height: 80px;
-          background: rgba(255,255,255,0.03);
+          background: var(--surface-0, #FFFFFF);
+          border: 1px solid var(--border-subtle, #F1F5F9);
           border-radius: 16px;
           margin-top: 20px;
-          animation: pulse 1.5s ease infinite;
+          animation: vps-pulse 1.5s ease infinite;
         }
-        @keyframes pulse {
-          0%, 100% { opacity: 0.3; }
-          50% { opacity: 0.8; }
+        @keyframes vps-pulse {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 1; }
         }
-        @keyframes shimmer {
+        @keyframes vps-shimmer {
           0% { background-position: -200% 0; }
           100% { background-position: 200% 0; }
         }
-        @keyframes shimmer-progress {
+        @keyframes vps-shimmer-progress {
           0% { transform: translateX(-100%); }
           100% { transform: translateX(400%); }
         }
@@ -258,31 +251,30 @@ export default function VideoPlayerPage() {
   }, [videoId])
 
   useEffect(() => {
-  if (!video) return
+    if (!video) return
 
-  const setMeta = (property, content) => {
-    let el = document.querySelector(`meta[property="${property}"]`)
-    if (!el) {
-      el = document.createElement('meta')
-      el.setAttribute('property', property)
-      document.head.appendChild(el)
+    const setMeta = (property, content) => {
+      let el = document.querySelector(`meta[property="${property}"]`)
+      if (!el) {
+        el = document.createElement('meta')
+        el.setAttribute('property', property)
+        document.head.appendChild(el)
+      }
+      el.setAttribute('content', content)
     }
-    el.setAttribute('content', content)
-  }
 
-  setMeta('og:title', video.titre)
-  setMeta('og:description', video.description || 'Regardez et gagnez des points !')
-  setMeta('og:image', video.thumbnail_url || '')
-  setMeta('og:url', window.location.href)
-  setMeta('og:type', 'video.other')
+    setMeta('og:title', video.titre)
+    setMeta('og:description', video.description || 'Regardez et gagnez des points !')
+    setMeta('og:image', video.thumbnail_url || '')
+    setMeta('og:url', window.location.href)
+    setMeta('og:type', 'video.other')
 
-  // Cleanup
-  return () => {
-    ['og:title', 'og:description', 'og:image', 'og:url', 'og:type'].forEach(prop => {
-      document.querySelector(`meta[property="${prop}"]`)?.remove()
-    })
-  }
-}, [video])
+    return () => {
+      ['og:title', 'og:description', 'og:image', 'og:url', 'og:type'].forEach(prop => {
+        document.querySelector(`meta[property="${prop}"]`)?.remove()
+      })
+    }
+  }, [video])
 
   const handleComplete = async (watchedSeconds) => {
     if (!user || !video) return { success: false, points_awarded: 0, message: 'Non connecté' }

@@ -1,34 +1,95 @@
-// ========== VIDEOS PAGE — Design system Dashboard ==========
+// ========== VIDEOS PAGE — Minutes Afrignity ==========
+// Onglets « pills » individuelles (plus d'indicateur glissant, plus de container
+// unique) — chaque pill a sa propre largeur, respirations, états hover/active
+// indépendants. Passage en 3ᵉ onglet : Rendez-vous (hebdo + mensuelle).
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  FilmSlate,
+  CalendarCheck,
+  Infinity as InfinityIcon,
+  ArrowClockwise,
+  Bell,
+  Flame,
+  Coins,
+  X,
+  ArrowRight,
+  ShieldWarning,
+  CalendarStar,
+} from '@phosphor-icons/react'
 import { useVideos } from '../hooks/useVideos'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import VideoList from '../components/VideoList'
-import { Link } from 'react-router-dom'
+import VideoSearchBar from '../components/VideoSearchBar'
+import { tokenize, matchVideo } from '../utils/videoSearch'
+
+// ── Filtres ──────────────────────────────────────────────────────────────────
+const WEEKLY_TYPES = ['quotidienne', 'hebdomadaire']
+const APPOINTMENT_TYPES = ['hebdomadaire', 'mensuelle']
 
 const FILTERS = [
-  { id: 'hebdomadaire', label: 'Cette semaine',   icon: '◷', type: 'hebdomadaire' },
-  { id: 'permanente',   label: 'Permanentes',     icon: '◈', type: 'permanente' },
+  { id: 'hebdomadaire', label: 'Cette semaine', types: WEEKLY_TYPES,      Icon: CalendarCheck },
+  { id: 'rendezvous',   label: 'Rendez-vous',   types: APPOINTMENT_TYPES, Icon: CalendarStar },
+  { id: 'permanente',   label: 'Permanentes',   types: ['permanente'],    Icon: InfinityIcon },
 ]
 
-export default function VideosPage() {
-  const { videos, loading, error, loadVideos, sequenceConfig } = useVideos()   // ✅ AJOUT
-  const { user, isAdult, isProfileComplete } = useAuthContext()
-  const [activeFilter, setActiveFilter] = useState('hebdomadaire')
-  const userHasChosen = useRef(false)
+const SWITCH_DELAY = 650
+const PERKS = { streakDays: 4, points: 120, unreadAlerts: true }
 
+const matchesFilter = (video, filter) =>
+  !!video && Array.isArray(filter?.types) && filter.types.includes(video.type)
+
+export default function VideosPage() {
+  const { videos, loading, error, loadVideos, sequenceConfig } = useVideos()
+  const { user, isAdult, isProfileComplete } = useAuthContext()
+  const [params, setParams] = useSearchParams()
+
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
+  const [activeFilter, setActiveFilter] = useState('hebdomadaire')
+  const [switching, setSwitching] = useState(false)
+  const userHasChosen = useRef(false)
+  const switchTimer = useRef(null)
+
+  const tokens = useMemo(() => tokenize(query), [query])
+  const searching = tokens.length > 0
+
+  const activeFilterDef = useMemo(
+    () => FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0],
+    [activeFilter],
+  )
+
+  // ── Recherche synchronisée dans l'URL (?q=)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const current = params.get('q') ?? ''
+      const next = query.trim()
+      if (current === next) return
+      const p = new URLSearchParams(params)
+      if (next) p.set('q', next)
+      else p.delete('q')
+      setParams(p, { replace: true })
+    }, 250)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query])
+
+  useEffect(() => () => clearTimeout(switchTimer.current), [])
+
+  // ── Restriction d'âge
   const ageFilteredVideos = useMemo(() => {
     if (!videos) return videos
     if (!isAdult() || !isProfileComplete()) {
-      return videos.filter(v => !v.restricted)
+      return videos.filter((v) => !v.restricted)
     }
     return videos
   }, [videos, isAdult, isProfileComplete])
 
+  // Comptes hors recherche : servent au repli automatique d'onglet
   const countsByFilter = useMemo(() => {
     const counts = {}
-    FILTERS.forEach(f => {
+    FILTERS.forEach((f) => {
       counts[f.id] = ageFilteredVideos
-        ? ageFilteredVideos.filter(v => v.type === f.type).length
+        ? ageFilteredVideos.filter((v) => matchesFilter(v, f)).length
         : 0
     })
     return counts
@@ -36,10 +97,8 @@ export default function VideosPage() {
 
   useEffect(() => {
     if (!ageFilteredVideos || userHasChosen.current) return
-
-    const activeIsEmpty = countsByFilter[activeFilter] === 0
-    if (activeIsEmpty) {
-      const fallback = FILTERS.find(f => countsByFilter[f.id] > 0)
+    if (countsByFilter[activeFilter] === 0) {
+      const fallback = FILTERS.find((f) => countsByFilter[f.id] > 0)
       if (fallback && fallback.id !== activeFilter) {
         setActiveFilter(fallback.id)
       }
@@ -48,370 +107,574 @@ export default function VideosPage() {
 
   const handleFilterClick = (id) => {
     userHasChosen.current = true
+    if (id === activeFilter) return
     setActiveFilter(id)
+    setSwitching(true)
+    clearTimeout(switchTimer.current)
+    switchTimer.current = setTimeout(() => setSwitching(false), SWITCH_DELAY)
   }
 
-  const filteredVideos = useMemo(() => {
-    if (!ageFilteredVideos) return ageFilteredVideos
+  const searchedVideos = useMemo(() => {
+    if (!ageFilteredVideos || !searching) return ageFilteredVideos
+    return ageFilteredVideos.filter((v) => matchVideo(v, tokens))
+  }, [ageFilteredVideos, tokens, searching])
 
-    const f = FILTERS.find(f => f.id === activeFilter)
-    if (f?.type) {
-      return ageFilteredVideos.filter(v => v.type === f.type)
-    }
-    return ageFilteredVideos
-  }, [ageFilteredVideos, activeFilter])
+  const matchCounts = useMemo(() => {
+    const counts = {}
+    FILTERS.forEach((f) => {
+      counts[f.id] = searchedVideos
+        ? searchedVideos.filter((v) => matchesFilter(v, f)).length
+        : 0
+    })
+    return counts
+  }, [searchedVideos])
+
+  const displayCounts = searching ? matchCounts : countsByFilter
+
+  const filteredVideos = useMemo(() => {
+    if (!searchedVideos) return searchedVideos
+    return searchedVideos.filter((v) => matchesFilter(v, activeFilterDef))
+  }, [searchedVideos, activeFilterDef])
 
   const hasRestrictedHidden = useMemo(() => {
     if (!videos || !user) return false
-    const hasRestricted = videos.some(v => v.restricted === true)
+    const hasRestricted = videos.some((v) => v.restricted === true)
     return hasRestricted && (!isProfileComplete() || !isAdult())
   }, [videos, user, isProfileComplete, isAdult])
 
+  const activeIndex = Math.max(0, FILTERS.findIndex((f) => f.id === activeFilter))
+  const onTabKeyDown = (e, idx) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    e.preventDefault()
+    const dir = e.key === 'ArrowRight' ? 1 : -1
+    const next = FILTERS[(idx + dir + FILTERS.length) % FILTERS.length]
+    handleFilterClick(next.id)
+    document.getElementById(`vpg-tab-${next.id}`)?.focus()
+  }
+
+  const total = filteredVideos?.length ?? 0
+  const trimmed = query.trim()
+  const showMeta = searching && !switching && !loading && !error && total > 0
+
+  let empty
+  if (searching) {
+    const other = FILTERS.find((f) => f.id !== activeFilter && matchCounts[f.id] > 0)
+    const actions = []
+    if (other) {
+      const n = matchCounts[other.id]
+      actions.push({
+        label: `Voir ${n} résultat${n > 1 ? 's' : ''} dans ${other.label}`,
+        onClick: () => handleFilterClick(other.id),
+        variant: 'primary',
+      })
+    }
+    actions.push({
+      label: 'Effacer la recherche',
+      onClick: () => setQuery(''),
+      variant: other ? 'secondary' : 'primary',
+    })
+    empty = {
+      icon: 'search',
+      title: `Aucun résultat pour « ${trimmed} »`,
+      text: 'Vérifiez l’orthographe ou essayez un autre mot-clé.',
+      actions,
+    }
+  } else if (activeFilter === 'hebdomadaire') {
+    empty = {
+      icon: 'play',
+      title: 'Aucune vidéo cette semaine',
+      text: 'Les nouvelles vidéos apparaîtront ici dès leur publication.',
+      actions: [{ label: 'Actualiser', onClick: loadVideos, variant: 'secondary' }],
+    }
+  } else if (activeFilter === 'rendezvous') {
+    empty = {
+      icon: 'play',
+      title: 'Aucune vidéo de rendez-vous',
+      text: 'Les Points de la semaine et du mois apparaîtront ici dès leur publication.',
+      actions: [{ label: 'Actualiser', onClick: loadVideos, variant: 'secondary' }],
+    }
+  } else {
+    empty = {
+      icon: 'play',
+      title: 'Aucune vidéo permanente',
+      text: 'Les vidéos permanentes apparaîtront ici dès leur publication.',
+      actions: [{ label: 'Actualiser', onClick: loadVideos, variant: 'secondary' }],
+    }
+  }
+
   return (
     <>
-      <style>{PAGE_CSS}</style>
-      <div className="vp-root">
-        <div className="vp-bg-grid" aria-hidden="true" />
-        <main className="vp-main">
+      <style>{CSS}</style>
 
-          <div className="vp-top">
-            <div>
-              <p className="vp-eyebrow">
-                <span className="vp-live" />
-                Bibliothèque
-              </p>
-              <h1 className="vp-title">Vidéos</h1>
-            </div>
-            <div className="vp-actions">
-              <span className="vp-count">
-                {!loading && !error && filteredVideos?.length > 0 && (
-                  <>{filteredVideos.length} vidéo{filteredVideos.length > 1 ? 's' : ''}</>
-                )}
+      <div className="vpg-root">
+        {/* ══ EN-TÊTE DE MARQUE ══ */}
+        <header className="vpg-bar">
+          <div className="vpg-container vpg-bar-inner">
+            <div className="vpg-brand">
+              <span className="vpg-mark" aria-hidden="true">
+                <FilmSlate size={18} weight="fill" />
               </span>
-              <button className="vp-refresh" onClick={loadVideos} title="Rafraîchir">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M23 4v6h-6M1 20v-6h6"/>
-                  <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
-                </svg>
+              <div className="vpg-brand-text">
+                <h1 className="vpg-title">Minutes Afrignity</h1>
+                <p className="vpg-tagline">Regardez, apprenez, gagnez des points</p>
+              </div>
+            </div>
+
+            <div className="vpg-actions">
+              <VideoSearchBar value={query} onChange={setQuery} videos={ageFilteredVideos} />
+
+              <button type="button" className="vpg-chip" title={`Série de ${PERKS.streakDays} jours`} aria-label={`Série de ${PERKS.streakDays} jours`}>
+                <Flame size={17} weight="fill" />
+                <span>{PERKS.streakDays} j</span>
+              </button>
+              <button type="button" className="vpg-chip" title={`${PERKS.points} points`} aria-label={`${PERKS.points} points`}>
+                <Coins size={17} weight="fill" />
+                <span>{PERKS.points}</span>
+              </button>
+              <button type="button" className="vpg-iconbtn vpg-bell" title="Notifications" aria-label="Notifications">
+                <Bell size={18} weight="bold" />
+                {PERKS.unreadAlerts && <span className="vpg-bell-dot" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                className={`vpg-iconbtn${loading ? ' vpg-iconbtn--spin' : ''}`}
+                onClick={() => !loading && loadVideos()}
+                title="Actualiser"
+                aria-label="Actualiser les vidéos"
+                aria-busy={loading}
+              >
+                <ArrowClockwise size={18} weight="bold" />
               </button>
             </div>
           </div>
 
-          {/* Avertissement si des vidéos sont masquées à cause de l'âge */}
-          {hasRestrictedHidden && (
-            <div className="vp-age-warning">
-              <span className="vp-age-icon">🔞</span>
-              <div className="vp-age-text">
-                Certaines vidéos sont réservées aux utilisateurs de 18 ans et plus.
-                {!isProfileComplete() && (
-                  <Link to="/complete-profile" className="vp-age-link"> Complétez votre profil</Link>
-                )}
-                {isProfileComplete() && !isAdult() && (
-                  <span> Vous n'avez pas l'âge requis.</span>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="vp-filterbar">
-            <div className="vp-filterbar-track">
-              {FILTERS.map((f) => {
+          {/* Onglets : pills individuelles, largeur au contenu */}
+          <div className="vpg-container vpg-tabs-wrap">
+            <div className="vpg-tabs" role="tablist" aria-label="Type de vidéos">
+              {FILTERS.map((f, idx) => {
                 const isActive = activeFilter === f.id
-                const isEmpty = countsByFilter[f.id] === 0
+                const isEmptyTab = displayCounts[f.id] === 0
                 return (
                   <button
                     key={f.id}
-                    className={`vp-filter-btn${isActive ? ' vp-filter-btn--active' : ''}${isEmpty ? ' vp-filter-btn--empty' : ''}`}
+                    id={`vpg-tab-${f.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls="vpg-panel"
+                    tabIndex={isActive ? 0 : -1}
+                    className={`vpg-tab${isActive ? ' vpg-tab--active' : ''}${isEmptyTab && !loading ? ' vpg-tab--empty' : ''}`}
                     onClick={() => handleFilterClick(f.id)}
+                    onKeyDown={(e) => onTabKeyDown(e, idx)}
                   >
-                    <span className="vp-filter-icon">{f.icon}</span>
-                    <span className="vp-filter-label">{f.label}</span>
-                    {isActive && <span className="vp-filter-glow" aria-hidden="true" />}
+                    <span className="vpg-tab-icon" aria-hidden="true">
+                      <f.Icon size={15} weight="bold" />
+                    </span>
+                    <span className="vpg-tab-label">{f.label}</span>
                   </button>
                 )
               })}
             </div>
           </div>
+        </header>
 
-          {/* ✅ NOUVEAU : bannière Parcours actif */}
-          {sequenceConfig?.feature_enabled && sequenceConfig?.sequence_started && (
-            <div className="vp-sequence-banner">
-              <span className="vp-sequence-dot" />
-              Parcours actif — suivez les vidéos dans l'ordre
+        {/* ══ RESTRICTION D'ÂGE ══ */}
+        {hasRestrictedHidden && (
+          <div className="vpg-container vpg-notice-wrap">
+            <div className="vpg-notice" role="note">
+              <span className="vpg-notice-icon" aria-hidden="true">
+                <ShieldWarning size={16} weight="bold" />
+              </span>
+              <p className="vpg-notice-text">
+                Certaines vidéos sont réservées aux personnes majeures.
+                {!isProfileComplete() && (
+                  <Link to="/complete-profile" className="vpg-notice-link">
+                    Compléter le profil
+                    <ArrowRight size={13} weight="bold" />
+                  </Link>
+                )}
+                {isProfileComplete() && !isAdult() && (
+                  <span className="vpg-notice-note"> Vous n’avez pas l’âge requis.</span>
+                )}
+              </p>
             </div>
+          </div>
+        )}
+
+        {/* ══ CONTENU ══ */}
+        <main className="vpg-container vpg-content">
+          {showMeta && (
+            <p className="vpg-meta" aria-live="polite">
+              <span>
+                {total} résultat{total > 1 ? 's' : ''} pour <strong>« {trimmed} »</strong>
+              </span>
+              <button type="button" className="vpg-meta-clear" onClick={() => setQuery('')}>
+                <X size={12} weight="bold" />
+                Effacer
+              </button>
+            </p>
           )}
 
-          {/* ✅ AJOUT : prop sequenceConfig passée au VideoList */}
-          <VideoList
-            videos={filteredVideos}
-            loading={loading}
-            error={error}
-            sequenceConfig={sequenceConfig}
-          />
-
+          <div
+            key={activeFilter}
+            id="vpg-panel"
+            role="tabpanel"
+            aria-labelledby={`vpg-tab-${activeFilter}`}
+            aria-busy={loading || switching}
+            className="vpg-panel"
+          >
+            {switching ? (
+              <div className="vpg-loader" role="status" aria-live="polite">
+                <span className="vpg-spinner" aria-hidden="true" />
+                <span className="vpg-sr">Chargement des vidéos…</span>
+              </div>
+            ) : (
+              <VideoList
+                videos={filteredVideos}
+                allVideos={ageFilteredVideos}
+                loading={loading}
+                error={error}
+                sequenceConfig={sequenceConfig}
+                view={activeFilter}
+                tokens={tokens}
+                empty={empty}
+                onRetry={loadVideos}
+              />
+            )}
+          </div>
         </main>
       </div>
     </>
   )
 }
 
-const PAGE_CSS = `
-  @keyframes vp-pulse {
-    0%,100% { opacity:1; transform:scale(1) }
-    50%      { opacity:.3; transform:scale(.55) }
-  }
-  @keyframes vp-glow-in {
-    from { opacity:0; transform:scaleX(0.6) }
-    to   { opacity:1; transform:scaleX(1) }
+const CSS = `
+  .vpg-root {
+    --vx-ink: #0A0A0A;
+    --vx-text-2: #52525B;
+    --vx-text-3: #A1A1AA;
+    --vx-line: #E4E4E7;
+    --vx-line-2: #D4D4D8;
+    --vx-fill: #F4F4F5;
+    --vx-card: #FFFFFF;
+    --vx-green: #14472F;
+
+    --vpg-pad: clamp(16px, 4vw, 40px);
+    --vpg-sticky-top: var(--app-sticky-top, 0px);
+    min-height: 100%;
+    background: #FAFAFA;
+    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    color: var(--vx-ink);
   }
 
-  .vp-root {
-    font-family: 'Bricolage Grotesque', sans-serif;
-    min-height: 100vh;
-    background: #080610;
-    color: #fff;
-    position: relative;
-    isolation: isolate;
-  }
-
-  .vp-bg-grid {
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(108,63,200,0.022) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(108,63,200,0.022) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-    will-change: transform;
-    z-index: 0;
-  }
-
-  .vp-main {
-    position: relative;
-    z-index: 1;
-    max-width: 1600px;
+  .vpg-container {
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 34px 28px;
+    padding-inline: var(--vpg-pad);
+  }
+  .vpg-sr {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
 
-  .vp-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    margin-bottom: 28px;
+  /* ── En-tête de marque (2 rangées : actions, puis pills) ── */
+  .vpg-bar {
+    position: sticky;
+    top: var(--vpg-sticky-top);
+    z-index: 30;
+    background: rgba(250, 250, 250, 0.86);
+    border-bottom: 1px solid var(--vx-line);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
   }
-
-  .vp-eyebrow {
-    font-size: 11.5px;
-    font-weight: 400;
-    color: rgba(255,255,255,0.26);
-    margin: 0 0 5px;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    letter-spacing: 0.02em;
-    font-family: 'Space Mono', monospace;
-  }
-
-  .vp-live {
-    display: inline-block;
-    width: 6px; height: 6px;
-    background: #6C3FC8;
-    border-radius: 50%;
-    box-shadow: 0 0 6px rgba(108,63,200,0.8);
-    animation: vp-pulse 2.5s ease infinite;
-    flex-shrink: 0;
-  }
-
-  .vp-title {
-    font-size: 25px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -0.035em;
-    line-height: 1;
-    margin: 0;
-  }
-
-  .vp-actions {
+  .vpg-bar-inner {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding-top: 18px;
+    gap: 16px;
+    min-height: 64px;
   }
 
-  .vp-count {
-    font-size: 10px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.18);
-    letter-spacing: 0.05em;
-    min-width: 60px;
-    text-align: right;
-  }
-
-  .vp-refresh {
-    width: 30px; height: 30px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 7px;
-    display: flex;
+  .vpg-brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex-shrink: 0; }
+  .vpg-mark {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    color: rgba(255,255,255,0.28);
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    background: var(--vx-ink);
+    border: 1px solid #27272A;
+    border-radius: 10px;
+    color: #FFFFFF;
   }
-  .vp-refresh:hover {
-    background: rgba(255,255,255,0.07);
-    color: #fff;
-    border-color: rgba(255,255,255,0.12);
+  .vpg-brand-text { min-width: 0; }
+  .vpg-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .vpg-tagline {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--vx-text-2);
+    white-space: nowrap;
   }
 
-  /* ── Avertissement âge ── */
-  .vp-age-warning {
+  /* ── Actions à droite ── */
+  .vpg-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .vpg-chip,
+  .vpg-iconbtn {
+    position: relative;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--vx-card);
+    border: 1px solid var(--vx-line);
+    border-radius: 12px;
+    font-family: inherit;
+    color: var(--vx-ink);
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms, transform 120ms;
+  }
+  .vpg-chip { padding: 0 12px 0 10px; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .vpg-iconbtn { width: 40px; color: var(--vx-text-2); }
+  .vpg-chip:hover,
+  .vpg-iconbtn:hover { background: var(--vx-fill); border-color: var(--vx-line-2); color: var(--vx-ink); }
+  .vpg-chip:active,
+  .vpg-iconbtn:active { transform: scale(0.96); }
+  .vpg-chip:focus-visible,
+  .vpg-iconbtn:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
+
+  .vpg-bell-dot {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    background: var(--vx-ink);
+    border: 2px solid var(--vx-card);
+    border-radius: 50%;
+    box-sizing: content-box;
+    transform: translate(25%, -25%);
+  }
+  .vpg-iconbtn--spin svg { animation: vpg-spin 0.9s linear infinite; }
+  @keyframes vpg-spin { to { transform: rotate(360deg); } }
+
+  /* ── Pills d'onglets : individuelles, largeur au contenu, scroll horizontal ── */
+  .vpg-tabs-wrap {
+    border-top: 1px solid var(--vx-line);
+    padding-block: 10px;
+  }
+  .vpg-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-snap-type: x proximity;
+  }
+  .vpg-tabs::-webkit-scrollbar { display: none; }
+
+  .vpg-tab {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 14px 0 6px;
+    background: var(--vx-card);
+    border: 1px solid var(--vx-line);
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    color: var(--vx-text-2);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 160ms,
+      border-color 160ms,
+      color 160ms,
+      transform 120ms,
+      box-shadow 160ms;
+  }
+  .vpg-tab:hover {
+    background: var(--vx-fill);
+    border-color: var(--vx-line-2);
+    color: var(--vx-ink);
+  }
+  .vpg-tab:active { transform: scale(0.97); }
+  .vpg-tab:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
+
+  .vpg-tab--active {
+    background: var(--vx-ink);
+    border-color: var(--vx-ink);
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(10, 10, 10, 0.18), 0 8px 20px -10px rgba(10, 10, 10, 0.35);
+  }
+  .vpg-tab--active:hover {
+    background: #18181B;
+    border-color: #18181B;
+    color: #FFFFFF;
+  }
+
+  .vpg-tab--empty:not(.vpg-tab--active) { opacity: 0.6; }
+  .vpg-tab--empty:not(.vpg-tab--active):hover { opacity: 1; }
+
+  .vpg-tab-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--vx-fill);
+    border: 1px solid var(--vx-line);
+    border-radius: 999px;
+    color: var(--vx-text-2);
+    transition: background 160ms, border-color 160ms, color 160ms;
+  }
+  .vpg-tab:hover .vpg-tab-icon {
+    background: var(--vx-card);
+    border-color: var(--vx-line-2);
+    color: var(--vx-ink);
+  }
+  .vpg-tab--active .vpg-tab-icon {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+  }
+
+  /* ── Avis restriction d'âge ── */
+  .vpg-notice-wrap { padding-top: 16px; }
+  .vpg-notice {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
-    margin-bottom: 20px;
-    background: rgba(222,105,54,0.08);
-    border: 1px solid rgba(222,105,54,0.2);
+    padding: 10px 14px 10px 10px;
+    background: var(--vx-card);
+    border: 1px solid var(--vx-line);
     border-radius: 12px;
-    backdrop-filter: blur(4px);
   }
-  .vp-age-icon {
-    font-size: 20px;
+  .vpg-notice-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--vx-ink);
+    border: 1px solid #27272A;
+    border-radius: 8px;
+    color: #FFFFFF;
   }
-  .vp-age-text {
-    font-size: 13px;
-    color: rgba(255,255,255,0.7);
-  }
-  .vp-age-link {
-    color: #DE6936;
-    text-decoration: none;
-    font-weight: 600;
-    border-bottom: 1px dashed #DE6936;
-  }
-  .vp-age-link:hover {
-    color: #ff8c5a;
-  }
-
-  .vp-filterbar {
-    margin-bottom: 12px;
-  }
-
-  .vp-filterbar-track {
-    display: flex;
+  .vpg-notice-text { margin: 0; flex: 1; font-size: 13.5px; line-height: 1.5; }
+  .vpg-notice-link {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 4px;
-    background: rgba(255,255,255,0.025);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 11px;
-    width: fit-content;
+    margin-left: 10px;
+    font-weight: 600;
+    color: var(--vx-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
   }
+  .vpg-notice-note { color: var(--vx-text-2); }
 
-  .vp-filter-btn {
-    position: relative;
+  /* ── Contenu ── */
+  .vpg-content { padding-top: 28px; padding-bottom: 96px; }
+
+  .vpg-meta {
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 7px 14px;
-    border: 1px solid transparent;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 20px;
+    font-size: 13.5px;
+    line-height: 24px;
+    font-variant-numeric: tabular-nums;
+    color: var(--vx-text-2);
+  }
+  .vpg-meta strong { font-weight: 600; color: var(--vx-ink); }
+  .vpg-meta-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px 0 8px;
+    background: var(--vx-card);
+    border: 1px solid var(--vx-line);
     border-radius: 8px;
-    background: transparent;
-    cursor: pointer;
-    font-family: 'Bricolage Grotesque', sans-serif;
+    font-family: inherit;
     font-size: 12.5px;
     font-weight: 600;
-    color: rgba(255,255,255,0.35);
-    letter-spacing: -0.01em;
-    transition: color 0.18s, background 0.18s, border-color 0.18s;
-    white-space: nowrap;
-    overflow: hidden;
+    color: var(--vx-ink);
+    cursor: pointer;
+    transition: background 140ms, border-color 140ms;
   }
+  .vpg-meta-clear:hover { background: var(--vx-fill); border-color: var(--vx-line-2); }
+  .vpg-meta-clear:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
 
-  .vp-filter-btn:hover:not(.vp-filter-btn--active) {
-    color: rgba(255,255,255,0.65);
-    background: rgba(255,255,255,0.04);
-  }
+  @keyframes vpg-fade { from { opacity: 0; } to { opacity: 1; } }
+  .vpg-panel { animation: vpg-fade 200ms ease-out both; }
 
-  .vp-filter-btn--active {
-    color: #fff;
-    background: rgba(108,63,200,0.18);
-    border-color: rgba(108,63,200,0.35);
-    box-shadow:
-      inset 0 0 0 1px rgba(108,63,200,0.12),
-      0 2px 12px rgba(108,63,200,0.15);
-  }
-
-  .vp-filter-btn--empty {
-    opacity: 0.4;
-  }
-
-  .vp-filter-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at 30% 50%, rgba(108,63,200,0.22) 0%, transparent 70%);
-    pointer-events: none;
-    border-radius: inherit;
-    animation: vp-glow-in 0.22s ease forwards;
-  }
-
-  .vp-filter-icon {
-    font-size: 10px;
-    opacity: 0.7;
-    line-height: 1;
-    position: relative;
-    z-index: 1;
-    transition: opacity 0.18s, color 0.18s;
-  }
-
-  .vp-filter-btn--active .vp-filter-icon {
-    opacity: 1;
-    color: #a78bfa;
-  }
-
-  .vp-filter-label {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* Règle décorative (désactivée) */
-  .vp-filterbar-rule {
-    display: none;
-  }
-
-  /* ── Bannière Parcours actif ── */
-  .vp-sequence-banner {
+  .vpg-loader {
+    min-height: 340px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    background: rgba(108,63,200,0.06);
-    border: 1px solid rgba(108,63,200,0.15);
-    border-radius: 12px;
-    font-size: 13px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.7);
+    justify-content: center;
   }
-  .vp-sequence-dot {
-    display: inline-block;
-    width: 6px; height: 6px;
+  .vpg-spinner {
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--vx-line);
+    border-top-color: var(--vx-ink);
     border-radius: 50%;
-    background: #A78BFA;
-    box-shadow: 0 0 6px #A78BFA;
-    flex-shrink: 0;
+    animation: vpg-spin 0.7s linear infinite;
   }
 
-  @media (max-width: 640px) {
-    .vp-main             { padding: 16px 12px; }
-    .vp-top              { display: none; }
-    .vp-filterbar-track  { width: 100%; }
-    .vp-filter-btn       { flex: 1; justify-content: center; padding: 7px 8px; }
-    .vp-filter-label     { font-size: 11px; }
-    .vp-age-warning      { font-size: 12px; padding: 10px; }
-    .vp-sequence-banner  { font-size: 12px; padding: 10px 12px; }
+  /* ── Responsive ── */
+  @media (max-width: 1180px) {
+    .vpg-tagline { display: none; }
+  }
+  @media (max-width: 980px) {
+    .vpg-bar-inner { flex-wrap: wrap; row-gap: 10px; padding-block: 12px; min-height: 0; }
+    .vpg-actions { order: 2; }
+  }
+  @media (max-width: 560px) {
+    .vpg-chip { display: none; }
+    .vpg-content { padding-top: 20px; padding-bottom: 72px; }
+    .vpg-tab { height: 36px; font-size: 13px; padding: 0 12px 0 6px; }
+    .vpg-tab-icon { width: 24px; height: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vpg-tab,
+    .vpg-chip,
+    .vpg-iconbtn { transition: none; }
+    .vpg-panel { animation: none; }
+    .vpg-iconbtn--spin svg { animation-duration: 2.4s; }
+    .vpg-spinner { animation-duration: 1.6s; }
   }
 `

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import logo from '../../../assets/logo.svg'
 
 const NAV_LINKS = [
   { to: '/dashboard',   label: 'Dashboard' },
@@ -24,11 +25,18 @@ const LEGAL_LINKS = [
   { to: '/register',         label: 'Inscription' },
 ]
 
+const COLUMNS = [
+  { id: 'navigation', title: 'Navigation', links: NAV_LINKS },
+  { id: 'outils',     title: 'Outils',     links: TOOLS_LINKS },
+  { id: 'legal',      title: 'Légal',      links: LEGAL_LINKS },
+]
+
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const IconArrow = () => (
-  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <line x1="5" y1="12" x2="19" y2="12"/>
-    <polyline points="12 5 19 12 12 19"/>
+  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <polyline points="12 5 19 12 12 19" />
   </svg>
 )
 
@@ -36,92 +44,49 @@ export default function Footer() {
   return (
     <>
       <style>{CSS}</style>
-      <footer className="ft-root">
+      <footer className="ftr-root">
 
-        {/* Shimmer top line */}
-        <div className="ft-top-line" />
+        {/* ── Grille principale ── */}
+        <div className="ftr-container ftr-inner">
 
-        {/* ── Main grid ── */}
-        <div className="ft-inner">
-
-          {/* Brand */}
-          <div className="ft-brand">
-            <Link to="/" className="ft-logo">
-              <div className="ft-logo-mark">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                </svg>
-              </div>
-              <span className="ft-logo-text">
-                AFRIGNITY Market<span className="ft-logo-dot">.</span>
-              </span>
+          {/* Marque */}
+          <div className="ftr-brand">
+            <Link to="/" className="ftr-logo" aria-label="Afrignity Market — Accueil">
+              <img src={logo} alt="" className="ftr-logo-img" />
+              <span className="ftr-logo-text">Afrignity Market</span>
             </Link>
-            <p className="ft-tagline">
-              Your marketplace where we grow together !
-            </p>
-
+            <p className="ftr-tagline">Your marketplace where we grow together !</p>
           </div>
 
-          {/* Navigation */}
-          <div className="ft-col">
-            <p className="ft-col-title">Navigation</p>
-            <div className="ft-col-sep" />
-            <ul className="ft-links">
-              {NAV_LINKS.map(({ to, label }) => (
-                <li key={to}>
-                  <Link to={to} className="ft-link">
-                    <span className="ft-link-icon"><IconArrow /></span>
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Outils */}
-          <div className="ft-col">
-            <p className="ft-col-title">Outils</p>
-            <div className="ft-col-sep" />
-            <ul className="ft-links">
-              {TOOLS_LINKS.map(({ to, label }) => (
-                <li key={to}>
-                  <Link to={to} className="ft-link">
-                    <span className="ft-link-icon"><IconArrow /></span>
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Légal */}
-          <div className="ft-col">
-            <p className="ft-col-title">Légal</p>
-            <div className="ft-col-sep" />
-            <ul className="ft-links">
-              {LEGAL_LINKS.map(({ to, label }) => (
-                <li key={to}>
-                  <Link to={to} className="ft-link">
-                    <span className="ft-link-icon"><IconArrow /></span>
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Colonnes de liens */}
+          {COLUMNS.map(({ id, title, links }) => (
+            <nav key={id} className="ftr-col" aria-labelledby={`ftr-${id}`}>
+              <div className="ftr-col-head">
+                <h2 id={`ftr-${id}`} className="ftr-col-title">{title}</h2>
+                <span className="ftr-col-line" aria-hidden="true" />
+              </div>
+              <ul className="ftr-links">
+                {links.map(({ to, label }) => (
+                  <li key={to}>
+                    <Link to={to} className="ftr-link">
+                      <span className="ftr-link-icon"><IconArrow /></span>
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
 
         </div>
 
-        {/* ── Bottom bar ── */}
-        <div className="ft-bottom-sep" />
-        <div className="ft-bottom">
-          <p className="ft-copy">
-            © {new Date().getFullYear()}&nbsp;
-            <strong>Afrignity</strong>.
-            Tous droits réservés.
+        {/* ── Barre du bas ── */}
+        <div className="ftr-container ftr-bottom">
+          <p className="ftr-copy">
+            © {new Date().getFullYear()} <strong>Afrignity</strong>. Tous droits réservés.
           </p>
-          <p className="ft-made">
-            Conçu avec soin au&nbsp;<strong>Bénin</strong>.
+          <p className="ftr-made">
+            Conçu avec soin au <strong>Bénin</strong>.
           </p>
         </div>
 
@@ -132,218 +97,148 @@ export default function Footer() {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
+  .ftr-root {
+    --vx-ink: #0A0A0A;
+    --vx-text-2: #52525B;
+    --vx-text-3: #A1A1AA;
+    --vx-line: #E4E4E7;
+    --vx-line-2: #D4D4D8;
+    --vx-fill: #F4F4F5;
+    --vx-card: #FFFFFF;
 
-  @keyframes ft-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.25;transform:scale(.5)} }
-
-  /* ── Root ─────────────────────────────────────────────────── */
-  .ft-root {
-    position: relative;
-    background: #040210;
-    font-family: 'Bricolage Grotesque', sans-serif;
-    overflow: hidden;
+    --ftr-pad: clamp(16px, 4vw, 40px);
+    background: var(--vx-card);
+    border-top: 1px solid var(--vx-line);
+    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    color: var(--vx-ink);
   }
 
-  /* Grille de fond identique au DS */
-  .ft-root::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image:
-      linear-gradient(rgba(108,63,200,0.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(108,63,200,0.018) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none; z-index: 0;
+  .ftr-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-inline: var(--ftr-pad);
   }
 
-  /* Shimmer top line */
-  .ft-top-line {
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(108,63,200,0.35) 30%,
-      rgba(249,115,22,0.25) 60%,
-      transparent 100%
-    );
-  }
-
-  /* ── Inner grid ───────────────────────────────────────────── */
-  .ft-inner {
-    position: relative; z-index: 1;
-    max-width: 1280px; margin: 0 auto;
-    padding: 52px 28px 40px;
+  /* ── Grille ── */
+  .ftr-inner {
     display: grid;
     grid-template-columns: 1.6fr 1fr 1fr 1fr;
     gap: 48px;
+    padding-top: 52px;
+    padding-bottom: 40px;
   }
 
-  /* ── Brand ────────────────────────────────────────────────── */
-  .ft-brand { display: flex; flex-direction: column; gap: 14px; }
-
-  .ft-logo {
-    display: inline-flex; align-items: center; gap: 9px;
-    text-decoration: none; width: fit-content;
-  }
-
-  .ft-logo-mark {
-    width: 32px; height: 32px;
-    background: linear-gradient(135deg, rgba(108,63,200,0.6), rgba(43,111,232,0.6));
-    border: 1px solid rgba(108,63,200,0.35);
+  /* ── Marque ── */
+  .ftr-brand { display: flex; flex-direction: column; gap: 14px; }
+  .ftr-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
     border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(255,255,255,0.75);
-    box-shadow: 0 0 16px rgba(108,63,200,0.25);
-    flex-shrink: 0;
-  }
-
-  .ft-logo-text {
-    font-family: 'Orbitron', monospace;
-    font-size: 17px; font-weight: 800;
-    color: #fff; letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .ft-logo-dot { color: #F97316; }
-
-  .ft-tagline {
-    font-size: 12.5px;
-    color: rgba(255,255,255,0.24);
-    line-height: 1.7;
-    max-width: 220px;
-    font-weight: 400;
-  }
-
-  /* Badges */
-  .ft-badges { display: flex; gap: 7px; margin-top: 2px; }
-
-  .ft-badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 9px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.06em;
-    border-radius: 4px; padding: 3px 9px; line-height: 1;
-  }
-  .ft-badge-violet {
-    color: #A78BFA;
-    background: rgba(108,63,200,0.08);
-    border: 1px solid rgba(108,63,200,0.18);
-  }
-  .ft-badge-orange {
-    color: #FB923C;
-    background: rgba(249,115,22,0.07);
-    border: 1px solid rgba(249,115,22,0.16);
-  }
-
-  .ft-badge-dot {
-    width: 4px; height: 4px; border-radius: 50%;
-    animation: ft-pulse 2.5s ease infinite; flex-shrink: 0;
-  }
-  .ft-badge-dot-violet { background: #6C3FC8; box-shadow: 0 0 4px rgba(108,63,200,0.8); }
-  .ft-badge-dot-orange { background: #F97316; box-shadow: 0 0 4px rgba(249,115,22,0.8); }
-
-  /* ── Columns ──────────────────────────────────────────────── */
-  .ft-col { display: flex; flex-direction: column; }
-
-  .ft-col-title {
-    font-size: 9.5px; font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    color: rgba(255,255,255,0.22);
-    margin-bottom: 10px;
-  }
-
-  .ft-col-sep {
-    height: 1px;
-    background: rgba(255,255,255,0.05);
-    margin-bottom: 14px;
-  }
-
-  .ft-links {
-    list-style: none; padding: 0; margin: 0;
-    display: flex; flex-direction: column; gap: 2px;
-  }
-
-  .ft-link {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 12.5px; font-weight: 500;
-    color: rgba(255,255,255,0.28);
+    color: var(--vx-ink);
     text-decoration: none;
-    padding: 5px 6px; border-radius: 6px;
-    transition: background 0.14s, color 0.14s;
-    letter-spacing: 0.005em;
   }
-  .ft-link:hover {
-    color: rgba(255,255,255,0.72);
-    background: rgba(255,255,255,0.04);
+  .ftr-logo:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 4px; }
+  .ftr-logo-img { height: 26px; width: auto; display: block; flex-shrink: 0; filter: brightness(0); }
+  .ftr-logo-text {
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    white-space: nowrap;
   }
-  .ft-link:hover .ft-link-icon { color: #6C3FC8; transform: translateX(2px); }
+  .ftr-tagline {
+    margin: 0;
+    max-width: 26ch;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--vx-text-2);
+  }
 
-  .ft-link-icon {
-    display: flex; color: rgba(108,63,200,0.3);
-    transition: color 0.14s, transform 0.14s;
+  /* ── Colonnes ── */
+  .ftr-col { display: flex; flex-direction: column; gap: 14px; }
+  .ftr-col-head { display: flex; align-items: center; gap: 12px; min-height: 24px; }
+  .ftr-col-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+  }
+  .ftr-col-line { flex: 1; height: 1px; background: var(--vx-line); }
+
+  .ftr-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ftr-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 6px;
+    margin-left: -6px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--vx-text-2);
+    text-decoration: none;
+    transition: background 150ms, color 150ms;
+  }
+  .ftr-link:hover { background: var(--vx-fill); color: var(--vx-ink); }
+  .ftr-link:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
+
+  .ftr-link-icon {
+    display: flex;
     flex-shrink: 0;
+    color: var(--vx-text-3);
+    transition: color 150ms, transform 150ms;
   }
+  .ftr-link:hover .ftr-link-icon { color: var(--vx-ink); transform: translateX(2px); }
 
-  /* ── Bottom bar ───────────────────────────────────────────── */
-  .ft-bottom-sep {
-    position: relative; z-index: 1;
-    max-width: 1280px; margin: 0 auto;
-    height: 1px;
-    background: rgba(255,255,255,0.05);
-  }
-
-  .ft-bottom {
-    position: relative; z-index: 1;
-    max-width: 1280px; margin: 0 auto;
-    padding: 18px 28px;
-    display: flex; align-items: center;
-    justify-content: space-between; gap: 12px;
+  /* ── Barre du bas ── */
+  .ftr-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
+    padding-top: 18px;
+    padding-bottom: 22px;
+    border-top: 1px solid var(--vx-line);
   }
+  .ftr-copy,
+  .ftr-made {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--vx-text-2);
+  }
+  .ftr-copy strong,
+  .ftr-made strong { font-weight: 600; color: var(--vx-ink); }
 
-  .ft-copy {
-    font-size: 11px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.14);
-    letter-spacing: 0.03em;
-  }
-  .ft-copy strong {
-    color: rgba(255,255,255,0.28);
-    font-weight: 700;
-  }
-
-  .ft-made {
-    font-size: 11px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.1);
-    letter-spacing: 0.03em;
-  }
-  .ft-made strong {
-    color: rgba(255,255,255,0.22);
-    font-weight: 700;
-  }
-
-  /* ── Responsive ───────────────────────────────────────────── */
+  /* ── Responsive ── */
   @media (max-width: 1024px) {
-    .ft-inner {
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 32px;
-    }
-    .ft-brand { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 40px; }
-    .ft-tagline { max-width: 280px; }
+    .ftr-inner { grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+    .ftr-brand { grid-column: 1 / -1; }
   }
-
   @media (max-width: 768px) {
-    .ft-inner {
-      grid-template-columns: 1fr 1fr;
-      gap: 28px; padding: 36px 20px 28px;
-    }
-    .ft-brand { grid-column: 1 / -1; flex-direction: column; gap: 14px; }
-    .ft-bottom { padding: 16px 20px; }
+    .ftr-inner { grid-template-columns: 1fr 1fr; gap: 28px; padding-top: 36px; padding-bottom: 28px; }
+  }
+  @media (max-width: 480px) {
+    .ftr-inner { grid-template-columns: 1fr; padding-top: 28px; padding-bottom: 24px; }
+    .ftr-brand { grid-column: auto; }
+    .ftr-bottom { flex-direction: column; align-items: flex-start; gap: 4px; }
   }
 
-  @media (max-width: 480px) {
-    .ft-inner { grid-template-columns: 1fr; padding: 28px 16px 24px; }
-    .ft-brand { grid-column: auto; }
-    .ft-bottom { padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    .ftr-link,
+    .ftr-link-icon { transition: none; }
+    .ftr-link:hover .ftr-link-icon { transform: none; }
   }
 `

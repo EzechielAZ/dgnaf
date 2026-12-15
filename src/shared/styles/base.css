@@ -1,0 +1,41 @@
+/* ============================================================
+   BASE — Fonts, reset, defaults (Light mode)
+   À importer APRÈS tokens.css
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,300;400;500;600;700;800&display=swap');
+
+/* Display serif — utilisée pour les titres éditoriaux (Accueil, sections de marque).
+   Déclarée ici pour rester colocalisée avec son @import ; à déplacer dans tokens.css
+   si tu préfères centraliser strictement tous les tokens au même endroit. */
+:root {
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body           { margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  background: var(--surface-1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--brand-violet-soft);
+  color: var(--brand-violet-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar             { width: 10px; height: 10px; }
+::-webkit-scrollbar-track       { background: var(--surface-1); }
+::-webkit-scrollbar-thumb       { background: var(--border-strong); border-radius: var(--radius-full); border: 2px solid var(--surface-1); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }

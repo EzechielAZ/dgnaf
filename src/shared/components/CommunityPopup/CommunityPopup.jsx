@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Users, ArrowRight } from 'lucide-react'
+import { X, Users, ArrowRight, Check } from 'lucide-react'
 import { useCommunityConfig } from '../../hooks/useCommunityConfig'
 import styles from './CommunityPopup.module.css'
 
@@ -81,9 +81,9 @@ export default function CommunityPopup() {
             <Dialog.Content asChild forceMount aria-describedby={undefined}>
               <motion.div
                 className={styles.modal}
-                initial={{ opacity: 0, x: '-50%', y: '-48%', scale: 0.94 }}
+                initial={{ opacity: 0, x: '-50%', y: '-48%', scale: 0.96 }}
                 animate={{ opacity: 1, x: '-50%', y: '-50%', scale: 1 }}
-                exit={{ opacity: 0, x: '-50%', y: '-49%', scale: 0.97 }}
+                exit={{ opacity: 0, x: '-50%', y: '-49%', scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}
               >
                 <Dialog.Close asChild>
@@ -92,12 +92,10 @@ export default function CommunityPopup() {
                   </button>
                 </Dialog.Close>
 
-                <div className={styles.glow} aria-hidden="true" />
-
                 <div className={styles.scrollArea}>
                   <div className={styles.iconWrap}>
                     <span className={styles.iconRing}>
-                      <Users size={26} strokeWidth={1.8} />
+                      <Users size={24} strokeWidth={1.8} />
                     </span>
                   </div>
 
@@ -109,15 +107,15 @@ export default function CommunityPopup() {
 
                   <div className={styles.benefits}>
                     <span className={styles.benefit}>
-                      <span className={styles.benefitDot} />
+                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
                       Annonces exclusives
                     </span>
                     <span className={styles.benefit}>
-                      <span className={styles.benefitDot} />
+                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
                       Échanges entre membres
                     </span>
                     <span className={styles.benefit}>
-                      <span className={styles.benefitDot} />
+                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
                       Support prioritaire
                     </span>
                   </div>
