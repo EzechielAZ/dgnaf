@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useSupport } from '../hooks/useSupport'
 import { useAuth } from '../../auth/hooks/useAuth'
 import TicketStatusBadge from '../components/TicketStatusBadge'
-import { statusLabel } from '../utils/status'
 import TicketPriorityBadge from '../components/TicketPriorityBadge'
 import TicketMessage from '../components/TicketMessage'
 import s from '../styles/support.module.css'
@@ -29,7 +28,7 @@ export default function TicketPage() {
   const navigate = useNavigate()
   const { user, isAdmin } = useAuth()
   const {
-    currentTicket, statuses, loading, error, loadTicket, addMessage, updateTicketStatus,
+    currentTicket, loading, error, loadTicket, addMessage,
     urgentCost, userPoints, markAsUrgent,
   } = useSupport()
 
@@ -138,12 +137,12 @@ export default function TicketPage() {
           <div className={s.headTags}>
             <TicketStatusBadge status={ticket.status} />
             {ticket.priority && <TicketPriorityBadge priority={ticket.priority} />}
-            {ticket.is_urgent && <span className={s.urgentMark}>⚡ Prioritaire</span>}
+            {ticket.is_urgent && <span className={`${s.urgentMark} ${s.inline}`}><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> Prioritaire</span>}
           </div>
           <h2 className={s.headTitle}>{ticket.sujet}</h2>
           <div className={s.headMeta}>
             <span>Ouvert le {createdAt}</span>
-            {ticket.category && <span>{ticket.category.icon} {ticket.category.nom}</span>}
+            {ticket.category && <span className={s.inline}><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" /></svg> {ticket.category.nom}</span>}
             {isAdmin && ticket.user?.nom_complet && <span>Par {ticket.user.nom_complet}</span>}
           </div>
         </section>
@@ -153,21 +152,10 @@ export default function TicketPage() {
           <p className={s.panelText}>{ticket.description}</p>
           {!isAdmin && !ticket.is_urgent && urgentCost != null && (
             <button type="button" className={`${s.btn} ${s.btnSoft} ${s.btnSm} ${s.urgentBtn}`} onClick={() => setUrgentOpen(true)}>
-              ⚡ Traitement prioritaire · {urgentCost} pts
+              <svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> Traitement prioritaire · {urgentCost} pts
             </button>
           )}
         </section>
-
-        {isAdmin && (
-          <section className={s.panel}>
-            <p className={s.panelLabel}>Statut</p>
-            <div className={s.adminBar}>
-              <select className={s.select} value={ticket.status_id || ''} onChange={e => updateTicketStatus(id, e.target.value)} aria-label="Statut du ticket">
-                {statuses.map(st => <option key={st.id} value={st.id}>{statusLabel(st)}</option>)}
-              </select>
-            </div>
-          </section>
-        )}
 
         <div className={s.threadHead}>
           <h3 className={s.threadTitle}>Conversation</h3>

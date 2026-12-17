@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { statusLabel } from '../utils/status'
+import CustomSelect from './CustomSelect'
 import s from '../styles/support.module.css'
 
 export default function TicketFilters({ filters = {}, onChange, statuses = [], categories = [] }) {
@@ -31,15 +32,12 @@ export default function TicketFilters({ filters = {}, onChange, statuses = [], c
           />
         </label>
         {categories.length > 0 && (
-          <select
-            className={s.select}
+          <CustomSelect
+            ariaLabel="Catégorie"
             value={filters.category_id || ''}
-            onChange={e => set({ category_id: e.target.value || undefined })}
-            aria-label="Catégorie"
-          >
-            <option value="">Catégories</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
-          </select>
+            onChange={v => set({ category_id: v || undefined })}
+            options={[{ value: '', label: 'Catégories' }, ...categories.map(c => ({ value: c.id, label: c.nom }))]}
+          />
         )}
       </div>
 

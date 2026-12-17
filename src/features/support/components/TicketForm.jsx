@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import CustomSelect from './CustomSelect'
 import s from '../styles/support.module.css'
 
 const MAX_SUBJECT = 120
@@ -51,7 +52,7 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit 
               <button key={c.id} type="button"
                 className={`${s.cat} ${categoryId === c.id ? s.catActive : ''}`}
                 onClick={() => set({ category_id: c.id })}>
-                {c.icon && <span aria-hidden="true">{c.icon}</span>}{c.nom}
+                {c.nom}
               </button>
             ))}
           </div>
@@ -78,12 +79,9 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit 
 
       {priorities.length > 0 && (
         <div className={s.field} style={{ marginBottom: 0 }}>
-          <label className={s.label} htmlFor="tk-prio">Priorité <span className={s.optional}>Optionnel</span></label>
-          <select id="tk-prio" className={s.select} style={{ width: '100%', maxWidth: '100%', borderRadius: 'var(--radius-lg)' }}
-            value={form.priority_id} onChange={e => set({ priority_id: e.target.value })}>
-            <option value="">Aucune priorité</option>
-            {priorities.map(p => <option key={p.id} value={p.id}>{p.nom}</option>)}
-          </select>
+          <div className={s.label}>Priorité <span className={s.optional}>Optionnel</span></div>
+          <CustomSelect block ariaLabel="Priorité" value={form.priority_id} onChange={v => set({ priority_id: v })}
+            options={[{ value: '', label: 'Aucune priorité' }, ...priorities.map(p => ({ value: p.id, label: p.nom }))]} />
         </div>
       )}
 

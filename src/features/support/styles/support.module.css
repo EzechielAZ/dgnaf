@@ -248,3 +248,33 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after, .overlay, .modal { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ── Select custom ───────────────────────────────── */
+.cs { position: relative; flex: none; max-width: 46%; }
+.csBlock { max-width: none; width: 100%; }
+.csBtn {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; height: 44px;
+  padding: 0 14px 0 var(--space-4); background: var(--surface-0); border: 1px solid var(--border-default); border-radius: var(--radius-full);
+  font: inherit; font-size: var(--text-md); color: var(--text-strong); cursor: pointer; text-align: left;
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.csBlock .csBtn { border-radius: var(--radius-lg); }
+.csBtn:hover { border-color: var(--border-strong); }
+.csBtn:focus-visible, .csBtnOpen { outline: none; border-color: var(--border-focus); box-shadow: var(--shadow-focus); }
+.csBtn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csPlaceholder { color: var(--text-tertiary); }
+.csChevron { flex: none; color: var(--text-tertiary); transition: transform var(--duration-base) var(--ease-out); }
+.csBtnOpen .csChevron { transform: rotate(180deg); }
+.csMenu {
+  position: absolute; z-index: var(--z-dropdown); top: calc(100% + 6px); right: 0; min-width: 100%; width: max-content; max-width: 280px;
+  margin: 0; padding: 6px; list-style: none; max-height: 260px; overflow-y: auto;
+  background: var(--surface-0); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
+  animation: pop var(--duration-fast) var(--ease-out) both; transform-origin: top;
+}
+.csBlock .csMenu { left: 0; right: auto; width: 100%; max-width: none; }
+.csOpt { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 9px 10px; border-radius: var(--radius-md); font-size: var(--text-base); color: var(--text-primary); cursor: pointer; }
+.csOptActive { background: var(--surface-2); }
+.csOptSelected { color: var(--text-brand); font-weight: var(--weight-semibold); }
+
+.ico { flex: none; }
+.inline { display: inline-flex; align-items: center; gap: 5px; }
