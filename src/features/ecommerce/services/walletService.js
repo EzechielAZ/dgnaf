@@ -110,84 +110,15 @@ export const walletService = {
   // ============================================================
 
   async convertPointsToUsd(userId, pointsAmount) {
-    const { data: rate, error: rateError } = await this.getConversionRate()
-    if (rateError) return { data: null, error: rateError }
-
-    const usdAmount = parseFloat((pointsAmount / rate).toFixed(2))
-
-    const { data: userPoints, error: pointsError } = await supabase
-      .from('user_points')
-      .select('total_points')
-      .eq('user_id', userId)
-      .single()
-
-    if (pointsError) return { data: null, error: pointsError }
-    if (userPoints.total_points < pointsAmount) {
-      return { data: null, error: { message: 'Solde de points insuffisant' } }
-    }
-
-    const { data: wallet, error: walletError } = await this.getWallet(userId)
-    if (walletError || !wallet) {
-      return { data: null, error: { message: 'Wallet introuvable' } }
-    }
-
-    const { data: transaction, error: txError } = await supabase
-      .from('wallet_transactions')
-      .insert({
-        wallet_id: wallet.id,
-        user_id: userId,
-        type: 'conversion',
-        montant_usd: usdAmount,
-        points_utilises: pointsAmount,
-        statut: 'en_attente',
-        withdrawable_immediately: false,
-        currency: 'XOF',
-      })
-      .select()
-      .single()
-
-    if (txError) return { data: null, error: txError }
-
-    await supabase
-      .from('user_points')
-      .update({ total_points: userPoints.total_points - pointsAmount, updated_at: new Date() })
-      .eq('user_id', userId)
-
-    const { data: allTx } = await supabase
-      .from('point_transactions')
-      .select('categorie, montant')
-      .eq('user_id', userId)
-
-    const totals = { personnel: 0, direct: 0, indirect: 0 }
-    allTx?.forEach(t => {
-      if (totals.hasOwnProperty(t.categorie)) totals[t.categorie] += Number(t.montant) || 0
-    })
-
-    const grandTotal = totals.personnel + totals.direct + totals.indirect
-    const debits = ['personnel', 'direct', 'indirect']
-      .filter(cat => totals[cat] > 0 && grandTotal > 0)
-      .map(cat => ({
-        user_id: userId,
-        montant: -Math.round((totals[cat] / grandTotal) * pointsAmount),
-        categorie: cat,
-        source_type: 'conversion',
-        source_id: transaction.id,
-      }))
-      .filter(d => d.montant < 0)
-
-    if (debits.length > 0) await supabase.from('point_transactions').insert(debits)
-
-    await supabase
-      .from('wallets')
-      .update({
-        solde_points_usd: wallet.solde_points_usd + usdAmount,
-        total_converti_usd: wallet.total_converti_usd + usdAmount,
-        updated_at: new Date()
-      })
-      .eq('id', wallet.id)
-
-    return { data: transaction, error: null }
-  },
+  const { data, error } = await supabase.rpc('rpc_convert_points', {
+    p_points_amount: pointsAmount,
+  })
+  if (error) return { data: null, error }
+  if (!data || data.success === false) {
+    return { data: null, error: { message: data?.error || 'Conversion échouée' } }
+  }
+  return { data, error: null }
+},
 
   // ============================================================
   // CRÉDIT COMMISSION

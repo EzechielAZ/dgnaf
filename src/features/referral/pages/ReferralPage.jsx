@@ -7,7 +7,7 @@ import 'react-loading-skeleton/dist/skeleton.css'
 
 // ─── Skeleton wrapper ─────────────────────────────────────────────────────────
 const SK = ({ children }) => (
-  <SkeletonTheme baseColor="#EFEFF1" highlightColor="#F8F8F9" borderRadius={6} duration={1.5}>
+  <SkeletonTheme baseColor="#E8E5F0" highlightColor="#F5F3FA" borderRadius={6} duration={1.5}>
     {children}
   </SkeletonTheme>
 )
@@ -186,6 +186,10 @@ export default function ReferralPage() {
 
   if (loading) return <ReferralPageSkeleton />
 
+  /* N'affiche la carte parrain que s'il y a réellement un parrain lié.
+     Un membre déjà inscrit n'a pas à voir « aucun parrain, utilisez un lien ». */
+  const hasSponsor = !!(sponsor?.id || sponsor?.nom)
+
   return (
     <>
       <style>{CSS}</style>
@@ -219,14 +223,16 @@ export default function ReferralPage() {
           ) : (
             <div className="rr-content">
 
-              {/* ── Parrain ── */}
-              <Card
-                icon={<IconHeart />}
-                title="Mon parrain"
-                badge={<span className="rr-badge rr-badge--ok"><IconCheck />Lien actif</span>}
-              >
-                <SponsorInfo sponsor={sponsor} />
-              </Card>
+              {/* ── Parrain (masqué s'il n'y en a pas) ── */}
+              {hasSponsor && (
+                <Card
+                  icon={<IconHeart />}
+                  title="Mon parrain"
+                  badge={<span className="rr-badge rr-badge--ok"><IconCheck />Lien actif</span>}
+                >
+                  <SponsorInfo sponsor={sponsor} />
+                </Card>
+              )}
 
               {/* ── Statistiques ── */}
               <Card
@@ -262,22 +268,31 @@ export default function ReferralPage() {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap');
+
   .rr-root {
-    --vx-ink: #0A0A0A;
+    --vx-ink: #140E2B;
     --vx-text-2: #52525B;
     --vx-text-3: #A1A1AA;
     --vx-line: #E4E4E7;
     --vx-line-2: #D4D4D8;
     --vx-fill: #F4F4F5;
     --vx-card: #FFFFFF;
-    --vx-green: #14472F;
+    --vx-ok: #0F7A4D;
+    --vx-ok-soft: #E7F6EE;
+    --vx-ok-line: #C7E8D4;
+
+    --vx-night: #0F0826;
+    --vx-night-2: #1d1140;
+    --vx-night-3: #2A1A5E;
 
     --rr-pad: clamp(16px, 4vw, 40px);
     min-height: 100%;
-    background: #FAFAFA;
-    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    background: #F3F0FA;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     color: var(--vx-ink);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   .rr-container {
@@ -308,10 +323,13 @@ const CSS = `
   }
   .rr-title {
     margin: 0;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-weight: 800;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
     line-height: 1.15;
+    color: var(--vx-ink);
   }
   .rr-refresh {
     width: 40px;
@@ -347,6 +365,7 @@ const CSS = `
     border: 1px solid var(--vx-line);
     border-radius: 16px;
     overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.04);
   }
   .rr-card-header {
     display: flex;
@@ -365,15 +384,15 @@ const CSS = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--vx-fill);
-    border: 1px solid var(--vx-line);
+    background: var(--vx-ink);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
-    color: var(--vx-ink);
+    color: #FFFFFF;
   }
   .rr-card-title {
     margin: 0;
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 700;
     letter-spacing: -0.012em;
     line-height: 1.2;
   }
@@ -398,7 +417,11 @@ const CSS = `
     color: var(--vx-text-2);
     white-space: nowrap;
   }
-  .rr-badge--ok { color: var(--vx-green); }
+  .rr-badge--ok {
+    background: var(--vx-ok-soft);
+    border-color: var(--vx-ok-line);
+    color: var(--vx-ok);
+  }
 
   /* ── Statistiques ── */
   .rr-strip { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -424,9 +447,11 @@ const CSS = `
   .rr-strip-value {
     font-size: clamp(26px, 3.5vw, 34px);
     font-weight: 700;
+    font-stretch: 75%;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.035em;
     line-height: 1;
+    color: var(--vx-ink);
   }
   .rr-strip-label {
     margin-top: 8px;
@@ -458,11 +483,11 @@ const CSS = `
     justify-content: center;
     margin-bottom: 18px;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     color: #FFFFFF;
   }
-  .rr-state-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.014em; }
+  .rr-state-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.014em; }
   .rr-state-text {
     margin: 6px 0 0;
     max-width: 44ch;
@@ -486,7 +511,7 @@ const CSS = `
   .rr-btn:active { transform: scale(0.97); }
   .rr-btn:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
   .rr-btn--primary { background: var(--vx-ink); color: #FFFFFF; }
-  .rr-btn--primary:hover { background: #27272A; }
+  .rr-btn--primary:hover { background: #2c2350; }
 
   /* ── Responsive ── */
   @media (max-width: 768px) {

@@ -1,3 +1,4 @@
+// CommunityPopup.jsx — refonte
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -20,6 +21,12 @@ const EXCLUDED_PREFIXES = [
 ]
 
 const APPEAR_DELAY_MS = 2500
+
+const BENEFITS = [
+  'Annonces exclusives',
+  'Échanges entre membres',
+  'Support prioritaire',
+]
 
 export default function CommunityPopup() {
   const { enabled, name, joinUrl, message, loading } = useCommunityConfig()
@@ -92,10 +99,12 @@ export default function CommunityPopup() {
                   </button>
                 </Dialog.Close>
 
-                <div className={styles.scrollArea}>
+                {/* ══ HERO (gradient nuit — signature solde card) ══ */}
+                <div className={styles.hero}>
                   <div className={styles.iconWrap}>
-                    <span className={styles.iconRing}>
-                      <Users size={24} strokeWidth={1.8} />
+                    <span className={styles.iconPulse} aria-hidden="true" />
+                    <span className={styles.iconBox}>
+                      <Users size={26} strokeWidth={1.7} />
                     </span>
                   </div>
 
@@ -104,21 +113,20 @@ export default function CommunityPopup() {
                   </Dialog.Title>
 
                   <p className={styles.message}>{message}</p>
+                </div>
 
-                  <div className={styles.benefits}>
-                    <span className={styles.benefit}>
-                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
-                      Annonces exclusives
-                    </span>
-                    <span className={styles.benefit}>
-                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
-                      Échanges entre membres
-                    </span>
-                    <span className={styles.benefit}>
-                      <Check size={14} strokeWidth={2.5} className={styles.benefitCheck} />
-                      Support prioritaire
-                    </span>
-                  </div>
+                {/* ══ BODY ══ */}
+                <div className={styles.body}>
+                  <ul className={styles.benefits}>
+                    {BENEFITS.map(b => (
+                      <li key={b} className={styles.benefit}>
+                        <span className={styles.benefitIcon} aria-hidden="true">
+                          <Check size={11} strokeWidth={3.2} />
+                        </span>
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
 
                   <div className={styles.actions}>
                     <button type="button" className={styles.btnGhost} onClick={dismiss}>

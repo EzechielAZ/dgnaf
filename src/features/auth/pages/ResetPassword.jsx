@@ -1,14 +1,27 @@
-// ========== RESET PASSWORD PAGE — LUXURY EDITORIAL DARK ==========
-// Palette: Violet #6C3FC8 · Bleu #2B6FE8 · Orange #F97316 · Blanc #FFFFFF
-// Typo: Cormorant Garamond (display) + Jost (body)
+// ========== RESET PASSWORD — Refonte alignée sur Register ==========
+// Palette : Violet #6C3FC8 · Orange #FF6A1A · Encre #17122B
+// Typo    : Bricolage Grotesque
 
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../../shared/lib/supabase'
+import { translateAuthError } from '../../../shared/utils/authErrors'
 
-// Indicateur de force du mot de passe
+const MIN_PASSWORD = 8
+const REDIRECT_MS = 3000
+
+/* Photo provisoire : à remplacer par la vôtre */
+const PHOTO = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=75'
+
+const TIPS = [
+  { title: `Au moins ${MIN_PASSWORD} caractères`, desc: 'Plus il est long, plus il est solide.' },
+  { title: 'Un mélange varié', desc: 'Majuscules, chiffres et symboles.' },
+  { title: 'Un mot de passe unique', desc: 'Ne réutilisez pas celui d’un autre service.' },
+  { title: 'Un gestionnaire de mots de passe', desc: 'Il retient tout à votre place.' },
+]
+
 function getStrength(pwd) {
-  if (!pwd) return { score: 0, label: '', color: 'transparent' }
+  if (!pwd) return { score: 0, label: '', color: undefined }
   let score = 0
   if (pwd.length >= 8)  score++
   if (pwd.length >= 12) score++
@@ -16,11 +29,67 @@ function getStrength(pwd) {
   if (/[0-9]/.test(pwd)) score++
   if (/[^A-Za-z0-9]/.test(pwd)) score++
 
-  if (score <= 1) return { score, label: 'Trop faible',  color: '#EF4444' }
-  if (score === 2) return { score, label: 'Faible',       color: '#F97316' }
-  if (score === 3) return { score, label: 'Moyen',        color: '#EAB308' }
-  if (score === 4) return { score, label: 'Fort',         color: '#22C55E' }
-  return              { score, label: 'Excellent',    color: '#6C3FC8' }
+  if (score <= 1) return { score, label: 'Trop faible', color: '#B42318' }
+  if (score === 2) return { score, label: 'Faible',     color: '#C2500A' }
+  if (score === 3) return { score, label: 'Moyen',      color: '#A15C07' }
+  if (score === 4) return { score, label: 'Fort',       color: '#067647' }
+  return              { score, label: 'Excellent',  color: '#067647' }
+}
+
+const svgProps = {
+  viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75,
+  strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+}
+
+const IconEye = ({ off }) => (
+  <svg width="18" height="18" {...svgProps}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <line x1="4" y1="4" x2="20" y2="20" />}
+  </svg>
+)
+
+const IconCheck = ({ size = 16 }) => (
+  <svg width={size} height={size} {...svgProps} strokeWidth={2.25}>
+    <path d="M5 13l4 4L19 7" />
+  </svg>
+)
+
+const IconAlert = ({ size = 16 }) => (
+  <svg width={size} height={size} {...svgProps} strokeWidth={2}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+)
+
+function PasswordField({ id, label, visible, onToggle, valid, children, ...props }) {
+  return (
+    <div className="rp-field">
+      <div className={`rp-input${valid ? ' is-valid' : ''}`}>
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          placeholder=" "
+          autoComplete="new-password"
+          required
+          {...props}
+        />
+        <label htmlFor={id}>{label}</label>
+        <button
+          type="button"
+          className="rp-eye"
+          onClick={onToggle}
+          aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          aria-pressed={visible}
+        >
+          <IconEye off={visible} />
+        </button>
+        <span className="rp-tick" aria-hidden="true">✓</span>
+      </div>
+      {children}
+    </div>
+  )
 }
 
 export default function ResetPassword() {
@@ -28,53 +97,43 @@ export default function ResetPassword() {
   const [confirm, setConfirm]           = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm]   = useState(false)
-  const [focusedField, setFocusedField] = useState(null)
   const [loading, setLoading]           = useState(false)
   const [formError, setFormError]       = useState('')
-  const [ready, setReady]               = useState(false)   // token valide reçu
-  const [invalid, setInvalid]           = useState(false)   // lien invalide/expiré
-  const [done, setDone]                 = useState(false)   // succès
-  const [mounted, setMounted]           = useState(false)
+  const [ready, setReady]               = useState(false)
+  const [invalid, setInvalid]           = useState(false)
+  const [done, setDone]                 = useState(false)
 
   const navigate = useNavigate()
   const strength = getStrength(password)
+  const matches = confirm !== '' && password === confirm
 
   useEffect(() => {
-    setTimeout(() => setMounted(true), 50)
-
-    // Supabase fire PASSWORD_RECOVERY quand le token dans l'URL est valide
+    const timeout = setTimeout(() => setInvalid(true), 4000)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
+        clearTimeout(timeout)
+        setInvalid(false)
         setReady(true)
       }
     })
-
-    // Sécurité : si après 4s aucun event PASSWORD_RECOVERY → lien invalide ou expiré
-    const timeout = setTimeout(() => {
-      setInvalid(prev => {
-        if (!ready) return true
-        return prev
-      })
-    }, 4000)
-
     return () => {
       subscription.unsubscribe()
       clearTimeout(timeout)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Quand `ready` passe à true, annuler le flag invalid
   useEffect(() => {
-    if (ready) setInvalid(false)
-  }, [ready])
+    if (!done) return undefined
+    const t = setTimeout(() => navigate('/dashboard'), REDIRECT_MS)
+    return () => clearTimeout(t)
+  }, [done, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setFormError('')
 
-    if (password.length < 8) {
-      setFormError('Le mot de passe doit contenir au moins 8 caractères.')
+    if (password.length < MIN_PASSWORD) {
+      setFormError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`)
       return
     }
     if (strength.score < 2) {
@@ -91,781 +150,356 @@ export default function ResetPassword() {
     setLoading(false)
 
     if (error) {
-      setFormError(error.message || 'Une erreur est survenue. Réessayez.')
+      setFormError(translateAuthError(error.message) || 'Une erreur est survenue. Réessayez.')
       return
     }
 
     setDone(true)
-    // Redirection auto vers le dashboard après 3s
-    setTimeout(() => navigate('/dashboard'), 3000)
   }
 
+  // Carte latérale : progression selon l'état
+  const step = done ? 3 : ready ? 2 : 1
+
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-        :root {
-          --violet: #6C3FC8;
-          --blue: #2B6FE8;
-          --orange: #F97316;
-          --bg: #080612;
-          --surface: rgba(255,255,255,0.032);
-          --border: rgba(255,255,255,0.07);
-          --border-focus: rgba(108,63,200,0.55);
-          --text: #F0EDF8;
-          --muted: rgba(240,237,248,0.35);
-          --dimmed: rgba(240,237,248,0.18);
-        }
-
-        .rp {
-          font-family: 'Jost', sans-serif;
-          min-height: 100svh;
-          display: grid;
-          grid-template-columns: 1fr 420px;
-          background: var(--bg);
-          position: relative;
-          overflow: hidden;
-        }
-
-        .rp::before {
-          content: '';
-          position: fixed; inset: 0;
-          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-          background-size: 160px;
-          pointer-events: none; z-index: 0; opacity: 0.6;
-        }
-
-        .glow-a {
-          position: fixed; top: -180px; right: -120px;
-          width: 560px; height: 560px;
-          background: radial-gradient(ellipse, rgba(108,63,200,0.14) 0%, transparent 68%);
-          pointer-events: none; z-index: 0;
-        }
-        .glow-b {
-          position: fixed; bottom: -160px; left: -80px;
-          width: 420px; height: 420px;
-          background: radial-gradient(ellipse, rgba(43,111,232,0.09) 0%, transparent 68%);
-          pointer-events: none; z-index: 0;
-        }
-
-        /* ══ BRAND PANEL ══ */
-        .rp-brand {
-          display: flex; flex-direction: column;
-          justify-content: flex-end;
-          padding: 56px 64px;
-          position: relative; z-index: 1;
-          border-right: 1px solid var(--border);
-        }
-
-        .brand-number {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 11px; font-weight: 500;
-          letter-spacing: 0.22em; text-transform: uppercase;
-          color: var(--dimmed); margin-bottom: 48px;
-        }
-
-        .brand-headline {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: clamp(48px, 5.5vw, 76px);
-          font-weight: 500; line-height: 1.0;
-          color: var(--text); letter-spacing: -0.01em;
-          margin-bottom: 28px;
-        }
-
-        .brand-headline em {
-          font-style: italic;
-          background: linear-gradient(125deg, #9B6EF0 0%, #4A90E8 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        }
-
-        .brand-rule {
-          width: 32px; height: 1px;
-          background: var(--orange);
-          margin-bottom: 24px; opacity: 0.7;
-        }
-
-        .brand-desc {
-          font-size: 13.5px; font-weight: 300;
-          color: var(--muted); line-height: 1.75;
-          max-width: 340px; margin-bottom: 56px;
-        }
-
-        .brand-tips {
-          display: flex; flex-direction: column;
-          gap: 14px; padding-top: 32px;
-          border-top: 1px solid var(--border);
-        }
-
-        .tip {
-          display: flex; align-items: center; gap: 12px;
-        }
-
-        .tip-dot {
-          width: 4px; height: 4px;
-          border-radius: 50%;
-          background: var(--orange);
-          opacity: 0.55; flex-shrink: 0;
-        }
-
-        .tip-text {
-          font-size: 12.5px; font-weight: 300;
-          color: var(--muted); line-height: 1.5;
-        }
-
-        /* ══ FORM PANEL ══ */
-        .rp-form {
-          display: flex; flex-direction: column;
-          justify-content: center;
-          padding: 56px 48px;
-          position: relative; z-index: 1;
-          opacity: 0; transform: translateY(16px);
-          transition: opacity 0.55s ease, transform 0.55s ease;
-        }
-
-        .rp-form.visible { opacity: 1; transform: translateY(0); }
-
-        .ca { position: absolute; width: 28px; height: 28px; opacity: 0.22; }
-        .ca-tl { top: 24px; left: 24px; border-top: 1px solid var(--violet); border-left: 1px solid var(--violet); }
-        .ca-br { bottom: 24px; right: 24px; border-bottom: 1px solid var(--orange); border-right: 1px solid var(--orange); }
-
-        /* Header */
-        .fh { margin-bottom: 32px; }
-
-        .fh-eyebrow {
-          display: flex; align-items: center; gap: 10px;
-          margin-bottom: 16px;
-        }
-
-        .fh-dot {
-          width: 5px; height: 5px;
-          background: var(--orange); border-radius: 50%;
-          animation: blink 2.5s ease-in-out infinite;
-        }
-
-        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.35} }
-
-        .fh-eyebrow span {
-          font-size: 10.5px; font-weight: 600;
-          letter-spacing: 0.16em; text-transform: uppercase;
-          color: var(--violet);
-        }
-
-        .fh-title {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 36px; font-weight: 600;
-          color: var(--text); line-height: 1.1;
-          margin-bottom: 8px;
-        }
-
-        .fh-sub {
-          font-size: 13px; font-weight: 300;
-          color: var(--muted);
-        }
-
-        /* Fields */
-        .fields { display: flex; flex-direction: column; gap: 18px; }
-
-        .field { position: relative; }
-
-        .field-lbl {
-          display: block; font-size: 10px; font-weight: 600;
-          letter-spacing: 0.14em; text-transform: uppercase;
-          color: var(--dimmed); margin-bottom: 7px;
-          transition: color 0.2s;
-        }
-
-        .field.is-focus .field-lbl { color: rgba(108,63,200,0.8); }
-
-        .field-row { position: relative; }
-
-        .field-inp {
-          width: 100%; height: 46px;
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 9px;
-          padding: 0 42px 0 15px;
-          font-family: 'Jost', sans-serif;
-          font-size: 13.5px; font-weight: 400;
-          color: var(--text); outline: none;
-          transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-        }
-
-        .field-inp::placeholder { color: var(--dimmed); font-weight: 300; }
-
-        .field-inp:focus {
-          background: rgba(108,63,200,0.07);
-          border-color: var(--border-focus);
-          box-shadow: 0 0 0 3px rgba(108,63,200,0.09);
-        }
-
-        .field-inp.match {
-          border-color: rgba(34,197,94,0.35);
-          box-shadow: 0 0 0 3px rgba(34,197,94,0.06);
-        }
-
-        .field-inp.mismatch {
-          border-color: rgba(239,68,68,0.35);
-          box-shadow: 0 0 0 3px rgba(239,68,68,0.06);
-        }
-
-        .field-inp:disabled { opacity: 0.45; cursor: not-allowed; }
-
-        .field-btn {
-          position: absolute; right: 13px; top: 50%;
-          transform: translateY(-50%);
-          background: none; border: none; padding: 0;
-          cursor: pointer; color: var(--dimmed);
-          display: flex; align-items: center;
-          transition: color 0.18s;
-        }
-        .field-btn:hover { color: rgba(255,255,255,0.55); }
-
-        /* Strength bar */
-        .strength-wrap { margin-top: 8px; }
-
-        .strength-bar {
-          width: 100%; height: 3px;
-          background: rgba(255,255,255,0.06);
-          border-radius: 2px;
-          overflow: hidden;
-          margin-bottom: 5px;
-        }
-
-        .strength-fill {
-          height: 100%; border-radius: 2px;
-          transition: width 0.35s ease, background 0.35s ease;
-        }
-
-        .strength-label {
-          font-size: 11px; font-weight: 400;
-          letter-spacing: 0.03em;
-          transition: color 0.3s;
-        }
-
-        /* Match indicator */
-        .match-hint {
-          display: flex; align-items: center; gap: 5px;
-          margin-top: 7px; font-size: 11.5px; font-weight: 400;
-        }
-
-        /* Error */
-        .alert-err {
-          display: flex; align-items: center; gap: 9px;
-          padding: 10px 13px;
-          border: 1px solid rgba(239,68,68,0.2);
-          border-radius: 8px;
-          background: rgba(239,68,68,0.06);
-          animation: shake 0.28s ease;
-        }
-
-        @keyframes shake {
-          0%,100%{transform:translateX(0)} 30%{transform:translateX(-5px)} 70%{transform:translateX(5px)}
-        }
-
-        .alert-err span { font-size: 12.5px; color: rgba(239,68,68,0.85); }
-
-        /* Submit */
-        .btn-submit {
-          width: 100%; height: 50px;
-          background: linear-gradient(130deg, #6C3FC8 0%, #2B6FE8 100%);
-          border: none; border-radius: 10px;
-          font-family: 'Jost', sans-serif;
-          font-size: 13.5px; font-weight: 600;
-          letter-spacing: 0.04em; color: #fff;
-          cursor: pointer; position: relative; overflow: hidden;
-          transition: opacity 0.2s, transform 0.2s, box-shadow 0.3s;
-        }
-
-        .btn-submit::after {
-          content: '';
-          position: absolute; inset: 0;
-          background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.07) 50%, transparent 100%);
-          transform: translateX(-100%);
-          transition: transform 0.6s ease;
-        }
-
-        .btn-submit:hover::after { transform: translateX(100%); }
-        .btn-submit:hover:not(:disabled) {
-          transform: translateY(-1px);
-          box-shadow: 0 10px 36px rgba(108,63,200,0.38);
-        }
-        .btn-submit:active:not(:disabled) { transform: translateY(0); }
-        .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .btn-inner {
-          display: flex; align-items: center;
-          justify-content: center; gap: 7px;
-        }
-
-        .loader {
-          width: 15px; height: 15px;
-          border: 1.5px solid rgba(255,255,255,0.25);
-          border-top-color: #fff; border-radius: 50%;
-          animation: spin 0.75s linear infinite;
-        }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ══ LOADING STATE ══ */
-        .state-loading {
-          display: flex; flex-direction: column;
-          align-items: flex-start; gap: 16px;
-        }
-
-        .pulse-bar {
-          height: 3px; border-radius: 2px;
-          background: linear-gradient(90deg, var(--violet), var(--blue));
-          animation: pulse-w 1.8s ease-in-out infinite;
-        }
-
-        @keyframes pulse-w {
-          0%,100% { width: 40px; opacity: 0.4; }
-          50% { width: 120px; opacity: 1; }
-        }
-
-        .state-loading p {
-          font-size: 13px; font-weight: 300;
-          color: var(--muted);
-        }
-
-        /* ══ INVALID STATE ══ */
-        .state-invalid {
-          display: flex; flex-direction: column;
-          align-items: flex-start;
-          animation: fadeUp 0.45s ease both;
-        }
-
-        .invalid-icon {
-          width: 52px; height: 52px; border-radius: 50%;
-          background: rgba(239,68,68,0.08);
-          border: 1px solid rgba(239,68,68,0.2);
-          display: flex; align-items: center;
-          justify-content: center; margin-bottom: 28px;
-        }
-
-        .invalid-label {
-          font-size: 10.5px; font-weight: 600;
-          letter-spacing: 0.16em; text-transform: uppercase;
-          color: rgba(239,68,68,0.7); margin-bottom: 14px;
-        }
-
-        .invalid-title {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 32px; font-weight: 600;
-          color: var(--text); line-height: 1.15;
-          margin-bottom: 14px;
-        }
-
-        .invalid-desc {
-          font-size: 13.5px; font-weight: 300;
-          color: var(--muted); line-height: 1.7;
-          margin-bottom: 28px; max-width: 300px;
-        }
-
-        /* ══ SUCCESS STATE ══ */
-        .state-done {
-          display: flex; flex-direction: column;
-          align-items: flex-start;
-          animation: fadeUp 0.5s ease both;
-        }
-
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(14px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .done-icon {
-          width: 52px; height: 52px; border-radius: 50%;
-          background: rgba(34,197,94,0.08);
-          border: 1px solid rgba(34,197,94,0.2);
-          display: flex; align-items: center;
-          justify-content: center; margin-bottom: 28px;
-          animation: popIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
-        }
-
-        @keyframes popIn {
-          from { opacity: 0; transform: scale(0.6); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-
-        .done-label {
-          font-size: 10.5px; font-weight: 600;
-          letter-spacing: 0.16em; text-transform: uppercase;
-          color: rgba(34,197,94,0.7); margin-bottom: 14px;
-        }
-
-        .done-title {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 32px; font-weight: 600;
-          color: var(--text); line-height: 1.15;
-          margin-bottom: 14px; letter-spacing: -0.01em;
-        }
-
-        .done-desc {
-          font-size: 13.5px; font-weight: 300;
-          color: var(--muted); line-height: 1.7;
-          margin-bottom: 28px; max-width: 300px;
-        }
-
-        .redirect-bar-wrap {
-          width: 100%; margin-bottom: 24px;
-        }
-
-        .redirect-label {
-          font-size: 11px; font-weight: 300;
-          color: var(--dimmed); margin-bottom: 8px;
-        }
-
-        .redirect-track {
-          width: 100%; height: 2px;
-          background: rgba(255,255,255,0.06);
-          border-radius: 2px; overflow: hidden;
-        }
-
-        .redirect-fill {
-          height: 100%;
-          background: linear-gradient(90deg, var(--violet), var(--blue));
-          border-radius: 2px;
-          animation: redirect-progress 3s linear forwards;
-        }
-
-        @keyframes redirect-progress {
-          from { width: 0%; }
-          to   { width: 100%; }
-        }
-
-        /* Shared action button */
-        .btn-outline {
-          display: inline-flex; align-items: center; gap: 7px;
-          height: 42px; padding: 0 20px;
-          background: transparent;
-          border: 1px solid var(--border); border-radius: 8px;
-          font-family: 'Jost', sans-serif;
-          font-size: 12.5px; font-weight: 500;
-          color: var(--muted); cursor: pointer;
-          text-decoration: none;
-          transition: border-color 0.18s, color 0.18s, background 0.18s;
-        }
-
-        .btn-outline:hover {
-          border-color: rgba(255,255,255,0.15);
-          color: var(--text);
-          background: rgba(255,255,255,0.04);
-        }
-
-        /* ══ MOBILE ══ */
-        @media (max-width: 860px) {
-          .rp {
-            grid-template-columns: 1fr;
-            grid-template-rows: auto 1fr;
-          }
-          .rp-brand {
-            border-right: none; border-bottom: 1px solid var(--border);
-            padding: 32px 24px 28px; justify-content: flex-start;
-          }
-          .brand-number { margin-bottom: 20px; }
-          .brand-headline { font-size: clamp(32px, 8vw, 44px); margin-bottom: 14px; }
-          .brand-rule { margin-bottom: 14px; }
-          .brand-desc { font-size: 13px; margin-bottom: 24px; max-width: 100%; }
-          .brand-tips { padding-top: 20px; }
-          .rp-form { padding: 28px 24px 36px; }
-          .fh { margin-bottom: 24px; }
-          .fh-title { font-size: 28px; }
-          .ca { display: none; }
-          .field-inp { height: 44px; }
-          .btn-submit { height: 48px; }
-          .done-title, .invalid-title { font-size: 26px; }
-        }
-      `}</style>
-
-      <div className="rp">
-        <div className="glow-a" />
-        <div className="glow-b" />
-
-        {/* ── Brand Panel ── */}
-        <div className="rp-brand">
-          <div className="brand-number">03 / Nouveau mot de passe</div>
-
-          <h1 className="brand-headline">
-            Votre compte,<br />
-            <em>sécurisé</em><br />
-            à nouveau.
-          </h1>
-
-          <div className="brand-rule" />
-
-          <p className="brand-desc">
-            Choisissez un mot de passe robuste que vous n'utilisez pas ailleurs. Votre sécurité est notre priorité.
-          </p>
-
-          <div className="brand-tips">
-            <div className="tip">
-              <div className="tip-dot" />
-              <span className="tip-text">Au moins 8 caractères</span>
-            </div>
-            <div className="tip">
-              <div className="tip-dot" />
-              <span className="tip-text">Mélangez majuscules, chiffres et symboles</span>
-            </div>
-            <div className="tip">
-              <div className="tip-dot" />
-              <span className="tip-text">N'utilisez pas un mot de passe déjà connu</span>
-            </div>
-            <div className="tip">
-              <div className="tip-dot" />
-              <span className="tip-text">Un gestionnaire de mots de passe est votre meilleur allié</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Form Panel ── */}
-        <div className={`rp-form ${mounted ? 'visible' : ''}`}>
-          <div className="ca ca-tl" />
-          <div className="ca ca-br" />
-
-          {/* État 1 : attente du token */}
-          {!ready && !invalid && !done && (
-            <div className="state-loading">
-              <div className="pulse-bar" />
-              <p>Vérification du lien en cours…</p>
-            </div>
-          )}
-
-          {/* État 2 : lien invalide ou expiré */}
-          {invalid && !ready && !done && (
-            <div className="state-invalid">
-              <div className="invalid-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="15" y1="9" x2="9" y2="15"/>
-                  <line x1="9" y1="9" x2="15" y2="15"/>
-                </svg>
-              </div>
-              <div className="invalid-label">Lien invalide</div>
-              <h2 className="invalid-title">
-                Ce lien a<br />expiré.
-              </h2>
-              <p className="invalid-desc">
-                Le lien de réinitialisation est valable 60 minutes et ne peut être utilisé qu'une seule fois. Veuillez en demander un nouveau.
-              </p>
-              <Link to="/forgot-password" className="btn-outline">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/>
-                </svg>
-                Demander un nouveau lien
-              </Link>
-            </div>
-          )}
-
-          {/* État 3 : formulaire */}
-          {ready && !done && (
-            <>
-              <div className="fh">
-                <div className="fh-eyebrow">
-                  <div className="fh-dot" />
-                  <span>Réinitialisation</span>
+    <main className="rp">
+      <style>{CSS}</style>
+
+      {/* ══ ASIDE (desktop ≥ 960px) ══ */}
+      <aside className="rp-side">
+        <img src={PHOTO} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />
+        <Link to="/" className="rp-logo">Afrignity</Link>
+        <h2>Votre compte, à nouveau sécurisé.</h2>
+
+        <div className="rp-card" aria-hidden="true">
+          <ul>
+            {TIPS.map((t, i) => (
+              <li key={t.title} className={i < step ? 'done' : i === step ? 'active' : 'upcoming'}>
+                <span className="rp-card-num">{i < step ? '✓' : i + 1}</span>
+                <div>
+                  <strong>{t.title}</strong>
+                  <small>{t.desc}</small>
                 </div>
-                <h2 className="fh-title">Nouveau mot<br />de passe</h2>
-                <p className="fh-sub">Choisissez-en un que vous seul connaissez.</p>
-              </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      {/* ══ MAIN ══ */}
+      <section className="rp-main">
+        <div className="rp-box">
+          {done ? (
+            <>
+              <span className="rp-avatar rp-avatar--ok" aria-hidden="true">
+                <IconCheck size={24} />
+              </span>
+              <span className="rp-badge">Étape 3 sur 3</span>
+              <h1>Mot de passe mis à jour.</h1>
+              <p className="rp-sub">
+                Vous allez être redirigé vers votre tableau de bord.
+              </p>
+              <div className="rp-progress" aria-hidden="true"><span /></div>
+              <Link to="/dashboard" className="rp-submit">Aller au tableau de bord</Link>
+            </>
+          ) : ready ? (
+            <>
+              <span className="rp-badge">Étape 2 sur 3</span>
+              <h1>Nouveau mot de passe.</h1>
+              <p className="rp-sub">Choisissez-en un que vous seul connaissez.</p>
 
               <form onSubmit={handleSubmit} noValidate>
-                <div className="fields">
-
-                  {/* Nouveau mot de passe */}
-                  <div className={`field ${focusedField === 'password' ? 'is-focus' : ''}`}>
-                    <label className="field-lbl" htmlFor="password">Nouveau mot de passe</label>
-                    <div className="field-row">
-                      <input
-                        id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        className="field-inp"
-                        placeholder="••••••••"
-                        value={password}
-                        onChange={e => { setPassword(e.target.value); setFormError('') }}
-                        onFocus={() => setFocusedField('password')}
-                        onBlur={() => setFocusedField(null)}
-                        disabled={loading}
-                        autoComplete="new-password"
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="field-btn"
-                        onClick={() => setShowPassword(v => !v)}
-                        tabIndex={-1}
-                      >
-                        {showPassword ? (
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                            <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
-                            <line x1="1" y1="1" x2="23" y2="23"/>
-                          </svg>
-                        ) : (
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                          </svg>
-                        )}
-                      </button>
+                <PasswordField
+                  id="password" label="Nouveau mot de passe"
+                  visible={showPassword} onToggle={() => setShowPassword(v => !v)}
+                  value={password}
+                  onChange={e => { setPassword(e.target.value); setFormError('') }}
+                  disabled={loading} aria-describedby="password-hint"
+                  valid={password.length >= MIN_PASSWORD && strength.score >= 2}
+                >
+                  <div id="password-hint" className="rp-strength" aria-live="polite">
+                    <div className="rp-bars" aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map(i => (
+                        <span key={i} style={{ background: i <= strength.score ? strength.color : undefined }} />
+                      ))}
                     </div>
-
-                    {/* Barre de force */}
-                    {password && (
-                      <div className="strength-wrap">
-                        <div className="strength-bar">
-                          <div
-                            className="strength-fill"
-                            style={{
-                              width: `${(strength.score / 5) * 100}%`,
-                              background: strength.color,
-                            }}
-                          />
-                        </div>
-                        <span className="strength-label" style={{ color: strength.color }}>
-                          {strength.label}
-                        </span>
-                      </div>
-                    )}
+                    <span style={{ color: strength.color }}>
+                      {strength.label || `${MIN_PASSWORD} caractères minimum`}
+                    </span>
                   </div>
+                </PasswordField>
 
-                  {/* Confirmation */}
-                  <div className={`field ${focusedField === 'confirm' ? 'is-focus' : ''}`}>
-                    <label className="field-lbl" htmlFor="confirm">Confirmer le mot de passe</label>
-                    <div className="field-row">
-                      <input
-                        id="confirm"
-                        type={showConfirm ? 'text' : 'password'}
-                        className={`field-inp ${
-                          confirm
-                            ? password === confirm ? 'match' : 'mismatch'
-                            : ''
-                        }`}
-                        placeholder="••••••••"
-                        value={confirm}
-                        onChange={e => { setConfirm(e.target.value); setFormError('') }}
-                        onFocus={() => setFocusedField('confirm')}
-                        onBlur={() => setFocusedField(null)}
-                        disabled={loading}
-                        autoComplete="new-password"
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="field-btn"
-                        onClick={() => setShowConfirm(v => !v)}
-                        tabIndex={-1}
-                      >
-                        {showConfirm ? (
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                            <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
-                            <line x1="1" y1="1" x2="23" y2="23"/>
-                          </svg>
-                        ) : (
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Indicateur correspondance */}
-                    {confirm && (
-                      <div className="match-hint">
-                        {password === confirm ? (
-                          <>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2.5"><polyline points="20,6 9,17 4,12"/></svg>
-                            <span style={{ color: 'rgba(34,197,94,0.75)', fontSize: '11.5px' }}>Les mots de passe correspondent</span>
-                          </>
-                        ) : (
-                          <>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            <span style={{ color: 'rgba(239,68,68,0.75)', fontSize: '11.5px' }}>Ne correspondent pas encore</span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <PasswordField
+                  id="confirm" label="Confirmer le mot de passe"
+                  visible={showConfirm} onToggle={() => setShowConfirm(v => !v)}
+                  value={confirm}
+                  onChange={e => { setConfirm(e.target.value); setFormError('') }}
+                  disabled={loading}
+                  aria-invalid={confirm !== '' && !matches}
+                  valid={matches}
+                />
 
                 {formError && (
-                  <div className="alert-err" style={{ marginTop: '16px' }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" style={{flexShrink:0}}>
-                      <circle cx="12" cy="12" r="10"/>
-                      <line x1="12" y1="8" x2="12" y2="12"/>
-                      <line x1="12" y1="16" x2="12.01" y2="16"/>
-                    </svg>
-                    <span>{formError}</span>
-                  </div>
+                  <p className="rp-err" role="alert">{formError}</p>
                 )}
 
                 <button
                   type="submit"
-                  className="btn-submit"
-                  disabled={loading || password !== confirm || !password}
-                  style={{ marginTop: '24px' }}
+                  className="rp-submit"
+                  disabled={loading || !password || password !== confirm}
+                  aria-busy={loading}
                 >
-                  <div className="btn-inner">
-                    {loading ? (
-                      <>
-                        <div className="loader" />
-                        Enregistrement…
-                      </>
-                    ) : (
-                      <>
-                        Enregistrer le mot de passe
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
-                      </>
-                    )}
-                  </div>
+                  {loading
+                    ? <><span className="rp-spin" aria-hidden="true" /> Enregistrement…</>
+                    : 'Enregistrer le mot de passe'}
                 </button>
               </form>
             </>
-          )}
-
-          {/* État 4 : succès */}
-          {done && (
-            <div className="state-done">
-              <div className="done-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20,6 9,17 4,12"/>
-                </svg>
-              </div>
-
-              <div className="done-label">Mot de passe mis à jour</div>
-
-              <h2 className="done-title">
-                Tout est<br />en ordre.
-              </h2>
-
-              <p className="done-desc">
-                Votre mot de passe a été réinitialisé avec succès. Vous allez être redirigé vers votre tableau de bord.
+          ) : invalid ? (
+            <>
+              <span className="rp-avatar rp-avatar--err" aria-hidden="true">
+                <IconAlert size={24} />
+              </span>
+              <span className="rp-badge">Lien expiré</span>
+              <h1>Ce lien a expiré.</h1>
+              <p className="rp-sub">
+                Le lien de réinitialisation est valable 60 minutes et ne peut être utilisé qu’une seule fois.
+                Demandez-en un nouveau.
               </p>
-
-              <div className="redirect-bar-wrap">
-                <p className="redirect-label">Redirection en cours…</p>
-                <div className="redirect-track">
-                  <div className="redirect-fill" />
-                </div>
-              </div>
-
-              <Link to="/dashboard" className="btn-outline">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-                Aller au dashboard maintenant
-              </Link>
-            </div>
+              <Link to="/forgot-password" className="rp-submit">Demander un nouveau lien</Link>
+            </>
+          ) : (
+            <>
+              <span className="rp-loader" aria-hidden="true" />
+              <h1>Vérification du lien…</h1>
+              <p className="rp-sub">Un instant, on sécurise votre accès.</p>
+            </>
           )}
         </div>
-      </div>
-    </>
+      </section>
+    </main>
   )
 }
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap');
+
+.rp{
+  --ink:#17122B;
+  --violet:#6C3FC8;
+  --orange:#FF6A1A;
+  --ok:#067647;
+  --err:#B42318;
+  --e:cubic-bezier(.2,.8,.2,1);
+  min-height:100svh;
+  display:grid;
+  align-content:start;
+  background:#FBFAFF;
+  color:var(--ink);
+  font-family:'Bricolage Grotesque',system-ui,sans-serif;
+  color-scheme:light;
+}
+.rp *{box-sizing:border-box;margin:0;padding:0}
+.rp a{color:inherit}
+.rp a:focus-visible,.rp button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+
+/* ── Aside ── */
+.rp-side{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:var(--violet);color:#fff;
+  padding:16px 24px;
+  display:flex;flex-direction:column;gap:28px;
+}
+.rp-side>img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;opacity:.22;mix-blend-mode:luminosity;z-index:-1;
+}
+.rp-logo{font-size:22px;font-weight:800;text-decoration:none}
+.rp h1,.rp h2{font-weight:800;letter-spacing:-.05em;line-height:.98;text-wrap:balance}
+.rp-side h2{font-size:clamp(36px,4.6vw,68px);display:none}
+
+/* ── Carte latérale (tips) ── */
+.rp-card{
+  background:#fff;color:var(--ink);
+  border-radius:28px;padding:24px;
+  max-width:440px;width:100%;
+  box-shadow:0 40px 60px -30px #17122bb0;
+  transform:rotate(-3deg);
+  display:none;
+}
+.rp-card ul{list-style:none;display:flex;flex-direction:column;gap:18px}
+.rp-card li{
+  display:flex;gap:14px;align-items:flex-start;
+  opacity:.5;transition:.4s var(--e);
+}
+.rp-card li.active,.rp-card li.done{opacity:1}
+.rp-card-num{
+  flex-shrink:0;display:grid;place-items:center;
+  width:34px;height:34px;border-radius:50%;
+  background:#efecf8;color:#8a85a0;
+  font-weight:800;font-size:14px;
+  transition:.3s var(--e);
+}
+.rp-card li.active .rp-card-num{background:var(--orange);color:#fff}
+.rp-card li.done .rp-card-num{background:var(--ok);color:#fff;font-size:15px}
+.rp-card strong{display:block;font-size:15px;line-height:1.3}
+.rp-card small{font-size:13px;color:#645f78;line-height:1.4;display:block;margin-top:2px}
+
+/* ── Main ── */
+.rp-main{display:grid;place-items:center;padding:28px 20px 40px}
+.rp-box{width:100%;max-width:440px;animation:rp-up .7s var(--e) backwards}
+.rp h1{font-size:clamp(34px,4vw,52px)}
+.rp-sub{margin:14px 0 28px;font-size:17px;line-height:1.5}
+
+/* Badge */
+.rp-badge{
+  display:inline-block;
+  padding:6px 12px;margin-bottom:18px;
+  border-radius:99px;
+  background:#f1eff9;color:var(--violet);
+  font-size:11.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+
+/* Avatar succès / erreur */
+.rp-avatar{
+  display:grid;place-items:center;
+  width:64px;height:64px;border-radius:20px;
+  margin-bottom:20px;
+  color:#fff;
+}
+.rp-avatar--ok{background:var(--ok);box-shadow:0 18px 30px -16px var(--ok)}
+.rp-avatar--err{background:var(--err);box-shadow:0 18px 30px -16px var(--err)}
+
+/* Loader (vérification du lien) */
+.rp-loader{
+  display:block;width:32px;height:32px;
+  margin-bottom:22px;
+  border:3px solid #e4e0f0;border-top-color:var(--violet);
+  border-radius:50%;
+  animation:rp-spin .8s linear infinite;
+}
+
+/* ── Champs ── */
+.rp-field{margin-bottom:14px}
+.rp-input{
+  position:relative;display:flex;align-items:center;
+  background:#f1eff9;border-radius:20px;
+  box-shadow:inset 0 0 0 1.5px transparent;
+  transition:background .25s,box-shadow .35s var(--e),transform .35s var(--e);
+}
+.rp-input:hover{background:#ece9f7}
+.rp-input:focus-within{
+  background:#fff;transform:translateY(-2px);
+  box-shadow:inset 0 0 0 1.5px var(--violet),0 14px 30px -16px #6c3fc890;
+}
+.rp-input input{
+  flex:1;min-width:0;height:64px;
+  padding:22px 18px 6px;
+  border:0;outline:0;background:transparent;
+  font:inherit;font-size:17px;color:inherit;
+  border-radius:20px;
+}
+.rp-input label{
+  position:absolute;left:18px;top:21px;
+  font-size:16px;color:#6b6682;
+  pointer-events:none;
+  transition:.25s var(--e);
+}
+.rp-input input:focus+label,
+.rp-input input:not(:placeholder-shown)+label{
+  top:9px;font-size:12px;font-weight:700;color:var(--violet);
+}
+.rp-eye{
+  display:grid;place-items:center;
+  width:44px;height:44px;
+  padding:0;border:0;background:none;
+  color:var(--violet);cursor:pointer;
+}
+.rp-tick{
+  display:grid;place-items:center;
+  width:22px;height:22px;margin-right:14px;
+  border-radius:50%;background:var(--ok);color:#fff;
+  font-size:12px;
+  opacity:0;transform:scale(.4);
+  transition:.35s cubic-bezier(.3,1.6,.5,1);
+}
+.is-valid .rp-tick{opacity:1;transform:none}
+
+/* ── Strength ── */
+.rp-strength{
+  display:flex;align-items:center;gap:6px;
+  margin-top:8px;font-size:12.5px;
+}
+.rp-bars{display:flex;gap:4px}
+.rp-bars span{
+  width:32px;height:5px;border-radius:9px;
+  background:#e4e0f0;
+  transition:background .3s;
+}
+.rp-strength>span{margin-left:6px;font-weight:600}
+
+/* ── Erreur ── */
+.rp-err{
+  margin-bottom:16px;padding:13px 16px;
+  border-radius:12px;
+  background:#fef3f2;color:var(--err);
+  font-size:14px;
+}
+
+/* ── Submit (bouton ou lien) ── */
+.rp-submit{
+  width:100%;height:58px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:0;border-radius:99px;
+  background:var(--violet);color:#fff;
+  font:inherit;font-size:17px;font-weight:700;
+  text-decoration:none;cursor:pointer;
+  transition:transform .3s var(--e),box-shadow .3s;
+}
+.rp-submit:hover:not(:disabled){
+  transform:translateY(-3px);
+  box-shadow:0 18px 32px -14px var(--violet);
+}
+.rp-submit:disabled{opacity:.7;cursor:wait}
+.rp-spin{
+  width:18px;height:18px;
+  border:2px solid #ffffff60;border-top-color:#fff;
+  border-radius:50%;
+  animation:rp-spin .8s linear infinite;
+}
+
+/* ── Barre de progression (redirection) ── */
+.rp-progress{
+  height:6px;border-radius:9px;
+  background:#efecf8;overflow:hidden;
+  margin:0 0 22px;
+}
+.rp-progress span{
+  display:block;height:100%;
+  background:var(--orange);
+  animation:rp-bar ${REDIRECT_MS}ms linear forwards;
+}
+
+/* ── Animations ── */
+@keyframes rp-up{from{opacity:0;transform:translateY(24px)}}
+@keyframes rp-spin{to{transform:rotate(360deg)}}
+@keyframes rp-bar{from{width:0}to{width:100%}}
+
+/* ── Desktop ── */
+@media(min-width:960px){
+  .rp{grid-template-columns:1fr 1fr;align-content:stretch}
+  .rp-side{position:sticky;top:0;height:100svh;justify-content:space-between;padding:48px}
+  .rp-card{display:block}
+  .rp-side h2{display:block}
+}
+@media(min-width:960px) and (max-height:700px){
+  .rp-side h2{font-size:36px}
+  .rp-card{padding:18px}
+}
+
+/* ── Reduced motion ── */
+@media(prefers-reduced-motion:reduce){
+  .rp *{transition:none!important;animation:none!important}
+  .rp-progress span{width:100%}
+}
+`

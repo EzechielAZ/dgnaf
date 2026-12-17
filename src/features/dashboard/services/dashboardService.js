@@ -142,43 +142,37 @@ export const dashboardService = {
         
         logDataStructure(transactions, `${methodName} - Étape 1`)
         
-        console.log(`🔍 [${methodName}] Étape 2: Enrichissement avec les détails vidéo...`)
-        const transactionsWithDetails = await Promise.all(
-          transactions.map(async (transaction, index) => {
-            if (transaction.source_type === 'video' && transaction.source_id) {
-              console.log(`🔍 [${methodName}] Enrichissement transaction ${index + 1}: source_id=${transaction.source_id}`)
-              
-              const { data: watch, error: watchError, status: watchStatus } = await supabase
-                .from('video_watches')
-                .select(`
-                  id,
-                  temps_regarde,
-                  points_gagnes,
-                  date_visionnage,
-                  video:video_id (
-                    id,
-                    titre,
-                    type,
-                    module
-                  )
-                `)
-                .eq('id', transaction.source_id)
-                .single()
-              
-              console.log(`📡 [${methodName}] Status HTTP étape 2 (watch): ${watchStatus}`)
-              
-              if (watchError) {
-                console.warn(`⚠️ [${methodName}] Erreur récupération watch pour transaction ${index + 1}:`, watchError.message)
-                return transaction
-              }
-              
-              if (watch) {
-                console.log(`✅ [${methodName}] Watch trouvé pour transaction ${index + 1}:`, watch.id)
-                return { ...transaction, video_watches: watch }
-              }
-            }
-            return transaction
-          })
+        console.log(`🔍 [${methodName}] Étape 2: Enrichissement vidéo (1 requête groupée)...`)
+        const watchIds = [...new Set(
+          transactions.filter(t => t.source_type === 'video' && t.source_id).map(t => t.source_id)
+        )]
+        let watchMap = new Map()
+        if (watchIds.length > 0) {
+          const { data: watches, error: watchError, status: watchStatus } = await supabase
+            .from('video_watches')
+            .select(`
+              id,
+              temps_regarde,
+              points_gagnes,
+              date_visionnage,
+              video:video_id (
+                id,
+                titre,
+                type,
+                module
+              )
+            `)
+            .in('id', watchIds)
+
+          console.log(`📡 [${methodName}] Status HTTP étape 2 (watches): ${watchStatus}`)
+          if (watchError) {
+            console.warn(`⚠️ [${methodName}] Erreur récupération watches:`, watchError.message)
+          } else {
+            watchMap = new Map((watches || []).map(w => [w.id, w]))
+          }
+        }
+        const transactionsWithDetails = transactions.map(t =>
+          watchMap.has(t.source_id) ? { ...t, video_watches: watchMap.get(t.source_id) } : t
         )
         
         console.log(`✅ [${methodName}] Succès - ${transactionsWithDetails.length} transactions enrichies`)

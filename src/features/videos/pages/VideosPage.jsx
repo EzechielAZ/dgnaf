@@ -9,13 +9,13 @@ import {
   CalendarCheck,
   Infinity as InfinityIcon,
   ArrowClockwise,
-  Bell,
   Flame,
   Coins,
   X,
   ArrowRight,
   ShieldWarning,
   CalendarStar,
+  Lightbulb,
 } from '@phosphor-icons/react'
 import { useVideos } from '../hooks/useVideos'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
@@ -34,7 +34,7 @@ const FILTERS = [
 ]
 
 const SWITCH_DELAY = 650
-const PERKS = { streakDays: 4, points: 120, unreadAlerts: true }
+const PERKS = { streakDays: 4, points: 120 }
 
 const matchesFilter = (video, filter) =>
   !!video && Array.isArray(filter?.types) && filter.types.includes(video.type)
@@ -84,7 +84,6 @@ export default function VideosPage() {
     return videos
   }, [videos, isAdult, isProfileComplete])
 
-  // Comptes hors recherche : servent au repli automatique d'onglet
   const countsByFilter = useMemo(() => {
     const counts = {}
     FILTERS.forEach((f) => {
@@ -142,7 +141,6 @@ export default function VideosPage() {
     return hasRestricted && (!isProfileComplete() || !isAdult())
   }, [videos, user, isProfileComplete, isAdult])
 
-  const activeIndex = Math.max(0, FILTERS.findIndex((f) => f.id === activeFilter))
   const onTabKeyDown = (e, idx) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
     e.preventDefault()
@@ -215,7 +213,7 @@ export default function VideosPage() {
                 <FilmSlate size={18} weight="fill" />
               </span>
               <div className="vpg-brand-text">
-                <h1 className="vpg-title">Minutes Afrignity</h1>
+                <h1 className="vpg-title">Minutes</h1>
                 <p className="vpg-tagline">Regardez, apprenez, gagnez des points</p>
               </div>
             </div>
@@ -230,10 +228,6 @@ export default function VideosPage() {
               <button type="button" className="vpg-chip" title={`${PERKS.points} points`} aria-label={`${PERKS.points} points`}>
                 <Coins size={17} weight="fill" />
                 <span>{PERKS.points}</span>
-              </button>
-              <button type="button" className="vpg-iconbtn vpg-bell" title="Notifications" aria-label="Notifications">
-                <Bell size={18} weight="bold" />
-                {PERKS.unreadAlerts && <span className="vpg-bell-dot" aria-hidden="true" />}
               </button>
               <button
                 type="button"
@@ -343,14 +337,46 @@ export default function VideosPage() {
             )}
           </div>
         </main>
+
+        {/* ══ ASTUCE — Comment gagner des points ══ */}
+        <section className="vpg-tip" aria-labelledby="vpg-tip-title">
+          <div className="vpg-container">
+            <div className="vpg-tip-card">
+              <header className="vpg-tip-head">
+                <span className="vpg-tip-icon" aria-hidden="true">
+                  <Lightbulb size={15} weight="fill" />
+                </span>
+                <h2 id="vpg-tip-title" className="vpg-tip-title">Comment vous gagnez des points</h2>
+              </header>
+              <ul className="vpg-tip-list">
+                <li>
+                  <span className="vpg-tip-n" aria-hidden="true">1</span>
+                  <div>
+                    <p className="vpg-tip-lead">Regardez vos vidéos</p>
+                    <p className="vpg-tip-body">Chaque seconde de visionnage vous rapporte des points, selon la configuration en cours.</p>
+                  </div>
+                </li>
+                <li>
+                  <span className="vpg-tip-n" aria-hidden="true">2</span>
+                  <div>
+                    <p className="vpg-tip-lead">Boostez avec les publicités</p>
+                    <p className="vpg-tip-body">Les publicités multiplient vos gains de base. Regardez-les pour gagner plus vite.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </div>
     </>
   )
 }
 
 const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap');
+
   .vpg-root {
-    --vx-ink: #0A0A0A;
+    --vx-ink: #140E2B;
     --vx-text-2: #52525B;
     --vx-text-3: #A1A1AA;
     --vx-line: #E4E4E7;
@@ -359,12 +385,18 @@ const CSS = `
     --vx-card: #FFFFFF;
     --vx-green: #14472F;
 
+    /* Palette carte solde (Accueil) */
+    --vx-night: #0F0826;
+    --vx-night-2: #1d1140;
+    --vx-night-3: #2A1A5E;
+
     --vpg-pad: clamp(16px, 4vw, 40px);
     --vpg-sticky-top: var(--app-sticky-top, 0px);
     min-height: 100%;
-    background: #FAFAFA;
-    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    background: #F3F0FA;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     color: var(--vx-ink);
+    -webkit-font-smoothing: antialiased;
   }
 
   .vpg-container {
@@ -387,7 +419,7 @@ const CSS = `
     position: sticky;
     top: var(--vpg-sticky-top);
     z-index: 30;
-    background: rgba(250, 250, 250, 0.86);
+    background: rgba(243, 240, 250, 0.86);
     border-bottom: 1px solid var(--vx-line);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
@@ -407,18 +439,27 @@ const CSS = `
     align-items: center;
     justify-content: center;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     color: #FFFFFF;
   }
   .vpg-brand-text { min-width: 0; }
+
+  /* Titre : Bricolage Grotesque explicite + stretch + underline bold */
   .vpg-title {
     margin: 0;
-    font-size: 15.5px;
-    font-weight: 700;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    font-stretch: 85%;
     letter-spacing: -0.02em;
     line-height: 1.15;
     white-space: nowrap;
+    color: var(--vx-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--vx-ink);
   }
   .vpg-tagline {
     margin: 2px 0 0;
@@ -461,22 +502,10 @@ const CSS = `
   .vpg-chip:focus-visible,
   .vpg-iconbtn:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
 
-  .vpg-bell-dot {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    width: 8px;
-    height: 8px;
-    background: var(--vx-ink);
-    border: 2px solid var(--vx-card);
-    border-radius: 50%;
-    box-sizing: content-box;
-    transform: translate(25%, -25%);
-  }
   .vpg-iconbtn--spin svg { animation: vpg-spin 0.9s linear infinite; }
   @keyframes vpg-spin { to { transform: rotate(360deg); } }
 
-  /* ── Pills d'onglets : individuelles, largeur au contenu, scroll horizontal ── */
+  /* ── Pills d'onglets ── */
   .vpg-tabs-wrap {
     border-top: 1px solid var(--vx-line);
     padding-block: 10px;
@@ -526,16 +555,18 @@ const CSS = `
   .vpg-tab:active { transform: scale(0.97); }
   .vpg-tab:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
 
+  /* Actif : gradient radial de la carte solde (Accueil) */
   .vpg-tab--active {
-    background: var(--vx-ink);
-    border-color: var(--vx-ink);
+    background: radial-gradient(120% 120% at 0% 0%, var(--vx-night-3) 0%, var(--vx-night-2) 40%, var(--vx-night) 100%);
+    border-color: var(--vx-night);
     color: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(10, 10, 10, 0.18), 0 8px 20px -10px rgba(10, 10, 10, 0.35);
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.18), 0 8px 20px -10px rgba(15, 8, 38, 0.35);
   }
   .vpg-tab--active:hover {
-    background: #18181B;
-    border-color: #18181B;
+    background: radial-gradient(120% 120% at 0% 0%, var(--vx-night-3) 0%, var(--vx-night-2) 40%, var(--vx-night) 100%);
+    border-color: var(--vx-night);
     color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.25), 0 12px 24px -10px rgba(15, 8, 38, 0.5);
   }
 
   .vpg-tab--empty:not(.vpg-tab--active) { opacity: 0.6; }
@@ -584,7 +615,7 @@ const CSS = `
     align-items: center;
     justify-content: center;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     color: #FFFFFF;
   }
@@ -603,7 +634,7 @@ const CSS = `
   .vpg-notice-note { color: var(--vx-text-2); }
 
   /* ── Contenu ── */
-  .vpg-content { padding-top: 28px; padding-bottom: 96px; }
+  .vpg-content { padding-top: 28px; padding-bottom: 24px; }
 
   .vpg-meta {
     display: flex;
@@ -654,7 +685,92 @@ const CSS = `
     animation: vpg-spin 0.7s linear infinite;
   }
 
+  /* ── Tip en bas ── */
+  .vpg-tip {
+    padding: 8px 0 calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+  .vpg-tip-card {
+    background: var(--vx-card);
+    border: 1px solid var(--vx-line);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.04);
+  }
+  .vpg-tip-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--vx-line);
+  }
+  .vpg-tip-icon {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: radial-gradient(120% 120% at 0% 0%, var(--vx-night-3) 0%, var(--vx-night-2) 40%, var(--vx-night) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }
+  .vpg-tip-title {
+    margin: 0;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--vx-ink);
+  }
+  .vpg-tip-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .vpg-tip-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .vpg-tip-n {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--vx-fill);
+    border: 1px solid var(--vx-line);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--vx-ink);
+    margin-top: 1px;
+  }
+  .vpg-tip-lead {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--vx-ink);
+    line-height: 1.3;
+  }
+  .vpg-tip-body {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--vx-text-2);
+    line-height: 1.5;
+  }
+
   /* ── Responsive ── */
+  @media (min-width: 720px) {
+    .vpg-tip-list { grid-template-columns: 1fr 1fr; gap: 24px; }
+  }
   @media (max-width: 1180px) {
     .vpg-tagline { display: none; }
   }
@@ -664,7 +780,8 @@ const CSS = `
   }
   @media (max-width: 560px) {
     .vpg-chip { display: none; }
-    .vpg-content { padding-top: 20px; padding-bottom: 72px; }
+    .vpg-content { padding-top: 20px; padding-bottom: 16px; }
+    .vpg-tip { padding: 4px 0 calc(40px + env(safe-area-inset-bottom, 0px)); }
     .vpg-tab { height: 36px; font-size: 13px; padding: 0 12px 0 6px; }
     .vpg-tab-icon { width: 24px; height: 24px; }
   }

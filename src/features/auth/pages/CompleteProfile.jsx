@@ -1,317 +1,248 @@
-import { useState, useRef, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+// ========== COMPLÉTER LE PROFIL — Refonte + DatePicker custom ==========
+// Palette : Violet #6C3FC8 · Orange #FF6A1A · Encre #17122B
+// Typo    : Bricolage Grotesque
+
+import { useState, useEffect, useRef } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../../shared/lib/supabase'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
-import DatePicker from 'react-datepicker'
-import 'react-datepicker/dist/react-datepicker.css'
-import { fr } from 'date-fns/locale'
 
-// ─────────────────────────────────────────────
-// COUNTRIES DATA
-// African countries listed first (flagged), then rest of world
-// ─────────────────────────────────────────────
-const AFRICAN_COUNTRIES = [
-  { value: 'Afrique du Sud', label: 'Afrique du Sud', flag: '🇿🇦', continent: 'africa' },
-  { value: 'Algérie', label: 'Algérie', flag: '🇩🇿', continent: 'africa' },
-  { value: 'Angola', label: 'Angola', flag: '🇦🇴', continent: 'africa' },
-  { value: 'Bénin', label: 'Bénin', flag: '🇧🇯', continent: 'africa' },
-  { value: 'Botswana', label: 'Botswana', flag: '🇧🇼', continent: 'africa' },
-  { value: 'Burkina Faso', label: 'Burkina Faso', flag: '🇧🇫', continent: 'africa' },
-  { value: 'Burundi', label: 'Burundi', flag: '🇧🇮', continent: 'africa' },
-  { value: 'Cameroun', label: 'Cameroun', flag: '🇨🇲', continent: 'africa' },
-  { value: 'Cap-Vert', label: 'Cap-Vert', flag: '🇨🇻', continent: 'africa' },
-  { value: 'Comores', label: 'Comores', flag: '🇰🇲', continent: 'africa' },
-  { value: 'Congo (Brazzaville)', label: 'Congo (Brazzaville)', flag: '🇨🇬', continent: 'africa' },
-  { value: 'Congo (Kinshasa)', label: 'Congo (Kinshasa)', flag: '🇨🇩', continent: 'africa' },
-  { value: "Côte d'Ivoire", label: "Côte d'Ivoire", flag: '🇨🇮', continent: 'africa' },
-  { value: 'Djibouti', label: 'Djibouti', flag: '🇩🇯', continent: 'africa' },
-  { value: 'Égypte', label: 'Égypte', flag: '🇪🇬', continent: 'africa' },
-  { value: 'Érythrée', label: 'Érythrée', flag: '🇪🇷', continent: 'africa' },
-  { value: 'Éthiopie', label: 'Éthiopie', flag: '🇪🇹', continent: 'africa' },
-  { value: 'Gabon', label: 'Gabon', flag: '🇬🇦', continent: 'africa' },
-  { value: 'Gambie', label: 'Gambie', flag: '🇬🇲', continent: 'africa' },
-  { value: 'Ghana', label: 'Ghana', flag: '🇬🇭', continent: 'africa' },
-  { value: 'Guinée', label: 'Guinée', flag: '🇬🇳', continent: 'africa' },
-  { value: 'Guinée-Bissau', label: 'Guinée-Bissau', flag: '🇬🇼', continent: 'africa' },
-  { value: 'Guinée équatoriale', label: 'Guinée équatoriale', flag: '🇬🇶', continent: 'africa' },
-  { value: 'Kenya', label: 'Kenya', flag: '🇰🇪', continent: 'africa' },
-  { value: 'Lesotho', label: 'Lesotho', flag: '🇱🇸', continent: 'africa' },
-  { value: 'Libéria', label: 'Libéria', flag: '🇱🇷', continent: 'africa' },
-  { value: 'Libye', label: 'Libye', flag: '🇱🇾', continent: 'africa' },
-  { value: 'Madagascar', label: 'Madagascar', flag: '🇲🇬', continent: 'africa' },
-  { value: 'Malawi', label: 'Malawi', flag: '🇲🇼', continent: 'africa' },
-  { value: 'Mali', label: 'Mali', flag: '🇲🇱', continent: 'africa' },
-  { value: 'Maroc', label: 'Maroc', flag: '🇲🇦', continent: 'africa' },
-  { value: 'Maurice', label: 'Maurice', flag: '🇲🇺', continent: 'africa' },
-  { value: 'Mauritanie', label: 'Mauritanie', flag: '🇲🇷', continent: 'africa' },
-  { value: 'Mozambique', label: 'Mozambique', flag: '🇲🇿', continent: 'africa' },
-  { value: 'Namibie', label: 'Namibie', flag: '🇳🇦', continent: 'africa' },
-  { value: 'Niger', label: 'Niger', flag: '🇳🇪', continent: 'africa' },
-  { value: 'Nigeria', label: 'Nigeria', flag: '🇳🇬', continent: 'africa' },
-  { value: 'Ouganda', label: 'Ouganda', flag: '🇺🇬', continent: 'africa' },
-  { value: 'Rwanda', label: 'Rwanda', flag: '🇷🇼', continent: 'africa' },
-  { value: 'São Tomé-et-Príncipe', label: 'São Tomé-et-Príncipe', flag: '🇸🇹', continent: 'africa' },
-  { value: 'Sénégal', label: 'Sénégal', flag: '🇸🇳', continent: 'africa' },
-  { value: 'Seychelles', label: 'Seychelles', flag: '🇸🇨', continent: 'africa' },
-  { value: 'Sierra Leone', label: 'Sierra Leone', flag: '🇸🇱', continent: 'africa' },
-  { value: 'Somalie', label: 'Somalie', flag: '🇸🇴', continent: 'africa' },
-  { value: 'Soudan', label: 'Soudan', flag: '🇸🇩', continent: 'africa' },
-  { value: 'Soudan du Sud', label: 'Soudan du Sud', flag: '🇸🇸', continent: 'africa' },
-  { value: 'Swaziland', label: 'Swaziland', flag: '🇸🇿', continent: 'africa' },
-  { value: 'Tanzanie', label: 'Tanzanie', flag: '🇹🇿', continent: 'africa' },
-  { value: 'Tchad', label: 'Tchad', flag: '🇹🇩', continent: 'africa' },
-  { value: 'Togo', label: 'Togo', flag: '🇹🇬', continent: 'africa' },
-  { value: 'Tunisie', label: 'Tunisie', flag: '🇹🇳', continent: 'africa' },
-  { value: 'Zambie', label: 'Zambie', flag: '🇿🇲', continent: 'africa' },
-  { value: 'Zimbabwe', label: 'Zimbabwe', flag: '🇿🇼', continent: 'africa' },
+/* Photo provisoire : à remplacer par la vôtre */
+const PHOTO = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=75'
+
+/* Format : CODE:Nom. Les noms sont ceux enregistrés en base, le drapeau vient du code. */
+const AFRICA = "ZA:Afrique du Sud|DZ:Algérie|AO:Angola|BJ:Bénin|BW:Botswana|BF:Burkina Faso|BI:Burundi|CM:Cameroun|CV:Cap-Vert|KM:Comores|CG:Congo (Brazzaville)|CD:Congo (Kinshasa)|CI:Côte d'Ivoire|DJ:Djibouti|EG:Égypte|ER:Érythrée|ET:Éthiopie|GA:Gabon|GM:Gambie|GH:Ghana|GN:Guinée|GW:Guinée-Bissau|GQ:Guinée équatoriale|KE:Kenya|LS:Lesotho|LR:Libéria|LY:Libye|MG:Madagascar|MW:Malawi|ML:Mali|MA:Maroc|MU:Maurice|MR:Mauritanie|MZ:Mozambique|NA:Namibie|NE:Niger|NG:Nigeria|UG:Ouganda|RW:Rwanda|ST:São Tomé-et-Príncipe|SN:Sénégal|SC:Seychelles|SL:Sierra Leone|SO:Somalie|SD:Soudan|SS:Soudan du Sud|SZ:Swaziland|TZ:Tanzanie|TD:Tchad|TG:Togo|TN:Tunisie|ZM:Zambie|ZW:Zimbabwe"
+const WORLD = "AF:Afghanistan|AL:Albanie|DE:Allemagne|AD:Andorre|SA:Arabie Saoudite|AR:Argentine|AM:Arménie|AU:Australie|AT:Autriche|AZ:Azerbaïdjan|BS:Bahamas|BH:Bahreïn|BD:Bangladesh|BE:Belgique|BZ:Belize|BO:Bolivie|BA:Bosnie-Herzégovine|BR:Brésil|BN:Brunei|BG:Bulgarie|KH:Cambodge|CA:Canada|CL:Chili|CN:Chine|CY:Chypre|CO:Colombie|CR:Costa Rica|HR:Croatie|CU:Cuba|DK:Danemark|DM:Dominique|EC:Équateur|ES:Espagne|EE:Estonie|US:États-Unis|FJ:Fidji|FI:Finlande|FR:France|GE:Géorgie|GR:Grèce|GT:Guatemala|HT:Haïti|HN:Honduras|HU:Hongrie|IN:Inde|ID:Indonésie|IQ:Irak|IR:Iran|IE:Irlande|IS:Islande|IL:Israël|IT:Italie|JM:Jamaïque|JP:Japon|JO:Jordanie|KZ:Kazakhstan|KG:Kirghizistan|KW:Koweït|LA:Laos|LB:Liban|LI:Liechtenstein|LT:Lituanie|LU:Luxembourg|MK:Macédoine du Nord|MY:Malaisie|MV:Maldives|MT:Malte|MX:Mexique|MD:Moldavie|MC:Monaco|MN:Mongolie|ME:Monténégro|MM:Myanmar|NP:Népal|NI:Nicaragua|NO:Norvège|NZ:Nouvelle-Zélande|OM:Oman|PK:Pakistan|PS:Palestine|PA:Panama|PY:Paraguay|NL:Pays-Bas|PE:Pérou|PH:Philippines|PL:Pologne|PT:Portugal|QA:Qatar|DO:République dominicaine|CZ:République tchèque|RO:Roumanie|GB:Royaume-Uni|RU:Russie|SV:Salvador|RS:Serbie|SG:Singapour|SK:Slovaquie|SI:Slovénie|LK:Sri Lanka|SE:Suède|CH:Suisse|SY:Syrie|TW:Taïwan|TJ:Tadjikistan|TH:Thaïlande|TL:Timor oriental|TT:Trinité-et-Tobago|TR:Turquie|TM:Turkménistan|UA:Ukraine|UY:Uruguay|UZ:Ouzbékistan|VE:Venezuela|VN:Vietnam|YE:Yémen"
+
+const parse = (list) => list.split('|').map(item => {
+  const [code, name] = item.split(':')
+  return { name, flag: String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0))) }
+})
+const COUNTRIES = [...parse(AFRICA), ...parse(WORLD)]
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
+const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] // Monday = 0
+const GENRES = [['homme', 'Homme'], ['femme', 'Femme'], ['autre', 'Autre'], ['', 'Je préfère ne pas le dire']]
+const STEPS = [
+  ['Quand êtes-vous né(e) ?', 'Obligatoire : cette date sert à vérifier votre identité lors des retraits.'],
+  ['Où vivez-vous ?', 'Obligatoire : votre pays détermine les devises, les plafonds et les règles de retrait.'],
+  ['Une dernière touche.', 'Facultatif, et non transmis aux organismes de vérification.'],
 ]
 
-const OTHER_COUNTRIES = [
-  { value: 'Afghanistan', label: 'Afghanistan', flag: '🇦🇫' },
-  { value: 'Albanie', label: 'Albanie', flag: '🇦🇱' },
-  { value: 'Allemagne', label: 'Allemagne', flag: '🇩🇪' },
-  { value: 'Andorre', label: 'Andorre', flag: '🇦🇩' },
-  { value: 'Arabie Saoudite', label: 'Arabie Saoudite', flag: '🇸🇦' },
-  { value: 'Argentine', label: 'Argentine', flag: '🇦🇷' },
-  { value: 'Arménie', label: 'Arménie', flag: '🇦🇲' },
-  { value: 'Australie', label: 'Australie', flag: '🇦🇺' },
-  { value: 'Autriche', label: 'Autriche', flag: '🇦🇹' },
-  { value: 'Azerbaïdjan', label: 'Azerbaïdjan', flag: '🇦🇿' },
-  { value: 'Bahamas', label: 'Bahamas', flag: '🇧🇸' },
-  { value: 'Bahreïn', label: 'Bahreïn', flag: '🇧🇭' },
-  { value: 'Bangladesh', label: 'Bangladesh', flag: '🇧🇩' },
-  { value: 'Belgique', label: 'Belgique', flag: '🇧🇪' },
-  { value: 'Belize', label: 'Belize', flag: '🇧🇿' },
-  { value: 'Bolivie', label: 'Bolivie', flag: '🇧🇴' },
-  { value: 'Bosnie-Herzégovine', label: 'Bosnie-Herzégovine', flag: '🇧🇦' },
-  { value: 'Brésil', label: 'Brésil', flag: '🇧🇷' },
-  { value: 'Brunei', label: 'Brunei', flag: '🇧🇳' },
-  { value: 'Bulgarie', label: 'Bulgarie', flag: '🇧🇬' },
-  { value: 'Cambodge', label: 'Cambodge', flag: '🇰🇭' },
-  { value: 'Canada', label: 'Canada', flag: '🇨🇦' },
-  { value: 'Chili', label: 'Chili', flag: '🇨🇱' },
-  { value: 'Chine', label: 'Chine', flag: '🇨🇳' },
-  { value: 'Chypre', label: 'Chypre', flag: '🇨🇾' },
-  { value: 'Colombie', label: 'Colombie', flag: '🇨🇴' },
-  { value: 'Costa Rica', label: 'Costa Rica', flag: '🇨🇷' },
-  { value: 'Croatie', label: 'Croatie', flag: '🇭🇷' },
-  { value: 'Cuba', label: 'Cuba', flag: '🇨🇺' },
-  { value: 'Danemark', label: 'Danemark', flag: '🇩🇰' },
-  { value: 'Dominique', label: 'Dominique', flag: '🇩🇲' },
-  { value: 'Équateur', label: 'Équateur', flag: '🇪🇨' },
-  { value: 'Espagne', label: 'Espagne', flag: '🇪🇸' },
-  { value: 'Estonie', label: 'Estonie', flag: '🇪🇪' },
-  { value: 'États-Unis', label: 'États-Unis', flag: '🇺🇸' },
-  { value: 'Fidji', label: 'Fidji', flag: '🇫🇯' },
-  { value: 'Finlande', label: 'Finlande', flag: '🇫🇮' },
-  { value: 'France', label: 'France', flag: '🇫🇷' },
-  { value: 'Géorgie', label: 'Géorgie', flag: '🇬🇪' },
-  { value: 'Grèce', label: 'Grèce', flag: '🇬🇷' },
-  { value: 'Guatemala', label: 'Guatemala', flag: '🇬🇹' },
-  { value: 'Haïti', label: 'Haïti', flag: '🇭🇹' },
-  { value: 'Honduras', label: 'Honduras', flag: '🇭🇳' },
-  { value: 'Hongrie', label: 'Hongrie', flag: '🇭🇺' },
-  { value: 'Inde', label: 'Inde', flag: '🇮🇳' },
-  { value: 'Indonésie', label: 'Indonésie', flag: '🇮🇩' },
-  { value: 'Irak', label: 'Irak', flag: '🇮🇶' },
-  { value: 'Iran', label: 'Iran', flag: '🇮🇷' },
-  { value: 'Irlande', label: 'Irlande', flag: '🇮🇪' },
-  { value: 'Islande', label: 'Islande', flag: '🇮🇸' },
-  { value: 'Israël', label: 'Israël', flag: '🇮🇱' },
-  { value: 'Italie', label: 'Italie', flag: '🇮🇹' },
-  { value: 'Jamaïque', label: 'Jamaïque', flag: '🇯🇲' },
-  { value: 'Japon', label: 'Japon', flag: '🇯🇵' },
-  { value: 'Jordanie', label: 'Jordanie', flag: '🇯🇴' },
-  { value: 'Kazakhstan', label: 'Kazakhstan', flag: '🇰🇿' },
-  { value: 'Kirghizistan', label: 'Kirghizistan', flag: '🇰🇬' },
-  { value: 'Koweït', label: 'Koweït', flag: '🇰🇼' },
-  { value: 'Laos', label: 'Laos', flag: '🇱🇦' },
-  { value: 'Liban', label: 'Liban', flag: '🇱🇧' },
-  { value: 'Liechtenstein', label: 'Liechtenstein', flag: '🇱🇮' },
-  { value: 'Lituanie', label: 'Lituanie', flag: '🇱🇹' },
-  { value: 'Luxembourg', label: 'Luxembourg', flag: '🇱🇺' },
-  { value: 'Macédoine du Nord', label: 'Macédoine du Nord', flag: '🇲🇰' },
-  { value: 'Malaisie', label: 'Malaisie', flag: '🇲🇾' },
-  { value: 'Maldives', label: 'Maldives', flag: '🇲🇻' },
-  { value: 'Malte', label: 'Malte', flag: '🇲🇹' },
-  { value: 'Mexique', label: 'Mexique', flag: '🇲🇽' },
-  { value: 'Moldavie', label: 'Moldavie', flag: '🇲🇩' },
-  { value: 'Monaco', label: 'Monaco', flag: '🇲🇨' },
-  { value: 'Mongolie', label: 'Mongolie', flag: '🇲🇳' },
-  { value: 'Monténégro', label: 'Monténégro', flag: '🇲🇪' },
-  { value: 'Myanmar', label: 'Myanmar', flag: '🇲🇲' },
-  { value: 'Népal', label: 'Népal', flag: '🇳🇵' },
-  { value: 'Nicaragua', label: 'Nicaragua', flag: '🇳🇮' },
-  { value: 'Norvège', label: 'Norvège', flag: '🇳🇴' },
-  { value: 'Nouvelle-Zélande', label: 'Nouvelle-Zélande', flag: '🇳🇿' },
-  { value: 'Oman', label: 'Oman', flag: '🇴🇲' },
-  { value: 'Pakistan', label: 'Pakistan', flag: '🇵🇰' },
-  { value: 'Palestine', label: 'Palestine', flag: '🇵🇸' },
-  { value: 'Panama', label: 'Panama', flag: '🇵🇦' },
-  { value: 'Paraguay', label: 'Paraguay', flag: '🇵🇾' },
-  { value: 'Pays-Bas', label: 'Pays-Bas', flag: '🇳🇱' },
-  { value: 'Pérou', label: 'Pérou', flag: '🇵🇪' },
-  { value: 'Philippines', label: 'Philippines', flag: '🇵🇭' },
-  { value: 'Pologne', label: 'Pologne', flag: '🇵🇱' },
-  { value: 'Portugal', label: 'Portugal', flag: '🇵🇹' },
-  { value: 'Qatar', label: 'Qatar', flag: '🇶🇦' },
-  { value: 'République dominicaine', label: 'République dominicaine', flag: '🇩🇴' },
-  { value: 'République tchèque', label: 'République tchèque', flag: '🇨🇿' },
-  { value: 'Roumanie', label: 'Roumanie', flag: '🇷🇴' },
-  { value: 'Royaume-Uni', label: 'Royaume-Uni', flag: '🇬🇧' },
-  { value: 'Russie', label: 'Russie', flag: '🇷🇺' },
-  { value: 'Salvador', label: 'Salvador', flag: '🇸🇻' },
-  { value: 'Serbie', label: 'Serbie', flag: '🇷🇸' },
-  { value: 'Singapour', label: 'Singapour', flag: '🇸🇬' },
-  { value: 'Slovaquie', label: 'Slovaquie', flag: '🇸🇰' },
-  { value: 'Slovénie', label: 'Slovénie', flag: '🇸🇮' },
-  { value: 'Sri Lanka', label: 'Sri Lanka', flag: '🇱🇰' },
-  { value: 'Suède', label: 'Suède', flag: '🇸🇪' },
-  { value: 'Suisse', label: 'Suisse', flag: '🇨🇭' },
-  { value: 'Syrie', label: 'Syrie', flag: '🇸🇾' },
-  { value: 'Taïwan', label: 'Taïwan', flag: '🇹🇼' },
-  { value: 'Tadjikistan', label: 'Tadjikistan', flag: '🇹🇯' },
-  { value: 'Thaïlande', label: 'Thaïlande', flag: '🇹🇭' },
-  { value: 'Timor oriental', label: 'Timor oriental', flag: '🇹🇱' },
-  { value: 'Trinité-et-Tobago', label: 'Trinité-et-Tobago', flag: '🇹🇹' },
-  { value: 'Turquie', label: 'Turquie', flag: '🇹🇷' },
-  { value: 'Turkménistan', label: 'Turkménistan', flag: '🇹🇲' },
-  { value: 'Ukraine', label: 'Ukraine', flag: '🇺🇦' },
-  { value: 'Uruguay', label: 'Uruguay', flag: '🇺🇾' },
-  { value: 'Ouzbékistan', label: 'Ouzbékistan', flag: '🇺🇿' },
-  { value: 'Venezuela', label: 'Venezuela', flag: '🇻🇪' },
-  { value: 'Vietnam', label: 'Vietnam', flag: '🇻🇳' },
-  { value: 'Yémen', label: 'Yémen', flag: '🇾🇪' },
-]
+/* Renvoie AAAA-MM-JJ si la date existe et n'est pas future, sinon null (sans décalage de fuseau) */
+function toBirthDate({ day, month, year }) {
+  if (!day || !month || year.length !== 4 || +year < 1900) return null
+  const d = new Date(+year, +month - 1, +day)
+  if (d.getDate() !== +day || d > new Date()) return null
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+}
 
-// ─────────────────────────────────────────────
-// SEARCHABLE COUNTRY SELECT
-// ─────────────────────────────────────────────
-function CountrySelect({ value, onChange, disabled }) {
+/* ──────────────────────────────────────────────────────────────────────────
+   DatePicker custom — calendrier popover, navigation mois/année, fluide.
+   ────────────────────────────────────────────────────────────────────────── */
+function DatePicker({ value, onChange, disabled }) {
+  const today = new Date()
+  const todayY = today.getFullYear()
+  const todayM = today.getMonth() + 1
+  const todayD = today.getDate()
+
+  const years = []
+  for (let y = todayY; y >= 1900; y--) years.push(y)
+
   const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const ref = useRef(null)
-  const searchRef = useRef(null)
-
-  const allCountries = [
-    { groupLabel: '🌍 Afrique', items: AFRICAN_COUNTRIES },
-    { groupLabel: '🌐 Reste du monde', items: OTHER_COUNTRIES },
-  ]
-
-  const normalize = (str) =>
-    str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-
-  const filtered = search.trim()
-    ? [
-        {
-          groupLabel: '🔍 Résultats',
-          items: [...AFRICAN_COUNTRIES, ...OTHER_COUNTRIES].filter(c =>
-            normalize(c.label).includes(normalize(search))
-          ),
-        },
-      ]
-    : allCountries
-
-  const selected = [...AFRICAN_COUNTRIES, ...OTHER_COUNTRIES].find(c => c.value === value)
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+  const [viewDate, setViewDate] = useState(() => {
+    if (value?.year && value?.month) {
+      return { year: +value.year, month: +value.month }
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    return { year: todayY - 30, month: 1 }
+  })
 
+  const rootRef = useRef(null)
+  const triggerRef = useRef(null)
+
+  // Sync la vue quand la valeur externe change
   useEffect(() => {
-    if (open && searchRef.current) {
-      setTimeout(() => searchRef.current?.focus(), 50)
-    } else {
-      setSearch('')
+    if (value?.year && value?.month) {
+      setViewDate({ year: +value.year, month: +value.month })
+    }
+  }, [value?.year, value?.month])
+
+  // Click outside + Escape
+  useEffect(() => {
+    if (!open) return undefined
+    const onPointer = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('keydown', onKey)
     }
   }, [open])
 
-  const handleSelect = (val) => {
-    onChange(val)
+  const selected = !!(value?.day && value?.month && value?.year)
+  const display = selected
+    ? `${+value.day} ${MONTHS[+value.month - 1]} ${value.year}`
+    : 'Choisir une date'
+
+  // Grille du mois affiché
+  const firstDay = new Date(viewDate.year, viewDate.month - 1, 1)
+  const startWeekday = (firstDay.getDay() + 6) % 7 // lundi = 0
+  const daysInMonth = new Date(viewDate.year, viewDate.month, 0).getDate()
+  const cells = []
+  for (let i = 0; i < startWeekday; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, disabled: new Date(viewDate.year, viewDate.month - 1, d) > today })
+  }
+
+  const canGoNext =
+    viewDate.year < todayY || (viewDate.year === todayY && viewDate.month < todayM)
+
+  const nav = (delta) => {
+    setViewDate(v => {
+      const m = v.month + delta
+      if (m < 1) return { year: Math.max(1900, v.year - 1), month: 12 }
+      if (m > 12) return { year: Math.min(todayY, v.year + 1), month: 1 }
+      return { year: v.year, month: m }
+    })
+  }
+
+  const pick = (day) => {
+    onChange({
+      day: String(day).padStart(2, '0'),
+      month: String(viewDate.month).padStart(2, '0'),
+      year: String(viewDate.year),
+    })
+    setOpen(false)
+  }
+
+  const clear = () => {
+    onChange({ day: '', month: '', year: '' })
     setOpen(false)
   }
 
   return (
-    <div ref={ref} className={`ccs-root ${open ? 'ccs-open' : ''} ${disabled ? 'ccs-disabled' : ''}`}>
+    <div className="cp-dp" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
-        className="ccs-trigger"
-        onClick={() => !disabled && setOpen(v => !v)}
+        className={`cp-dp-trigger${selected ? ' has-value' : ''}${open ? ' is-open' : ''}`}
+        onClick={() => !disabled && setOpen(o => !o)}
         disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
-        {selected ? (
-          <span className="ccs-selected">
-            <span className="ccs-flag">{selected.flag}</span>
-            <span className="ccs-name">{selected.label}</span>
-          </span>
-        ) : (
-          <span className="ccs-placeholder">Sélectionnez votre pays…</span>
-        )}
-        <span className={`ccs-arrow ${open ? 'ccs-arrow-up' : ''}`}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M6 9l6 6 6-6"/>
+        <span className="cp-dp-trigger-text">{display}</span>
+        <span className="cp-dp-trigger-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
         </span>
       </button>
 
       {open && (
-        <div className="ccs-dropdown">
-          {/* Search bar */}
-          <div className="ccs-search-wrap">
-            <svg className="ccs-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-            </svg>
-            <input
-              ref={searchRef}
-              type="text"
-              className="ccs-search-input"
-              placeholder="Rechercher un pays…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-            {search && (
-              <button type="button" className="ccs-search-clear" onClick={() => setSearch('')}>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M18 6L6 18M6 6l12 12"/>
-                </svg>
-              </button>
-            )}
+        <div className="cp-dp-pop" role="dialog" aria-label="Choisir une date">
+          <div className="cp-dp-head">
+            <button
+              type="button"
+              className="cp-dp-nav"
+              onClick={() => nav(-1)}
+              aria-label="Mois précédent"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+
+            <div className="cp-dp-selects">
+              <select
+                className="cp-dp-select"
+                value={String(viewDate.month)}
+                onChange={e => setViewDate(v => ({ ...v, month: +e.target.value }))}
+                aria-label="Mois"
+              >
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={String(i + 1)}>{m}</option>
+                ))}
+              </select>
+              <select
+                className="cp-dp-select cp-dp-select--year"
+                value={String(viewDate.year)}
+                onChange={e => setViewDate(v => ({ ...v, year: +e.target.value }))}
+                aria-label="Année"
+              >
+                {years.map(y => <option key={y} value={String(y)}>{y}</option>)}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="cp-dp-nav"
+              onClick={() => nav(1)}
+              aria-label="Mois suivant"
+              disabled={!canGoNext}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
           </div>
 
-          {/* List */}
-          <div className="ccs-list">
-            {filtered.map(group => (
-              <div key={group.groupLabel}>
-                {!search.trim() && (
-                  <div className="ccs-group-label">{group.groupLabel}</div>
-                )}
-                {group.items.length === 0 && (
-                  <div className="ccs-empty">Aucun résultat</div>
-                )}
-                {group.items.map(opt => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`ccs-option ${opt.value === value ? 'ccs-option-active' : ''}`}
-                    onClick={() => handleSelect(opt.value)}
-                  >
-                    <span className="ccs-flag">{opt.flag}</span>
-                    <span className="ccs-option-label">{opt.label}</span>
-                    {opt.value === value && (
-                      <span className="ccs-check">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <path d="M20 6L9 17l-5-5"/>
-                        </svg>
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            ))}
+          <div className="cp-dp-weekdays" aria-hidden="true">
+            {WEEKDAYS.map((d, i) => <span key={i}>{d}</span>)}
+          </div>
+
+          <div className="cp-dp-grid" role="grid">
+            {cells.map((c, i) => {
+              if (!c) return <span key={`b${i}`} className="cp-dp-blank" aria-hidden="true" />
+              const isSelected = selected &&
+                +value.day === c.day &&
+                +value.month === viewDate.month &&
+                +value.year === viewDate.year
+              const isToday = c.day === todayD &&
+                viewDate.month === todayM &&
+                viewDate.year === todayY
+              return (
+                <button
+                  key={c.day}
+                  type="button"
+                  role="gridcell"
+                  className={`cp-dp-day${isSelected ? ' is-selected' : ''}${isToday ? ' is-today' : ''}`}
+                  disabled={c.disabled}
+                  onClick={() => pick(c.day)}
+                  aria-label={`${c.day} ${MONTHS[viewDate.month - 1]} ${viewDate.year}`}
+                >
+                  {c.day}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="cp-dp-foot">
+            <button
+              type="button"
+              className="cp-dp-clear"
+              onClick={clear}
+              disabled={!selected}
+            >
+              Effacer
+            </button>
+            <button type="button" className="cp-dp-close" onClick={() => setOpen(false)}>
+              Fermer
+            </button>
           </div>
         </div>
       )}
@@ -319,477 +250,582 @@ function CountrySelect({ value, onChange, disabled }) {
   )
 }
 
-// ─────────────────────────────────────────────
-// ICONS
-// ─────────────────────────────────────────────
-const CalendarIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-    <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
-    <line x1="3" y1="10" x2="21" y2="10"/>
-  </svg>
-)
-const MapPinIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-    <circle cx="12" cy="10" r="3"/>
-  </svg>
-)
-const UserIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-    <circle cx="12" cy="7" r="4"/>
-  </svg>
-)
-const ShieldIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-  </svg>
-)
-const ChevronRight = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="9,18 15,12 9,6"/>
-  </svg>
-)
-const CheckIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20,6 9,17 4,12"/>
-  </svg>
-)
-
-const STEP_META = [
-  { id: 'date',     label: 'Naissance',    Icon: CalendarIcon },
-  { id: 'pays',     label: 'Localisation', Icon: MapPinIcon },
-  { id: 'identite', label: 'Identité',     Icon: UserIcon },
-]
-
-const STEPS = ['date', 'pays', 'identite']
-
-// ─────────────────────────────────────────────
-// MAIN COMPONENT
-// ─────────────────────────────────────────────
+/* ──────────────────────────────────────────────────────────────────────────
+   Page
+   ────────────────────────────────────────────────────────────────────────── */
 export default function CompleteProfile() {
   const { user, refreshProfile } = useAuthContext()
   const navigate = useNavigate()
-  const location = useLocation()
-  const from = location.state?.from?.pathname || '/dashboard'
+  const from = useLocation().state?.from?.pathname || '/dashboard'
 
   const [step, setStep] = useState(0)
-  const [formData, setFormData] = useState({ date_naissance: null, pays: '', ville: '', genre: '' })
+  const [data, setData] = useState({ day: '', month: '', year: '', pays: '', ville: '', genre: '' })
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleChange = (e) => {
-    setError('')
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))
-  }
+  const set = (key, value) => { setError(''); setData(d => ({ ...d, [key]: value })) }
+  const setDate = (next) => { setError(''); setData(d => ({ ...d, ...next })) }
 
-  const handleDateChange = (date) => {
-    setError('')
-    setFormData(prev => ({ ...prev, date_naissance: date }))
-  }
+  const birth = toBirthDate(data)
+  const selected = COUNTRIES.find(c => c.name === data.pays)
+  const results = COUNTRIES.filter(c => plain(c.name).includes(plain(search.trim())))
 
-  const nextStep = () => {
-    if (step === 0 && !formData.date_naissance) {
-      setError('Veuillez renseigner votre date de naissance')
-      return
-    }
-    if (step === 1 && !formData.pays) {
-      setError('Veuillez sélectionner votre pays de résidence')
-      return
-    }
-    setError('')
-    setStep(s => Math.min(s + 1, STEPS.length - 1))
-  }
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (step === 0 && !birth) return setError('Choisissez votre date de naissance dans le calendrier.')
+    if (step === 1 && !data.pays) return setError('Touchez votre pays dans la liste.')
+    if (step < 2) { setError(''); return setStep(step + 1) }
 
-  const handleSubmit = async () => {
     setLoading(true)
     const { error: updateError } = await supabase
       .from('users')
       .update({
-        date_naissance: formData.date_naissance.toISOString().split('T')[0],
-        pays: formData.pays,
-        ville: formData.ville || null,
-        genre: formData.genre || null,
+        date_naissance: birth,
+        pays: data.pays,
+        ville: data.ville.trim() || null,
+        genre: data.genre || null,
       })
       .eq('id', user.id)
 
     if (updateError) {
-      setError(updateError.message)
-      setLoading(false)
-    } else {
-      await refreshProfile()
-      navigate(from, { replace: true })
+      console.error(updateError)
+      setError('Votre profil n’a pas été enregistré. Vérifiez votre connexion et réessayez.')
+      return setLoading(false)
     }
-  }
-
-  const isLastStep = step === STEPS.length - 1
-
-  const STEP_CONTENT = {
-    0: {
-      title: 'Date de naissance',
-      sub: 'Requise pour vérifier votre éligibilité et valider votre identité lors des retraits',
-      kycNote: 'Champ KYC obligatoire — utilisé pour la vérification réglementaire',
-    },
-    1: {
-      title: 'Pays de résidence',
-      sub: 'Détermine les règles fiscales, les devises disponibles et les plafonds de retrait applicables',
-      kycNote: 'Champ KYC obligatoire — requis pour le traitement des paiements sortants',
-    },
-    2: {
-      title: 'Identité',
-      sub: 'Information complémentaire pour personnaliser votre expérience sur la plateforme',
-      kycNote: 'Optionnel — non transmis aux organismes de vérification',
-    },
+    await refreshProfile()
+    navigate(from, { replace: true })
   }
 
   return (
-    <div className="cp-root">
-      <div className="cp-orb cp-orb-1" />
-      <div className="cp-orb cp-orb-2" />
+    <div className="cp">
+      <style>{CSS}</style>
 
-      <div className="cp-card">
+      {/* ══ ASIDE (desktop ≥ 960px) ══ */}
+      <aside className="cp-side">
+        <img src={PHOTO} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />
+        <Link to="/" className="cp-logo">Afrignity</Link>
+        <h2>Votre profil, à votre image.</h2>
 
-        {/* Stepper */}
-        <div className="cp-stepper">
-          {STEP_META.map((s, i) => (
-            <div key={s.id} className={`cp-step-item ${i <= step ? 'cp-step-item--done' : ''} ${i === step ? 'cp-step-item--active' : ''}`}>
-              <div className="cp-step-dot">
-                {i < step ? <CheckIcon /> : <s.Icon />}
-              </div>
-              <span className="cp-step-label">{s.label}</span>
-              {i < STEP_META.length - 1 && (
-                <div className={`cp-step-line ${i < step ? 'cp-step-line--done' : ''}`} />
-              )}
-            </div>
-          ))}
+        <div className="cp-card" aria-hidden="true">
+          <ul>
+            {STEPS.map((s, i) => {
+              const state = i < step ? 'done' : i === step ? 'active' : 'upcoming'
+              return (
+                <li key={s[0]} className={state}>
+                  <span className="cp-card-num">{state === 'done' ? '✓' : i + 1}</span>
+                  <div>
+                    <strong>{s[0]}</strong>
+                    <small>{s[1]}</small>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         </div>
+      </aside>
 
-        {/* Header */}
-        <div className="cp-header">
-          <span className="cp-header-eyebrow">Étape {step + 1} sur {STEPS.length}</span>
-          <h1 className="cp-header-title">{STEP_CONTENT[step].title}</h1>
-          <p className="cp-header-sub">{STEP_CONTENT[step].sub}</p>
-          <div className="cp-kyc-badge">
-            <ShieldIcon />
-            <span>{STEP_CONTENT[step].kycNote}</span>
-          </div>
-        </div>
+      {/* ══ MAIN ══ */}
+      <section className="cp-main">
+        <form className="cp-box" onSubmit={handleSubmit} noValidate>
+          <span className="cp-badge">Étape {step + 1} sur 3</span>
+          <h1>{STEPS[step][0]}</h1>
+          <p className="cp-sub">{STEPS[step][1]}</p>
 
-        {/* Step 0 — Date */}
-        {step === 0 && (
-          <div className="cp-fields" key="step0">
-            <div className="cp-field-group">
-              <label className="cp-label">
-                Date de naissance <span className="cp-required">*</span>
-              </label>
-              <div className="cp-datepicker-wrap">
-                <DatePicker
-                  selected={formData.date_naissance}
-                  onChange={handleDateChange}
-                  dateFormat="dd/MM/yyyy"
-                  locale={fr}
-                  maxDate={new Date()}
-                  showYearDropdown
-                  scrollableYearDropdown
-                  yearDropdownItemNumber={100}
-                  placeholderText="JJ / MM / AAAA"
-                  className="cp-input"
-                  wrapperClassName="cp-datepicker-wrapper"
-                />
-                <div className="cp-field-icon"><CalendarIcon /></div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Step 1 — Localisation */}
-        {step === 1 && (
-          <div className="cp-fields" key="step1">
-            <div className="cp-field-group">
-              <label className="cp-label">
-                Pays de résidence <span className="cp-required">*</span>
-              </label>
-              <CountrySelect
-                value={formData.pays}
-                onChange={(val) => { setError(''); setFormData(p => ({ ...p, pays: val })) }}
-                disabled={false}
+          <div className="cp-pane" key={step}>
+            {step === 0 && (
+              <DatePicker
+                value={{ day: data.day, month: data.month, year: data.year }}
+                onChange={setDate}
+                disabled={loading}
               />
-            </div>
-            <div className="cp-field-group">
-              <label className="cp-label">
-                Ville <span className="cp-optional">optionnel</span>
-              </label>
-              <div className="cp-input-wrap">
-                <input
-                  type="text"
-                  name="ville"
-                  value={formData.ville}
-                  onChange={handleChange}
-                  placeholder="Ex: Cotonou, Lagos, Dakar…"
-                  className="cp-input"
-                />
-                <div className="cp-field-icon"><MapPinIcon /></div>
-              </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* Step 2 — Identité */}
-        {step === 2 && (
-          <div className="cp-fields" key="step2">
-            <div className="cp-field-group">
-              <label className="cp-label">Genre <span className="cp-optional">optionnel</span></label>
-              <div className="cp-genre-grid">
-                {[
-                  { val: 'homme',  label: 'Homme',       emoji: '♂' },
-                  { val: 'femme',  label: 'Femme',        emoji: '♀' },
-                  { val: 'autre',  label: 'Autre',        emoji: '·' },
-                  { val: '',       label: 'Non précisé',  emoji: '—' },
-                ].map(g => (
+            {step === 1 && (
+              <>
+                <div className="cp-input">
+                  <input
+                    id="cp-country-search"
+                    type="search"
+                    placeholder=" "
+                    aria-label="Rechercher un pays"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key !== 'Enter') return
+                      e.preventDefault()
+                      if (search.trim() && results[0]) { set('pays', results[0].name); setSearch('') }
+                    }}
+                  />
+                  <label htmlFor="cp-country-search">Rechercher un pays</label>
+                </div>
+
+                <div className="cp-list">
+                  {results.map(c => (
+                    <button
+                      type="button"
+                      key={c.name}
+                      aria-pressed={c.name === data.pays}
+                      onClick={() => set('pays', c.name)}
+                    >
+                      <span>{c.flag}</span>{c.name}
+                    </button>
+                  ))}
+                  {!results.length && (
+                    <p className="cp-empty">Aucun pays trouvé. Essayez une autre orthographe.</p>
+                  )}
+                </div>
+
+                <p className="cp-chosen" aria-live="polite">
+                  {selected ? `${selected.flag} ${selected.name}` : ''}
+                </p>
+
+                <div className="cp-input">
+                  <input
+                    id="cp-city"
+                    placeholder=" "
+                    value={data.ville}
+                    onChange={e => set('ville', e.target.value)}
+                    autoComplete="address-level2"
+                  />
+                  <label htmlFor="cp-city">Votre ville (facultatif)</label>
+                </div>
+              </>
+            )}
+
+            {step === 2 && (
+              <div className="cp-genres" role="group" aria-label="Genre">
+                {GENRES.map(([value, label]) => (
                   <button
-                    key={g.val}
                     type="button"
-                    className={`cp-genre-btn ${formData.genre === g.val ? 'cp-genre-btn--active' : ''}`}
-                    onClick={() => { setError(''); setFormData(p => ({ ...p, genre: g.val })) }}
+                    key={label}
+                    aria-pressed={data.genre === value}
+                    onClick={() => set('genre', value)}
                   >
-                    <span className="cp-genre-emoji">{g.emoji}</span>
-                    <span>{g.label}</span>
+                    {label}
                   </button>
                 ))}
               </div>
-            </div>
+            )}
           </div>
-        )}
 
-        {/* Error */}
-        {error && (
-          <div className="cp-error">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}>
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            {error}
-          </div>
-        )}
+          {error && <p className="cp-err" role="alert">{error}</p>}
 
-        {/* Actions */}
-        <div className="cp-actions">
-          {step > 0 && (
-            <button type="button" className="cp-btn-back" onClick={() => { setError(''); setStep(s => s - 1) }}>
-              Retour
+          <div className="cp-actions">
+            {step > 0 && (
+              <button
+                type="button"
+                className="cp-back"
+                disabled={loading}
+                onClick={() => { setError(''); setStep(step - 1) }}
+              >
+                Retour
+              </button>
+            )}
+            <button type="submit" className="cp-next" disabled={loading} aria-busy={loading}>
+              {loading
+                ? <><span className="cp-spin" aria-hidden="true" /> Enregistrement…</>
+                : step < 2 ? 'Continuer' : 'Ouvrir mon espace'}
             </button>
-          )}
-          <button
-            type="button"
-            className="cp-btn-next"
-            disabled={loading}
-            onClick={isLastStep ? handleSubmit : nextStep}
-            style={{ marginLeft: step > 0 ? '0' : 'auto', flex: step > 0 ? 1 : 'unset' }}
-          >
-            {loading
-              ? <span className="cp-spinner" />
-              : isLastStep
-                ? 'Valider mon profil'
-                : (<>Continuer <ChevronRight /></>)
-            }
-          </button>
-        </div>
+          </div>
 
-        {/* Legal */}
-        <p className="cp-legal">
-          Données chiffrées · Conformité réglementaire · Jamais revendues
-        </p>
-      </div>
-
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
-
-        .cp-root {
-          position: fixed; inset: 0;
-          background: #06050C;
-          display: flex; align-items: center; justify-content: center;
-          overflow-y: auto;
-          font-family: 'Syne', sans-serif;
-        }
-
-        .cp-orb { position: fixed; border-radius: 50%; pointer-events: none; filter: blur(80px); opacity: 0.18; }
-        .cp-orb-1 { width: 420px; height: 420px; background: #F59E0B; top: -120px; left: -80px; }
-        .cp-orb-2 { width: 320px; height: 320px; background: #C084FC; bottom: -100px; right: -60px; }
-
-        .cp-card {
-          position: relative; width: 100%; max-width: 440px; margin: auto;
-          padding: 36px 28px 32px;
-          background: rgba(255,255,255,0.028);
-          border: 1px solid rgba(255,255,255,0.07);
-          border-radius: 28px; backdrop-filter: blur(12px);
-          animation: cp-fadein 0.4s ease both;
-        }
-        @keyframes cp-fadein { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
-
-        /* Stepper */
-        .cp-stepper { display:flex; align-items:center; margin-bottom: 32px; }
-        .cp-step-item { display:flex; flex-direction:column; align-items:center; position:relative; flex:1; gap:6px; }
-        .cp-step-dot {
-          width:36px; height:36px; border-radius:50%;
-          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-          display:flex; align-items:center; justify-content:center;
-          color:rgba(255,255,255,0.25); transition: all 0.25s ease;
-        }
-        .cp-step-item--active .cp-step-dot { background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.4); color:#F59E0B; }
-        .cp-step-item--done .cp-step-dot   { background:rgba(52,211,153,0.1);  border-color:rgba(52,211,153,0.35); color:#34D399; }
-        .cp-step-label { font-size:10px; font-weight:600; letter-spacing:0.06em; color:rgba(255,255,255,0.2); text-transform:uppercase; white-space:nowrap; transition:color 0.25s; }
-        .cp-step-item--active .cp-step-label { color:#F59E0B; }
-        .cp-step-item--done .cp-step-label  { color:rgba(52,211,153,0.6); }
-        .cp-step-line { position:absolute; top:18px; left:calc(50% + 22px); right:calc(-50% + 22px); height:1px; background:rgba(255,255,255,0.08); transition:background 0.3s; }
-        .cp-step-line--done { background:rgba(52,211,153,0.3); }
-
-        /* Header */
-        .cp-header { margin-bottom: 24px; }
-        .cp-header-eyebrow { display:block; font-size:10px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:rgba(245,158,11,0.65); margin-bottom:8px; font-family:'DM Mono',monospace; }
-        .cp-header-title { font-size:24px; font-weight:700; color:#FFFDF7; margin:0 0 8px; letter-spacing:-0.02em; line-height:1.15; }
-        .cp-header-sub { font-size:13px; color:rgba(255,255,255,0.38); margin:0 0 12px; line-height:1.55; }
-
-        /* KYC Badge */
-        .cp-kyc-badge {
-          display:inline-flex; align-items:center; gap:6px;
-          padding:6px 12px;
-          background:rgba(52,211,153,0.06); border:1px solid rgba(52,211,153,0.2);
-          border-radius:40px;
-          font-size:11px; font-weight:500; color:rgba(52,211,153,0.75);
-          font-family:'DM Mono', monospace;
-        }
-
-        /* Fields */
-        .cp-fields { display:flex; flex-direction:column; gap:18px; margin-bottom:24px; animation:cp-slidein 0.25s ease both; }
-        @keyframes cp-slidein { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:translateX(0); } }
-        .cp-field-group { display:flex; flex-direction:column; gap:8px; }
-        .cp-label { font-size:12px; font-weight:600; color:rgba(255,255,255,0.55); letter-spacing:0.05em; text-transform:uppercase; }
-        .cp-required { color:#F59E0B; }
-        .cp-optional { font-size:10px; font-weight:500; color:rgba(255,255,255,0.2); text-transform:none; letter-spacing:0; margin-left:6px; }
-
-        /* Text inputs */
-        .cp-input-wrap, .cp-datepicker-wrap { position:relative; }
-        .cp-input, .cp-datepicker-wrapper input, .react-datepicker-wrapper input {
-          width:100%; padding:14px 44px 14px 16px;
-          background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09);
-          border-radius:12px; color:#FFFDF7; font-size:15px;
-          font-family:'Syne',sans-serif; outline:none; -webkit-appearance:none;
-          transition:border-color 0.2s, background 0.2s;
-        }
-        .cp-input:focus, .react-datepicker-wrapper input:focus { border-color:rgba(245,158,11,0.4); background:rgba(245,158,11,0.04); }
-        .cp-input::placeholder, .react-datepicker-wrapper input::placeholder { color:rgba(255,255,255,0.2); }
-        .cp-datepicker-wrapper, .react-datepicker-wrapper { width:100%; }
-        .cp-field-icon { position:absolute; right:14px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.2); pointer-events:none; display:flex; align-items:center; }
-
-        /* DatePicker */
-        .react-datepicker { background:#13111F !important; border:1px solid rgba(255,255,255,0.1) !important; border-radius:16px !important; font-family:'Syne',sans-serif !important; }
-        .react-datepicker__header { background:#1d1a2e !important; border-bottom:1px solid rgba(255,255,255,0.07) !important; border-radius:16px 16px 0 0 !important; }
-        .react-datepicker__current-month, .react-datepicker__day-name, .react-datepicker-time__header { color:rgba(255,255,255,0.7) !important; }
-        .react-datepicker__day { color:rgba(255,255,255,0.7) !important; }
-        .react-datepicker__day:hover { background:rgba(245,158,11,0.2) !important; border-radius:8px !important; }
-        .react-datepicker__day--selected { background:#F59E0B !important; color:#000 !important; border-radius:8px !important; }
-        .react-datepicker__day--keyboard-selected { background:rgba(245,158,11,0.3) !important; border-radius:8px !important; }
-        .react-datepicker__navigation-icon::before { border-color:rgba(255,255,255,0.4) !important; }
-        .react-datepicker__year-dropdown, .react-datepicker__month-dropdown { background:#1d1a2e !important; border:1px solid rgba(255,255,255,0.1) !important; }
-        .react-datepicker__year-option, .react-datepicker__month-option { color:rgba(255,255,255,0.7) !important; }
-        .react-datepicker__year-option:hover, .react-datepicker__month-option:hover { background:rgba(245,158,11,0.2) !important; }
-        .react-datepicker-popper { z-index:200; }
-
-        /* ── Country Custom Select ── */
-        .ccs-root { position:relative; user-select:none; }
-        .ccs-trigger {
-          width:100%; height:52px;
-          display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:0 14px 0 16px;
-          background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09);
-          border-radius:12px; cursor:pointer; text-align:left;
-          font-family:'Syne',sans-serif; transition:all 0.2s;
-        }
-        .ccs-trigger:focus { outline:none; }
-        .ccs-open .ccs-trigger { background:rgba(245,158,11,0.05); border-color:rgba(245,158,11,0.35); box-shadow:0 0 0 3px rgba(245,158,11,0.07); }
-        .ccs-disabled .ccs-trigger { opacity:0.45; cursor:not-allowed; }
-        .ccs-selected { display:flex; align-items:center; gap:10px; flex:1; overflow:hidden; }
-        .ccs-flag { font-size:20px; line-height:1; flex-shrink:0; }
-        .ccs-name { font-size:15px; color:#FFFDF7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .ccs-placeholder { font-size:15px; color:rgba(255,255,255,0.22); font-weight:400; }
-        .ccs-arrow { color:rgba(255,255,255,0.25); display:flex; align-items:center; flex-shrink:0; transition:transform 0.22s ease; }
-        .ccs-arrow-up { transform:rotate(180deg); }
-
-        /* Dropdown */
-        .ccs-dropdown {
-          position:absolute; top:calc(100% + 8px); left:0; right:0;
-          background:#0F0C20; border:1px solid rgba(245,158,11,0.2);
-          border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(245,158,11,0.05);
-          z-index:300; overflow:hidden; animation:ccs-in 0.18s ease;
-        }
-        @keyframes ccs-in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
-
-        /* Search bar */
-        .ccs-search-wrap { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.06); }
-        .ccs-search-icon { color:rgba(255,255,255,0.3); flex-shrink:0; }
-        .ccs-search-input {
-          flex:1; background:none; border:none; outline:none;
-          font-family:'Syne',sans-serif; font-size:13.5px;
-          color:#FFFDF7; caret-color:#F59E0B;
-        }
-        .ccs-search-input::placeholder { color:rgba(255,255,255,0.22); }
-        .ccs-search-clear { background:none; border:none; cursor:pointer; color:rgba(255,255,255,0.3); display:flex; align-items:center; padding:2px; }
-        .ccs-search-clear:hover { color:rgba(255,255,255,0.6); }
-
-        /* List */
-        .ccs-list { max-height:260px; overflow-y:auto; padding:6px; scrollbar-width:thin; scrollbar-color:rgba(245,158,11,0.2) transparent; }
-        .ccs-list::-webkit-scrollbar { width:3px; }
-        .ccs-list::-webkit-scrollbar-track { background:transparent; }
-        .ccs-list::-webkit-scrollbar-thumb { background:rgba(245,158,11,0.2); border-radius:4px; }
-        .ccs-group-label { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.2); padding:8px 10px 4px; font-family:'DM Mono',monospace; }
-        .ccs-empty { font-size:13px; color:rgba(255,255,255,0.25); padding:12px 10px; text-align:center; font-style:italic; }
-        .ccs-option {
-          width:100%; display:flex; align-items:center; gap:10px;
-          padding:9px 10px; border:none; background:none; border-radius:9px;
-          cursor:pointer; font-family:'Syne',sans-serif; font-size:13.5px;
-          color:rgba(255,255,255,0.55); text-align:left; transition:all 0.15s;
-        }
-        .ccs-option:hover { background:rgba(245,158,11,0.08); color:#FFFDF7; }
-        .ccs-option-active { background:rgba(245,158,11,0.1); color:#F59E0B; }
-        .ccs-option-label { flex:1; }
-        .ccs-check { margin-left:auto; color:#F59E0B; display:flex; align-items:center; flex-shrink:0; }
-
-        /* Genre */
-        .cp-genre-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-        .cp-genre-btn {
-          display:flex; flex-direction:column; align-items:center; gap:6px;
-          padding:16px 12px; background:rgba(255,255,255,0.03);
-          border:1px solid rgba(255,255,255,0.08); border-radius:14px;
-          color:rgba(255,255,255,0.45); font-family:'Syne',sans-serif;
-          font-size:13px; font-weight:500; cursor:pointer; transition:all 0.18s ease;
-        }
-        .cp-genre-btn:hover { background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14); color:rgba(255,255,255,0.7); }
-        .cp-genre-btn--active { background:rgba(245,158,11,0.08); border-color:rgba(245,158,11,0.35); color:#F59E0B; }
-        .cp-genre-emoji { font-size:22px; line-height:1; opacity:0.7; }
-        .cp-genre-btn--active .cp-genre-emoji { opacity:1; }
-
-        /* Error */
-        .cp-error { display:flex; align-items:center; gap:8px; padding:12px 14px; background:rgba(248,113,113,0.07); border:1px solid rgba(248,113,113,0.2); border-radius:12px; font-size:13px; color:#F87171; margin-bottom:16px; }
-
-        /* Actions */
-        .cp-actions { display:flex; gap:10px; align-items:center; }
-        .cp-btn-back { padding:14px 20px; background:transparent; border:1px solid rgba(255,255,255,0.1); border-radius:40px; color:rgba(255,255,255,0.45); font-family:'Syne',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.18s; white-space:nowrap; }
-        .cp-btn-back:hover { border-color:rgba(255,255,255,0.2); color:rgba(255,255,255,0.7); }
-        .cp-btn-next { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:15px 24px; background:linear-gradient(135deg,#F59E0B 0%,#F97316 100%); border:none; border-radius:40px; color:#08070D; font-family:'Syne',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:opacity 0.18s, transform 0.15s; letter-spacing:0.01em; }
-        .cp-btn-next:hover:not(:disabled) { opacity:0.9; }
-        .cp-btn-next:active:not(:disabled) { transform:scale(0.98); }
-        .cp-btn-next:disabled { opacity:0.5; cursor:not-allowed; }
-
-        .cp-spinner { width:18px; height:18px; border:2px solid rgba(0,0,0,0.2); border-top-color:#08070D; border-radius:50%; animation:cp-spin 0.7s linear infinite; display:inline-block; }
-        @keyframes cp-spin { to { transform:rotate(360deg); } }
-
-        .cp-legal { text-align:center; font-size:11px; color:rgba(255,255,255,0.18); margin-top:20px; font-family:'DM Mono',monospace; letter-spacing:0.03em; }
-
-        @media (max-width:480px) {
-          .cp-card { padding:28px 18px 28px; border-radius:0; min-height:100dvh; }
-          .cp-root { align-items:flex-start; }
-        }
-      `}</style>
+          <small className="cp-legal">
+            Données chiffrées, traitées selon la réglementation et jamais revendues.
+          </small>
+        </form>
+      </section>
     </div>
   )
 }
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap');
+
+.cp{
+  --ink:#17122B;
+  --violet:#6C3FC8;
+  --orange:#FF6A1A;
+  --ok:#067647;
+  --err:#B42318;
+  --e:cubic-bezier(.2,.8,.2,1);
+  position:fixed;inset:0;overflow-y:auto;
+  min-height:100svh;
+  display:grid;
+  align-content:start;
+  background:#FBFAFF;
+  color:var(--ink);
+  font-family:'Bricolage Grotesque',system-ui,sans-serif;
+  color-scheme:light;
+}
+.cp *{box-sizing:border-box;margin:0;padding:0;font-family:inherit}
+.cp a{color:inherit}
+.cp a:focus-visible,.cp button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+
+/* ── Aside ── */
+.cp-side{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:var(--violet);color:#fff;
+  padding:16px 24px;
+  display:flex;flex-direction:column;gap:28px;
+}
+.cp-side>img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;opacity:.22;mix-blend-mode:luminosity;z-index:-1;
+}
+.cp-logo{font-size:22px;font-weight:800;text-decoration:none}
+.cp h1,.cp h2{font-weight:800;letter-spacing:-.05em;line-height:.98;text-wrap:balance}
+.cp-side h2{font-size:clamp(36px,4.6vw,68px);display:none}
+
+/* ── Carte latérale (steps) ── */
+.cp-card{
+  background:#fff;color:var(--ink);
+  border-radius:28px;padding:24px;
+  max-width:440px;width:100%;
+  box-shadow:0 40px 60px -30px #17122bb0;
+  transform:rotate(-3deg);
+  display:none;
+}
+.cp-card ul{list-style:none;display:flex;flex-direction:column;gap:18px}
+.cp-card li{
+  display:flex;gap:14px;align-items:flex-start;
+  opacity:.5;transition:.4s var(--e);
+}
+.cp-card li.active,.cp-card li.done{opacity:1}
+.cp-card-num{
+  flex-shrink:0;display:grid;place-items:center;
+  width:34px;height:34px;border-radius:50%;
+  background:#efecf8;color:#8a85a0;
+  font-weight:800;font-size:14px;
+  transition:.3s var(--e);
+}
+.cp-card li.active .cp-card-num{background:var(--orange);color:#fff}
+.cp-card li.done .cp-card-num{background:var(--ok);color:#fff;font-size:15px}
+.cp-card strong{display:block;font-size:15px;line-height:1.3}
+.cp-card small{font-size:13px;color:#645f78;line-height:1.4;display:block;margin-top:2px}
+
+/* ── Main ── */
+.cp-main{display:grid;place-items:center;padding:28px 20px 40px}
+.cp-box{width:100%;max-width:440px;animation:cp-up .7s var(--e) backwards}
+.cp h1{font-size:clamp(34px,4vw,52px);margin-bottom:12px}
+.cp-sub{margin:14px 0 28px;font-size:17px;line-height:1.5;color:#555068}
+
+/* Badge étape */
+.cp-badge{
+  display:inline-block;
+  padding:6px 12px;margin-bottom:18px;
+  border-radius:99px;
+  background:#f1eff9;color:var(--violet);
+  font-size:11.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+
+/* ── Input floating label ── */
+.cp-input{
+  position:relative;display:flex;align-items:center;
+  background:#f1eff9;border-radius:20px;
+  box-shadow:inset 0 0 0 1.5px transparent;
+  transition:background .25s,box-shadow .35s var(--e),transform .35s var(--e);
+  margin-bottom:14px;
+}
+.cp-input:hover{background:#ece9f7}
+.cp-input:focus-within{
+  background:#fff;transform:translateY(-2px);
+  box-shadow:inset 0 0 0 1.5px var(--violet),0 14px 30px -16px #6c3fc890;
+}
+.cp-input input{
+  flex:1;min-width:0;height:64px;
+  padding:22px 18px 6px;
+  border:0;outline:0;background:transparent;
+  font:inherit;font-size:17px;color:inherit;
+  border-radius:20px;
+}
+.cp-input label{
+  position:absolute;left:18px;top:21px;
+  font-size:16px;color:#6b6682;
+  pointer-events:none;
+  transition:.25s var(--e);
+}
+.cp-input input:focus+label,
+.cp-input input:not(:placeholder-shown)+label{
+  top:9px;font-size:12px;font-weight:700;color:var(--violet);
+}
+
+/* ── Country list ── */
+.cp-list{
+  height:min(240px,32vh);overflow-y:auto;
+  margin:10px 0;
+  padding:4px;
+  border-radius:18px;
+  background:#f1eff9;
+}
+.cp-list button{
+  display:flex;align-items:center;gap:12px;
+  width:100%;padding:12px 14px;
+  border-radius:14px;
+  text-align:left;
+  font-size:15px;font-weight:500;
+  color:var(--ink);background:none;border:0;
+  cursor:pointer;
+  transition:background .2s,color .2s;
+}
+.cp-list button:hover{background:#fff}
+.cp-list button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.cp-empty{padding:16px;text-align:center;font-size:13.5px;color:#645f78}
+
+.cp-chosen{min-height:22px;font-weight:700;margin:4px 6px 12px}
+
+/* ── Genres ── */
+.cp-genres{display:grid;gap:10px}
+.cp-genres button{
+  padding:18px 20px;text-align:left;
+  border-radius:18px;
+  background:#f1eff9;
+  font-size:16px;font-weight:700;
+  color:var(--ink);border:0;cursor:pointer;
+  transition:transform .25s var(--e),background .2s,color .2s;
+}
+.cp-genres button:active{transform:scale(.97)}
+.cp-genres button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* ── Erreur ── */
+.cp-err{
+  margin-top:16px;padding:13px 16px;
+  border-radius:14px;
+  background:#fef3f2;color:var(--err);
+  font-size:14px;
+}
+
+/* ── Actions ── */
+.cp-actions{display:flex;gap:10px;margin:28px 0 16px}
+.cp-back{
+  padding:0 22px;height:58px;
+  border:0;border-radius:99px;
+  background:none;color:var(--violet);
+  font:inherit;font-size:16px;font-weight:700;
+  cursor:pointer;
+  transition:background .2s;
+}
+.cp-back:hover{background:#f1eff9}
+.cp-next{
+  flex:1;height:58px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:0;border-radius:99px;
+  background:var(--violet);color:#fff;
+  font:inherit;font-size:17px;font-weight:700;
+  cursor:pointer;
+  transition:transform .3s var(--e),box-shadow .3s;
+}
+.cp-next:hover:not(:disabled){
+  transform:translateY(-3px);
+  box-shadow:0 18px 32px -14px var(--violet);
+}
+.cp-next:disabled{opacity:.7;cursor:wait}
+.cp-spin{
+  width:18px;height:18px;
+  border:2px solid #ffffff60;border-top-color:#fff;
+  border-radius:50%;
+  animation:cp-spin .8s linear infinite;
+}
+
+.cp-legal{
+  display:block;text-align:center;
+  font-size:12px;line-height:1.5;
+  color:#645f78;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   DatePicker custom
+   ────────────────────────────────────────────────────────────────────────── */
+.cp-dp{position:relative}
+
+.cp-dp-trigger{
+  width:100%;height:64px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 12px 0 18px;
+  background:#f1eff9;
+  border:0;border-radius:20px;
+  font:inherit;font-size:17px;
+  color:#8a85a0;
+  cursor:pointer;
+  transition:background .25s,box-shadow .35s var(--e),transform .35s var(--e);
+}
+.cp-dp-trigger:hover:not(:disabled){background:#ece9f7}
+.cp-dp-trigger.is-open,
+.cp-dp-trigger:focus-visible{
+  background:#fff;
+  box-shadow:inset 0 0 0 1.5px var(--violet),0 14px 30px -16px #6c3fc890;
+  outline:none;
+}
+.cp-dp-trigger.has-value{color:var(--ink);font-weight:600}
+.cp-dp-trigger:disabled{opacity:.6;cursor:not-allowed}
+.cp-dp-trigger-text{
+  flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  text-align:left;
+}
+.cp-dp-trigger-icon{
+  flex-shrink:0;display:grid;place-items:center;
+  width:36px;height:36px;
+  border-radius:12px;
+  background:#fff;
+  color:var(--violet);
+  transition:transform .3s var(--e),background .25s;
+}
+.cp-dp-trigger.is-open .cp-dp-trigger-icon{
+  background:var(--violet);color:#fff;
+  transform:rotate(-8deg);
+}
+
+.cp-dp-pop{
+  position:absolute;
+  top:calc(100% + 8px);
+  left:0;right:0;
+  z-index:50;
+  background:#fff;
+  border-radius:20px;
+  padding:14px;
+  box-shadow:
+    0 0 0 1.5px rgba(20,14,43,.06),
+    0 24px 48px -20px rgba(20,14,43,.35),
+    0 6px 12px -4px rgba(20,14,43,.08);
+  animation:cp-dp-in .22s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes cp-dp-in{
+  from{opacity:0;transform:translateY(-8px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+.cp-dp-head{
+  display:flex;align-items:center;gap:4px;
+  margin-bottom:10px;
+}
+.cp-dp-nav{
+  flex-shrink:0;
+  width:34px;height:34px;
+  display:grid;place-items:center;
+  background:none;border:0;
+  border-radius:10px;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .15s;
+}
+.cp-dp-nav:hover:not(:disabled){background:#f1eff9}
+.cp-dp-nav:active:not(:disabled){transform:scale(.94)}
+.cp-dp-nav:disabled{opacity:.25;cursor:not-allowed}
+.cp-dp-selects{
+  flex:1;display:flex;gap:4px;min-width:0;
+}
+.cp-dp-select{
+  flex:1;min-width:0;
+  height:34px;
+  padding:0 8px;
+  border:0;border-radius:10px;
+  background:transparent;
+  font:inherit;font-size:14px;font-weight:700;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .15s;
+}
+.cp-dp-select:hover{background:#f1eff9}
+.cp-dp-select:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+.cp-dp-select--year{
+  flex:0 0 auto;width:76px;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+
+.cp-dp-weekdays{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:2px;
+  margin-bottom:4px;
+}
+.cp-dp-weekdays span{
+  text-align:center;
+  padding:6px 0;
+  font-size:10.5px;font-weight:700;
+  letter-spacing:.08em;
+  color:#8a85a0;
+  text-transform:uppercase;
+}
+
+.cp-dp-grid{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:2px;
+}
+.cp-dp-blank{visibility:hidden}
+.cp-dp-day{
+  aspect-ratio:1;
+  display:grid;place-items:center;
+  background:none;border:0;
+  border-radius:10px;
+  font:inherit;font-size:14px;font-weight:600;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .12s,color .12s,transform .12s,box-shadow .12s;
+}
+.cp-dp-day:hover:not(:disabled){background:#f1eff9}
+.cp-dp-day:active:not(:disabled){transform:scale(.92)}
+.cp-dp-day:disabled{color:#cdc8de;cursor:not-allowed}
+.cp-dp-day.is-today{
+  box-shadow:inset 0 0 0 1.5px var(--violet);
+  color:var(--violet);
+}
+.cp-dp-day.is-selected{
+  background:var(--ink);
+  color:#fff;
+  box-shadow:none;
+}
+
+.cp-dp-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:10px;padding-top:10px;
+  border-top:1px solid #efecf8;
+}
+.cp-dp-clear{
+  padding:6px 10px;
+  background:none;border:0;
+  border-radius:8px;
+  font:inherit;font-size:13px;font-weight:600;
+  color:var(--err);
+  cursor:pointer;
+  transition:background .15s;
+}
+.cp-dp-clear:hover:not(:disabled){background:#fef3f2}
+.cp-dp-clear:disabled{opacity:.35;cursor:not-allowed}
+.cp-dp-close{
+  padding:6px 12px;
+  background:#f1eff9;border:0;
+  border-radius:8px;
+  font:inherit;font-size:13px;font-weight:600;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .15s;
+}
+.cp-dp-close:hover{background:#e4e0f0}
+
+/* ── Animations ── */
+.cp-pane{animation:cp-slide .45s var(--e)}
+@keyframes cp-up{from{opacity:0;transform:translateY(24px)}}
+@keyframes cp-slide{from{opacity:0;transform:translateX(24px)}}
+@keyframes cp-spin{to{transform:rotate(360deg)}}
+
+/* ── Desktop ── */
+@media(min-width:960px){
+  .cp{grid-template-columns:1fr 1fr;align-content:stretch}
+  .cp-side{position:sticky;top:0;height:100svh;justify-content:space-between;padding:48px}
+  .cp-card{display:block}
+  .cp-side h2{display:block}
+}
+@media(min-width:960px) and (max-height:700px){
+  .cp-side h2{font-size:36px}
+  .cp-card{padding:18px}
+}
+
+/* ── Reduced motion ── */
+@media(prefers-reduced-motion:reduce){
+  .cp *{animation:none!important;transition:none!important}
+}
+`

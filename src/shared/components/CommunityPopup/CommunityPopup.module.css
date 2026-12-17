@@ -1,144 +1,190 @@
+/* CommunityPopup.module.css — refonte alignée sur Register/Reset/CompleteProfile */
+
 @keyframes pulseRing {
-  0%, 100% { transform: scale(1);    opacity: 0.5;  }
-  50%      { transform: scale(1.06); opacity: 0.15; }
+  0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.55; }
+  50%      { transform: translate(-50%, -50%) scale(1.08); opacity: 0.15; }
 }
 
 /* ── Overlay ────────────────────────────────────────────── */
 .overlay {
-  position: fixed; inset: 0; z-index: 400;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(15, 8, 38, 0.55);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
 }
 
 /* ── Modal (centré via framer-motion x/y, PAS de transform CSS) ── */
 .modal {
-  position: fixed; z-index: 401;
-  top: 50%; left: 50%;
+  position: fixed;
+  z-index: 401;
+  top: 50%;
+  left: 50%;
   /* ⚠️ AUCUN transform ici — framer-motion gère x/y/scale */
   width: calc(100% - 32px);
   max-width: 440px;
   max-height: calc(100dvh - 32px);
-  background: var(--surface-0, #FFFFFF);
-  border: 1px solid var(--border-default, #E2E8F0);
-  border-radius: var(--radius-2xl, 18px);
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  border-radius: 24px;
   overflow: hidden;
   outline: none;
   box-shadow:
-    0 32px 80px -24px rgba(15, 23, 42, 0.22),
-    0 12px 32px -12px rgba(15, 23, 42, 0.12),
-    0 0 0 1px rgba(15, 23, 42, 0.02);
-}
-
-/* ── Zone scrollable interne ───────────────────────────── */
-.scrollArea {
-  padding: 36px 28px 26px;
-  overflow-y: auto;
-  text-align: center;
-  max-height: inherit;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong, #CBD5E1) transparent;
-}
-.scrollArea::-webkit-scrollbar { width: 4px; }
-.scrollArea::-webkit-scrollbar-track { background: transparent; }
-.scrollArea::-webkit-scrollbar-thumb {
-  background: var(--border-strong, #CBD5E1);
-  border-radius: 4px;
+    0 32px 80px -24px rgba(15, 8, 38, 0.55),
+    0 12px 32px -12px rgba(15, 8, 38, 0.25),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 /* ── Bouton fermer ─────────────────────────────────────── */
 .close {
   position: absolute;
-  top: 14px; right: 14px;
-  width: 32px; height: 32px;
-  display: grid; place-items: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-md, 8px);
-  color: var(--text-tertiary, #94A3B8);
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.95);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  z-index: 2;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
 }
 .close:hover {
-  background: var(--surface-2, #F1F5F9);
-  color: var(--text-strong, #0F172A);
+  background: rgba(255, 255, 255, 0.26);
+  color: #FFFFFF;
+}
+.close:active {
+  transform: scale(0.94);
+}
+.close:focus-visible {
+  outline: 3px solid #FF6A1A;
+  outline-offset: 2px;
 }
 
-/* ── Icône ─────────────────────────────────────────────── */
+/* ── Hero (gradient radial nuit — signature carte solde) ── */
+.hero {
+  flex-shrink: 0;
+  position: relative;
+  padding: 36px 28px 30px;
+  text-align: center;
+  background: radial-gradient(120% 120% at 0% 0%, #2A1A5E 0%, #1d1140 40%, #0F0826 100%);
+  color: #FFFFFF;
+}
+
+/* ── Icône flottante ── */
 .iconWrap {
+  position: relative;
   display: flex;
   justify-content: center;
-  margin-bottom: 22px;
+  height: 60px;
+  margin-bottom: 18px;
 }
 
-.iconRing {
-  position: relative;
-  width: 60px; height: 60px;
-  display: grid; place-items: center;
-  background: var(--brand-violet-soft, #F4EFFE);
-  border: 1px solid rgba(108, 63, 200, 0.14);
-  border-radius: var(--radius-xl, 14px);
-  color: var(--brand-violet, #6C3FC8);
-  box-shadow: 0 4px 12px -4px rgba(108, 63, 200, 0.16);
-}
-
-.iconRing::before {
-  content: '';
+.iconPulse {
   position: absolute;
-  inset: -6px;
-  border-radius: calc(var(--radius-xl, 14px) + 6px);
-  border: 1px solid rgba(108, 63, 200, 0.12);
+  top: 50%;
+  left: 50%;
+  width: 76px;
+  height: 76px;
+  transform: translate(-50%, -50%);
+  border-radius: 26px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
   animation: pulseRing 3s ease-in-out infinite;
   pointer-events: none;
 }
 
-/* ── Texte ─────────────────────────────────────────────── */
+.iconBox {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  background: #FFFFFF;
+  border-radius: 18px;
+  color: #6C3FC8;
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.06),
+    0 12px 28px -10px rgba(15, 8, 38, 0.6);
+}
+
+/* ── Typographie hero ── */
 .title {
   margin: 0 0 10px;
-  font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
-  font-size: 20px;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.022em;
-  line-height: 1.25;
-  color: var(--text-strong, #0F172A);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #FFFFFF;
+  text-wrap: balance;
 }
 
 .message {
-  margin: 0 0 24px;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--text-secondary, #475569);
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.75);
+  text-wrap: pretty;
 }
 
-/* ── Bénéfices ─────────────────────────────────────────── */
+/* ── Body ── */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 28px 26px;
+  background: #FFFFFF;
+  scrollbar-width: thin;
+  scrollbar-color: #D4C8F0 transparent;
+}
+.body::-webkit-scrollbar { width: 4px; }
+.body::-webkit-scrollbar-track { background: transparent; }
+.body::-webkit-scrollbar-thumb {
+  background: #D4C8F0;
+  border-radius: 4px;
+}
+
+/* ── Bénéfices ── */
 .benefits {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 16px 18px;
-  margin-bottom: 26px;
-  background: var(--surface-1, #F8FAFC);
-  border: 1px solid var(--border-subtle, #F1F5F9);
-  border-radius: var(--radius-lg, 10px);
+  gap: 12px;
+  background: #F7F4FD;
+  border: 1px solid #E8E1F8;
+  border-radius: 16px;
 }
 
 .benefit {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--text-primary, #1E293B);
+  gap: 12px;
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.3;
+  color: #17122B;
 }
 
-.benefitCheck {
-  color: var(--brand-violet, #6C3FC8);
+.benefitIcon {
   flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: #6C3FC8;
+  color: #FFFFFF;
+  border-radius: 999px;
 }
 
-/* ── Actions ───────────────────────────────────────────── */
+/* ── Actions ── */
 .actions {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
@@ -146,23 +192,29 @@
 }
 
 .btnGhost {
-  min-height: 44px;
+  height: 48px;
   padding: 0 16px;
   background: transparent;
-  border: 1px solid var(--border-default, #E2E8F0);
-  border-radius: var(--radius-md, 8px);
-  color: var(--text-secondary, #475569);
+  border: 1.5px solid #E4E0F0;
+  border-radius: 99px;
+  color: #17122B;
   font: inherit;
-  font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 .btnGhost:hover {
-  background: var(--surface-2, #F1F5F9);
-  color: var(--text-strong, #0F172A);
-  border-color: var(--border-strong, #CBD5E1);
+  background: #F4EFFE;
+  border-color: #D4C8F0;
+}
+.btnGhost:active {
+  transform: scale(0.97);
+}
+.btnGhost:focus-visible {
+  outline: 3px solid #FF6A1A;
+  outline-offset: 2px;
 }
 
 .btnPrimary {
@@ -170,27 +222,33 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  background: var(--brand-violet, #6C3FC8);
+  height: 48px;
+  padding: 0 20px;
+  background: #6C3FC8;
   border: none;
-  border-radius: var(--radius-md, 8px);
-  color: #fff;
+  border-radius: 99px;
+  color: #FFFFFF;
   font: inherit;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: -0.005em;
-  box-shadow: 0 4px 12px -4px rgba(108, 63, 200, 0.35);
-  transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -8px rgba(108, 63, 200, 0.55);
+  transition: transform 0.2s cubic-bezier(.2,.8,.2,1),
+              box-shadow 0.2s,
+              background 0.15s;
 }
 .btnPrimary:hover {
-  background: var(--brand-violet-deep, #5B2FB8);
-  box-shadow: 0 6px 16px -4px rgba(108, 63, 200, 0.45);
+  background: #5B2FB8;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(108, 63, 200, 0.6);
 }
 .btnPrimary:active {
-  transform: scale(0.98);
+  transform: translateY(0) scale(0.97);
+}
+.btnPrimary:focus-visible {
+  outline: 3px solid #FF6A1A;
+  outline-offset: 2px;
 }
 
 /* ── Mobile ─────────────────────────────────────────────── */
@@ -198,27 +256,29 @@
   .modal {
     width: calc(100% - 24px);
     max-height: calc(100dvh - 24px);
-    border-radius: var(--radius-xl, 14px);
+    border-radius: 20px;
   }
-  .scrollArea { padding: 30px 20px 20px; }
-  .title      { font-size: 18px; }
-  .message    { font-size: 12.5px; margin-bottom: 20px; }
-  .benefits   { padding: 14px 16px; margin-bottom: 22px; gap: 8px; }
-  .benefit    { font-size: 12px; }
-  .iconRing   { width: 54px; height: 54px; }
-  .iconWrap   { margin-bottom: 18px; }
-  .actions {
-    grid-template-columns: 1fr 1.4fr;
-    gap: 8px;
+  .hero {
+    padding: 34px 22px 26px;
   }
-  .btnGhost, .btnPrimary {
-    min-height: 42px;
-    font-size: 12.5px;
-    padding: 0 12px;
+  .body {
+    padding: 20px 22px 22px;
   }
+  .iconWrap { height: 54px; margin-bottom: 16px; }
+  .iconBox { width: 54px; height: 54px; border-radius: 16px; }
+  .iconPulse { width: 68px; height: 68px; border-radius: 22px; }
+  .title { font-size: 20px; }
+  .message { font-size: 13.5px; }
+  .benefits { padding: 14px 16px; gap: 10px; margin-bottom: 18px; }
+  .benefit { font-size: 13px; }
+  .actions { gap: 8px; }
+  .btnGhost, .btnPrimary { height: 46px; font-size: 13.5px; }
 }
 
-/* ── Accessibilité : pas de pulse si l'utilisateur préfère ── */
+/* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .iconRing::before { animation: none; }
+  .iconPulse { animation: none; opacity: 0.3; }
+  .close,
+  .btnGhost,
+  .btnPrimary { transition: none; }
 }

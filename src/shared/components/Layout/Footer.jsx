@@ -97,20 +97,23 @@ export default function Footer() {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap');
+
   .ftr-root {
-    --vx-ink: #0A0A0A;
+    --vx-ink: #140E2B;
     --vx-text-2: #52525B;
     --vx-text-3: #A1A1AA;
-    --vx-line: #E4E4E7;
+    --vx-line: #DDD9E6;
     --vx-line-2: #D4D4D8;
-    --vx-fill: #F4F4F5;
+    --vx-fill: #F0EDF7;
     --vx-card: #FFFFFF;
 
     --ftr-pad: clamp(16px, 4vw, 40px);
     background: var(--vx-card);
     border-top: 1px solid var(--vx-line);
-    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     color: var(--vx-ink);
+    -webkit-font-smoothing: antialiased;
   }
 
   .ftr-container {
@@ -142,11 +145,18 @@ const CSS = `
   .ftr-logo:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 4px; }
   .ftr-logo-img { height: 26px; width: auto; display: block; flex-shrink: 0; filter: brightness(0); }
   .ftr-logo-text {
-    font-size: 15.5px;
-    font-weight: 700;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    font-stretch: 85%;
     letter-spacing: -0.02em;
     line-height: 1.15;
     white-space: nowrap;
+    color: var(--vx-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--vx-ink);
   }
   .ftr-tagline {
     margin: 0;
@@ -162,8 +172,8 @@ const CSS = `
   .ftr-col-title {
     margin: 0;
     font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.012em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
   .ftr-col-line { flex: 1; height: 1px; background: var(--vx-line); }

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useMoney } from '../../../shared/hooks/useMoney'
 import CommissionsAccessDenied from './CommissionsAccessDenied'
+import ConvertPage from './ConvertPage'
+import WithdrawPage from './WithdrawPage'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmtPts = (v) => (Number(v) || 0).toLocaleString('fr-FR')
@@ -10,23 +12,19 @@ const fmtDate = (d) => d
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 const STATUS_CFG = {
-  en_attente: { label: 'En attente', color: '#F59E0B', bg: 'rgba(245,158,11,0.07)', border: 'rgba(245,158,11,0.16)' },
-  valide: { label: 'Validé', color: '#34D399', bg: 'rgba(52,211,153,0.07)', border: 'rgba(52,211,153,0.16)' },
-  refuse: { label: 'Refusé', color: '#F87171', bg: 'rgba(248,113,113,0.07)', border: 'rgba(248,113,113,0.16)' },
-  annule: { label: 'Annulé', color: '#6B7280', bg: 'rgba(107,114,128,0.07)', border: 'rgba(107,114,128,0.16)' },
+  en_attente: { label: 'En attente', color: '#92400E', bg: '#FFFBEB', border: '#FDE68A' },
+  valide:     { label: 'Validé',     color: '#166534', bg: '#F0FDF4', border: '#BBF7D0' },
+  refuse:     { label: 'Refusé',     color: '#991B1B', bg: '#FEF2F2', border: '#FECACA' },
+  annule:     { label: 'Annulé',     color: '#3F3F46', bg: '#F4F4F5', border: '#E4E4E7' },
 }
 
 const StatusBadge = ({ statut }) => {
   const c = STATUS_CFG[statut] || STATUS_CFG.en_attente
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center',
-      padding: '2px 7px', borderRadius: 3,
-      fontSize: 8.5, fontWeight: 700,
-      fontFamily: 'Space Mono, monospace',
-      letterSpacing: '0.08em', textTransform: 'uppercase',
-      color: c.color, background: c.bg, border: `1px solid ${c.border}`,
-    }}>
+    <span
+      className="ws-badge"
+      style={{ color: c.color, background: c.bg, borderColor: c.border }}
+    >
       {c.label}
     </span>
   )
@@ -63,20 +61,16 @@ const IconCheck = ({ size = 11 }) => (
     <path d="M5 13l4 4L19 7" />
   </svg>
 )
+const IconExternal = ({ size = 11 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+    <polyline points="15 3 21 3 21 9" />
+    <line x1="10" y1="14" x2="21" y2="3" />
+  </svg>
+)
 
 // ─── Transaction row ──────────────────────────────────────────────────────────
-const TX_ICON_CFG = {
-  conversion: { bg: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.15)', color: '#A78BFA' },
-  commission: { bg: 'rgba(52,211,153,0.08)', border: 'rgba(52,211,153,0.15)', color: '#34D399' },
-  retrait: { bg: 'rgba(43,111,232,0.08)', border: 'rgba(43,111,232,0.15)', color: '#60A5FA' },
-  bonus: { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.15)', color: '#F59E0B' },
-}
-
-// fmtAgc  : montant USD → string AGC (pour les conversions)
-// fmtFiat : montant USD → string XOF/USD selon toggle (pour le reste)
 const TxRow = ({ tx, type, fmtAgc, fmtFiat }) => {
-  const cfg = TX_ICON_CFG[type] || TX_ICON_CFG.retrait
-
   const label = (() => {
     switch (type) {
       case 'conversion':
@@ -95,7 +89,7 @@ const TxRow = ({ tx, type, fmtAgc, fmtFiat }) => {
   return (
     <div className="ws-tx-row">
       <div className="ws-tx-left">
-        <div className="ws-tx-icon" style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color }}>
+        <div className="ws-tx-icon">
           {type === 'conversion' && <IconConvert />}
           {type === 'commission' && <IconCommission />}
           {(type === 'retrait' || type === 'bonus') && <IconWithdraw />}
@@ -110,219 +104,17 @@ const TxRow = ({ tx, type, fmtAgc, fmtFiat }) => {
   )
 }
 
-// ─── Wallet stat strip ────────────────────────────────────────────────────────
+// ─── Stat strip ───────────────────────────────────────────────────────────────
 const StatStrip = ({ items }) => (
   <div className="ws-strip">
     {items.map((item, i) => (
-      <div key={i} className="ws-strip-item" style={{ '--a': item.accent }}>
+      <div key={i} className="ws-strip-item">
         <span className="ws-strip-label">{item.label}</span>
         <span className="ws-strip-value">{item.value}</span>
       </div>
     ))}
   </div>
 )
-
-// ─── Convert Modal (AGC exclusif) ─────────────────────────────────────────────
-function ConvertModal({ userPoints, onConfirm, onClose, loading, error }) {
-  const { formatAs } = useMoney()
-  const [points, setPoints] = useState('')
-  const parsed = parseInt(points) || 0
-  const insufficient = parsed > userPoints
-  const belowMin = parsed > 0 && parsed < 10
-
-  // 1 pt = 1 AGC → on affiche en AGC
-  const received = formatAs(parsed, 'points', 'AGC')
-
-  return (
-    <div className="ws-overlay" onClick={() => !loading && onClose()}>
-      <div className="ws-modal" onClick={e => e.stopPropagation()}>
-
-        <div className="ws-modal-head">
-          <div className="ws-modal-icon" style={{ '--mc': '#A78BFA', '--mb': 'rgba(167,139,250,0.12)' }}>
-            <IconConvert size={17} />
-          </div>
-          <div>
-            <h3 className="ws-modal-title">Convertir des points en AGC</h3>
-            <p className="ws-modal-sub">
-              1 pt = 1 AGC · Solde : {fmtPts(userPoints)} pts
-            </p>
-          </div>
-        </div>
-
-        <div className="ws-modal-body">
-          <div className="ws-modal-field">
-            <label className="ws-modal-field-label">Points à convertir</label>
-            <input
-              type="number"
-              className="ws-modal-input"
-              placeholder="Minimum 10 pts"
-              value={points}
-              min={10}
-              max={userPoints}
-              onChange={e => setPoints(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <div className="ws-modal-preview">
-            <span className="ws-modal-preview-label">Vous recevrez</span>
-            <span className="ws-modal-preview-value" style={{ color: '#34D399' }}>
-              {received.formatted}
-            </span>
-          </div>
-        </div>
-
-        {(error || insufficient || belowMin) && (
-          <div className="ws-modal-error">
-            {insufficient ? 'Solde de points insuffisant'
-              : belowMin ? 'Minimum 10 points'
-                : error}
-          </div>
-        )}
-
-        <div className="ws-modal-actions">
-          <button className="ws-btn-ghost" onClick={onClose} disabled={loading}>Annuler</button>
-          <button
-            className="ws-btn-primary"
-            style={{ '--pb': 'linear-gradient(130deg,#6C3FC8,#2B6FE8)', '--ps': 'rgba(108,63,200,0.35)' }}
-            onClick={() => onConfirm(parsed)}
-            disabled={loading || parsed < 10 || insufficient}
-          >
-            {loading
-              ? <><div className="ws-loader" /> Conversion…</>
-              : <>Convertir {parsed > 0 ? `· ${fmtPts(parsed)} pts` : ''}</>
-            }
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Withdraw Modal (FIAT : XOF ou USD) ───────────────────────────────────────
-function WithdrawModal({
-  soldeCommissions, soldePoints, pointsDebloque,
-  minUsd, activeFiatCurrency,
-  onConfirm, onClose, loading, error,
-}) {
-  const { formatAs } = useMoney()
-  const [source, setSource] = useState('commission')
-  const [amount, setAmount] = useState('')
-
-  // Fiat pour les commissions (XOF/USD)
-  const fmtFiat = (v) => formatAs(v, 'usd', activeFiatCurrency).formatted
-  // AGC pour les points (wallet AGC)
-  const fmtAgc  = (v) => formatAs(v, 'usd', 'AGC').formatted
-
-  const solde = source === 'commission' ? soldeCommissions : soldePoints
-  const parsed = parseFloat(amount) || 0
-  const insufficient = parsed > solde
-  const belowMin = parsed > 0 && parsed < minUsd
-  const pointsBlocked = source === 'points' && !pointsDebloque
-
-  const srcCfg = {
-    commission: { color: '#34D399', accent: 'rgba(52,211,153,0.12)' },
-    points: { color: '#A78BFA', accent: 'rgba(167,139,250,0.12)' },
-  }
-  const sc = srcCfg[source]
-
-  return (
-    <div className="ws-overlay" onClick={() => !loading && onClose()}>
-      <div className="ws-modal" onClick={e => e.stopPropagation()}>
-
-        <div className="ws-modal-head">
-          <div className="ws-modal-icon" style={{ '--mc': sc.color, '--mb': sc.accent }}>
-            <IconWithdraw size={17} />
-          </div>
-          <div>
-            <h3 className="ws-modal-title">Demander un retrait</h3>
-            <p className="ws-modal-sub">Minimum {fmtFiat(minUsd)} · Choisissez la source</p>
-          </div>
-        </div>
-
-        <div className="ws-source-grid">
-          {[
-            { key: 'commission', label: 'Commissions', solde: soldeCommissions, color: '#34D399', locked: false },
-            { key: 'points', label: 'Points AGC', solde: soldePoints, color: '#A78BFA', locked: !pointsDebloque },
-          ].map(opt => (
-            <button
-              key={opt.key}
-              className={`ws-source-opt ${source === opt.key ? 'ws-source-opt--active' : ''} ${opt.locked ? 'ws-source-opt--locked' : ''}`}
-              style={{ '--sc': opt.color }}
-              onClick={() => { if (!opt.locked) { setSource(opt.key); setAmount('') } }}
-              disabled={opt.locked}
-            >
-              <span className="ws-source-opt-label">{opt.label}</span>
-              <span className="ws-source-opt-value" style={{ color: opt.locked ? 'rgba(255,255,255,0.2)' : opt.color }}>
-                {opt.key === 'commission' ? fmtFiat(opt.solde) : fmtAgc(opt.solde)}
-              </span>
-              {opt.locked && (
-                <span className="ws-source-opt-lock">
-                  <IconLock size={9} /> Verrouillé
-                </span>
-              )}
-              {!opt.locked && source === opt.key && (
-                <span className="ws-source-opt-check" style={{ color: opt.color }}>
-                  <IconCheck size={10} />
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="ws-modal-body">
-          <div className="ws-modal-field">
-            <label className="ws-modal-field-label">
-              Montant à retirer ({activeFiatCurrency})
-            </label>
-            <input
-              type="number"
-              className="ws-modal-input"
-              placeholder={`Min. ${fmtFiat(minUsd)}`}
-              value={amount}
-              min={minUsd}
-              max={solde}
-              step="0.01"
-              onChange={e => setAmount(e.target.value)}
-              disabled={pointsBlocked}
-            />
-          </div>
-          <div className="ws-modal-preview">
-            <span className="ws-modal-preview-label">Solde après retrait</span>
-            <span className="ws-modal-preview-value">{fmtFiat(Math.max(0, solde - parsed))}</span>
-          </div>
-        </div>
-
-        {(error || insufficient || belowMin) && (
-          <div className="ws-modal-error">
-            {insufficient ? 'Solde insuffisant'
-              : belowMin ? `Minimum ${fmtFiat(minUsd)}`
-                : error}
-          </div>
-        )}
-
-        <div className="ws-modal-actions">
-          <button className="ws-btn-ghost" onClick={onClose} disabled={loading}>Annuler</button>
-          <button
-            className="ws-btn-primary"
-            style={{
-              '--pb': source === 'commission'
-                ? 'linear-gradient(130deg,#059669,#2B6FE8)'
-                : 'linear-gradient(130deg,#6C3FC8,#2B6FE8)',
-              '--ps': source === 'commission' ? 'rgba(5,150,105,0.3)' : 'rgba(108,63,200,0.3)',
-            }}
-            onClick={() => onConfirm(parsed, source)}
-            disabled={loading || insufficient || belowMin || parsed <= 0 || pointsBlocked}
-          >
-            {loading
-              ? <><div className="ws-loader" /> Traitement…</>
-              : <>Retirer {parsed > 0 ? fmtFiat(parsed) : ''}</>
-            }
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // ─── WalletSummary ────────────────────────────────────────────────────────────
 export default function WalletSummary({
@@ -333,7 +125,6 @@ export default function WalletSummary({
 }) {
   const { mode, formatAs } = useMoney()
 
-  // Devise FIAT par défaut : suit le mode global (XOF ou USD), sinon XOF
   const [activeFiatCurrency, setActiveFiatCurrency] = useState(
     mode === 'XOF' || mode === 'USD' ? mode : 'XOF'
   )
@@ -341,17 +132,56 @@ export default function WalletSummary({
     if (mode === 'XOF' || mode === 'USD') setActiveFiatCurrency(mode)
   }, [mode])
 
-  const [showConvert, setShowConvert] = useState(false)
+  const [showConvert, setShowConvert]   = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
-  const [histTab, setHistTab] = useState('all')
+  const [histTab, setHistTab]           = useState('all')
+  const [filterLoading, setFilterLoading] = useState(false)
 
-  // Wallet AGC : toujours AGC
-  const fmtAgc = (v) => formatAs(v, 'usd', 'AGC').formatted
-  // Wallet FIAT : XOF ou USD selon toggle
+  // ── Busy local : garantit un spinner minimum ~800 ms ──
+  const [busyConvert, setBusyConvert]   = useState(false)
+  const [busyWithdraw, setBusyWithdraw] = useState(false)
+
+  const fmtAgc  = (v) => formatAs(v, 'usd', 'AGC').formatted
   const fmtFiat = (v) => formatAs(v, 'usd', activeFiatCurrency).formatted
 
-  const handleConvert = async (pts) => { const r = await onConvert(pts); if (r.success) setShowConvert(false) }
-  const handleWithdraw = async (amt, src) => { const r = await onWithdraw(amt, src); if (r.success) setShowWithdraw(false) }
+  const handleConvert = async (pts) => {
+    if (busyConvert) return
+    setBusyConvert(true)
+    const start = Date.now()
+    try {
+      const r = await onConvert(pts)
+      const elapsed = Date.now() - start
+      const remaining = Math.max(0, 800 - elapsed)
+      if (remaining > 0) await new Promise(res => setTimeout(res, remaining))
+      setBusyConvert(false)
+      if (r?.success) setShowConvert(false)
+    } catch {
+      setBusyConvert(false)
+    }
+  }
+
+  const handleWithdraw = async (amt, src) => {
+    if (busyWithdraw) return
+    setBusyWithdraw(true)
+    const start = Date.now()
+    try {
+      const r = await onWithdraw(amt, src)
+      const elapsed = Date.now() - start
+      const remaining = Math.max(0, 800 - elapsed)
+      if (remaining > 0) await new Promise(res => setTimeout(res, remaining))
+      setBusyWithdraw(false)
+      if (r?.success) setShowWithdraw(false)
+    } catch {
+      setBusyWithdraw(false)
+    }
+  }
+
+  const handleTabChange = (key) => {
+    if (key === histTab) return
+    setFilterLoading(true)
+    setHistTab(key)
+    setTimeout(() => setFilterLoading(false), 280)
+  }
 
   const allTx = [
     ...conversions.map(t => ({ ...t, _type: 'conversion' })),
@@ -361,7 +191,6 @@ export default function WalletSummary({
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 
   const filteredTx = histTab === 'all' ? allTx : allTx.filter(t => t._type === histTab)
-
   const canWithdraw = stats.has_unlock_product && stats.total_retirable_now > 0
 
   return (
@@ -369,11 +198,11 @@ export default function WalletSummary({
       <style>{CSS}</style>
       <div className="ws-root">
 
-        {/* ── Wallet AGC (ex-Crypto) — pas de toggle ── */}
-        <div className="ws-card ws-card--points">
+        {/* ── Wallet AGC ── */}
+        <div className="ws-card">
           <div className="ws-card-header">
             <div className="ws-card-header-left">
-              <div className="ws-card-tag" style={{ '--ct': '#A78BFA', '--cb': 'rgba(167,139,250,0.1)' }}>
+              <div className="ws-card-tag">
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
@@ -389,13 +218,13 @@ export default function WalletSummary({
             </div>
           </div>
           <StatStrip items={[
-            { label: 'Total converti', value: fmtAgc(stats.total_converti_usd), accent: '#A78BFA' },
-            { label: 'Total retiré', value: fmtAgc(stats.total_retire_points), accent: '#F59E0B' },
-            { label: 'Solde', value: fmtAgc(stats.solde_points_usd), accent: '#34D399' },
+            { label: 'Total converti', value: fmtAgc(stats.total_converti_usd) },
+            { label: 'Total retiré',   value: fmtAgc(stats.total_retire_points) },
+            { label: 'Solde',          value: fmtAgc(stats.solde_points_usd) },
           ]} />
         </div>
 
-        {/* ── Wallet FIAT — toggle XOF/USD dans son header ── */}
+        {/* ── Wallet FIAT ── */}
         {!stats.has_unlock_product ? (
           <CommissionsAccessDenied
             criteriaLabel="Critère principal :"
@@ -403,10 +232,10 @@ export default function WalletSummary({
             onUnlock={() => {}}
           />
         ) : (
-          <div className="ws-card ws-card--commissions">
+          <div className="ws-card">
             <div className="ws-card-header">
               <div className="ws-card-header-left">
-                <div className="ws-card-tag" style={{ '--ct': '#34D399', '--cb': 'rgba(52,211,153,0.1)' }}>
+                <div className="ws-card-tag">
                   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <line x1="12" y1="1" x2="12" y2="23" />
                     <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
@@ -417,10 +246,12 @@ export default function WalletSummary({
               </div>
 
               <div className="ws-card-header-right">
-                <div className="ws-fiat-toggle">
+                <div className="ws-fiat-toggle" role="tablist" aria-label="Devise d'affichage">
                   {['XOF', 'USD'].map(c => (
                     <button
                       key={c}
+                      role="tab"
+                      aria-selected={activeFiatCurrency === c}
                       className={`ws-fiat-btn ${activeFiatCurrency === c ? 'ws-fiat-btn--active' : ''}`}
                       onClick={() => setActiveFiatCurrency(c)}
                     >
@@ -434,21 +265,26 @@ export default function WalletSummary({
               </div>
             </div>
             <StatStrip items={[
-              { label: 'Total gagné', value: fmtFiat(stats.total_commissions_usd), accent: '#2B6FE8' },
-              { label: 'Total retiré', value: fmtFiat(stats.commissions_retirees), accent: '#F59E0B' },
-              { label: 'Solde', value: fmtFiat(stats.solde_commissions_usd), accent: '#34D399' },
+              { label: 'Total gagné', value: fmtFiat(stats.total_commissions_usd) },
+              { label: 'Total retiré', value: fmtFiat(stats.commissions_retirees) },
+              { label: 'Solde',        value: fmtFiat(stats.solde_commissions_usd) },
             ]} />
           </div>
         )}
 
         {/* ── Actions ── */}
         <div className="ws-actions">
-          <button className="ws-action-btn ws-action-btn--convert" onClick={() => setShowConvert(true)}>
+          <button
+            type="button"
+            className="ws-action-btn ws-action-btn--primary"
+            onClick={() => setShowConvert(true)}
+          >
             <IconConvert size={13} />
             Convertir des points en AGC
           </button>
           <button
-            className="ws-action-btn ws-action-btn--withdraw"
+            type="button"
+            className="ws-action-btn ws-action-btn--ghost"
             onClick={() => setShowWithdraw(true)}
             disabled={!canWithdraw}
           >
@@ -464,15 +300,16 @@ export default function WalletSummary({
               <span className="ws-history-title">Historique</span>
               <div className="ws-hist-tabs">
                 {[
-                  { key: 'all', label: 'Tout' },
+                  { key: 'all',        label: 'Tout' },
                   { key: 'commission', label: 'Commissions' },
                   { key: 'conversion', label: 'Conversions' },
-                  { key: 'retrait', label: 'Retraits' },
+                  { key: 'retrait',    label: 'Retraits' },
                 ].map(t => (
                   <button
                     key={t.key}
+                    type="button"
                     className={`ws-hist-tab ${histTab === t.key ? 'ws-hist-tab--active' : ''}`}
-                    onClick={() => setHistTab(t.key)}
+                    onClick={() => handleTabChange(t.key)}
                   >
                     {t.label}
                   </button>
@@ -480,7 +317,12 @@ export default function WalletSummary({
               </div>
             </div>
 
-            {filteredTx.length === 0 ? (
+            {filterLoading ? (
+              <div className="ws-list-spinner" role="status" aria-live="polite">
+                <span className="ws-spinner" aria-hidden="true" />
+                <span className="ws-sr">Chargement…</span>
+              </div>
+            ) : filteredTx.length === 0 ? (
               <div className="ws-history-empty">Aucune transaction dans cette catégorie</div>
             ) : (
               <div className="ws-history-list">
@@ -489,24 +331,30 @@ export default function WalletSummary({
                 ))}
               </div>
             )}
+
+            <div className="ws-history-foot">
+              <a href="/gains/historique" className="ws-history-link">
+                Voir toute l'historique
+                <IconExternal size={11} />
+              </a>
+            </div>
           </div>
         )}
 
       </div>
 
-      {/* ── Modals ── */}
       {showConvert && (
-        <ConvertModal
+        <ConvertPage
           userPoints={userPoints}
           onConfirm={handleConvert}
           onClose={() => setShowConvert(false)}
-          loading={converting}
+          loading={busyConvert || converting}
           error={convertError}
         />
       )}
 
       {showWithdraw && (
-        <WithdrawModal
+        <WithdrawPage
           soldeCommissions={stats.solde_commissions_usd}
           soldePoints={stats.solde_points_usd}
           pointsDebloque={stats.points_retrait_debloque}
@@ -514,7 +362,7 @@ export default function WalletSummary({
           activeFiatCurrency={activeFiatCurrency}
           onConfirm={handleWithdraw}
           onClose={() => setShowWithdraw(false)}
-          loading={withdrawing}
+          loading={busyWithdraw || withdrawing}
           error={withdrawError}
         />
       )}
@@ -524,301 +372,322 @@ export default function WalletSummary({
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;500;600;700;800&display=swap');
+  @keyframes ws-up   { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes ws-spin { to { transform: rotate(360deg); } }
 
-  @keyframes ws-up   { from{opacity:0;transform:translateY(6px)}  to{opacity:1;transform:translateY(0)} }
-  @keyframes ws-in   { from{opacity:0;transform:scale(0.97)}       to{opacity:1;transform:scale(1)} }
-  @keyframes ws-spin { to{transform:rotate(360deg)} }
-
-  /* ── Root ── */
   .ws-root {
+    --ink:       #0A0A0A;
+    --ink-2:     #52525B;
+    --ink-3:     #A1A1AA;
+    --line:      #E4E4E7;
+    --line-2:    #D4D4D8;
+    --fill:      #F4F4F5;
+    --fill-2:    #FAFAFA;
+    --card:      #FFFFFF;
+    --mono:      var(--font-mono, 'Space Mono', ui-monospace, monospace);
+
+    --elev-1: 0 1px 2px rgba(10, 10, 10, 0.04), 0 2px 6px -2px rgba(10, 10, 10, 0.04);
+    --elev-2: 0 1px 2px rgba(10, 10, 10, 0.05), 0 6px 16px -4px rgba(10, 10, 10, 0.08);
+
+    --ok-bg:      #14532D;
+    --ok-bg-2:    #166534;
+    --ok-fg:      #86EFAC;
+    --warn-bg:    #78350F;
+    --warn-bg-2:  #92400E;
+    --warn-fg:    #FDE68A;
+
+    color-scheme: light;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    font-family: 'Bricolage Grotesque', sans-serif;
-    animation: ws-up 0.35s ease both;
+    animation: ws-up 0.3s ease backwards;
   }
+  .ws-root, .ws-root *, .ws-root *::before, .ws-root *::after { box-sizing: border-box; }
 
-  /* ── Wallet cards ── */
-  .ws-card {
-    border-radius: 16px;
+  .ws-sr {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.07);
-    transition: border-color 0.25s;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
 
-  .ws-card--points      { border-color: rgba(167,139,250,0.15); }
-  .ws-card--commissions { border-color: rgba(52,211,153,0.13); }
-
-  .ws-card:hover { border-color: rgba(255,255,255,0.12); }
+  .ws-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--elev-1);
+    transition: box-shadow 200ms ease, border-color 200ms ease;
+  }
+  .ws-card:hover {
+    box-shadow: var(--elev-2);
+    border-color: var(--line-2);
+  }
 
   .ws-card-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px 12px;
-    background: rgba(12,9,24,0.9);
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
     gap: 10px;
     flex-wrap: wrap;
   }
-
-  .ws-card-header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .ws-card-header-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-left: auto;
-  }
+  .ws-card-header-left  { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ws-card-header-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
   .ws-card-tag {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    font-size: 9px;
-    font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.1em;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--ct);
-    background: var(--cb);
-    border: 1px solid color-mix(in srgb, var(--ct) 25%, transparent);
-    border-radius: 4px;
+    color: var(--ink-2);
+    background: var(--fill);
+    border: 1px solid var(--line);
+    border-radius: 5px;
     padding: 3px 7px;
     flex-shrink: 0;
   }
-
   .ws-card-title {
+    margin: 0;
     font-size: 14px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -0.025em;
-    line-height: 1;
+    font-weight: 650;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+    line-height: 1.1;
   }
 
-  /* Lock / unlock badge */
   .ws-lock-badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 10px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.04em;
+    font-size: 10.5px;
+    font-weight: 650;
+    font-family: var(--mono);
+    letter-spacing: 0.03em;
     padding: 4px 10px;
     border-radius: 100px;
     white-space: nowrap;
     flex-shrink: 0;
+    border: 1px solid transparent;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 1px 2px rgba(10, 10, 10, 0.10);
   }
+  .ws-lock-badge--ok     { color: var(--ok-fg);   background: var(--ok-bg);   border-color: var(--ok-bg-2); }
+  .ws-lock-badge--locked { color: var(--warn-fg); background: var(--warn-bg); border-color: var(--warn-bg-2); }
 
-  .ws-lock-badge--ok {
-    color: #34D399;
-    background: rgba(52,211,153,0.07);
-    border: 1px solid rgba(52,211,153,0.15);
-  }
-
-  .ws-lock-badge--locked {
-    color: #F59E0B;
-    background: rgba(245,158,11,0.07);
-    border: 1px solid rgba(245,158,11,0.15);
-  }
-
-  /* Toggle XOF/USD du Wallet FIAT */
   .ws-fiat-toggle {
     display: inline-flex;
     gap: 2px;
     padding: 2px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 8px;
+    background: var(--fill);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    box-shadow: inset 0 1px 2px rgba(10, 10, 10, 0.04);
   }
   .ws-fiat-btn {
-    padding: 3px 10px;
+    padding: 3px 9px;
     font-size: 9.5px;
     font-weight: 700;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.08em;
-    color: rgba(255,255,255,0.35);
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 5px;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background 150ms, color 150ms, box-shadow 150ms;
   }
-  .ws-fiat-btn:hover { color: rgba(255,255,255,0.7); }
+  .ws-fiat-btn:hover { color: var(--ink); }
   .ws-fiat-btn--active {
-    color: #fff;
-    background: rgba(52,211,153,0.15);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    color: var(--ink);
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(10, 10, 10, 0.10), 0 0 0 1px rgba(10, 10, 10, 0.02);
   }
+  .ws-fiat-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-  /* Stat strip inside card */
   .ws-strip {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    background: #0A0714;
+    background: var(--fill);
   }
-
-  .ws-strip-item {
-    padding: 16px 18px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .ws-strip-item:not(:last-child) {
-    border-right: 1px solid rgba(255,255,255,0.04);
-  }
-
-  .ws-strip-item::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 2px;
-    background: var(--a);
-    opacity: 0.22;
-  }
+  .ws-strip-item { padding: 16px 18px; }
+  .ws-strip-item:not(:last-child) { border-right: 1px solid var(--line); }
 
   .ws-strip-label {
     display: block;
-    font-size: 9.5px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.07em;
+    font-size: 10px;
+    font-weight: 500;
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.22);
+    color: var(--ink-2);
     margin-bottom: 8px;
   }
-
   .ws-strip-value {
     display: block;
-    font-size: clamp(16px, 2.5vw, 22px);
-    font-weight: 800;
-    color: var(--a);
-    letter-spacing: -0.04em;
+    font-size: clamp(16px, 2.2vw, 20px);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    letter-spacing: -0.025em;
     line-height: 1;
   }
 
-  /* ── Actions ── */
-  .ws-actions {
-    display: flex;
-    gap: 9px;
-    flex-wrap: wrap;
-  }
+  .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   .ws-action-btn {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-family: 'Bricolage Grotesque', sans-serif;
+    padding: 10px 15px;
+    border-radius: 9px;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.16s, box-shadow 0.2s, opacity 0.16s;
-    border: none;
     white-space: nowrap;
+    transition: background 150ms, border-color 150ms, color 150ms, transform 120ms,
+                opacity 120ms, box-shadow 200ms;
+    border: 1px solid transparent;
   }
-
   .ws-action-btn:hover:not(:disabled) { transform: translateY(-1px); }
-  .ws-action-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+  .ws-action-btn:active:not(:disabled) { transform: scale(0.98); }
+  .ws-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ws-action-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-  .ws-action-btn--convert {
-    background: linear-gradient(130deg, #5B2FB5, #2457C5);
-    color: #fff;
-    box-shadow: 0 2px 12px rgba(108,63,200,0.2);
+  .ws-action-btn--primary {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+    box-shadow: 0 1px 2px rgba(10, 10, 10, 0.12);
   }
-  .ws-action-btn--convert:hover:not(:disabled) {
-    box-shadow: 0 6px 22px rgba(108,63,200,0.38);
-  }
-
-  .ws-action-btn--withdraw {
-    background: rgba(52,211,153,0.07);
-    border: 1px solid rgba(52,211,153,0.18);
-    color: #34D399;
-  }
-  .ws-action-btn--withdraw:hover:not(:disabled) {
-    background: rgba(52,211,153,0.12);
-    border-color: rgba(52,211,153,0.3);
+  .ws-action-btn--primary:hover:not(:disabled) {
+    background: #27272A;
+    border-color: #27272A;
+    box-shadow: 0 4px 12px -2px rgba(10, 10, 10, 0.18);
   }
 
-  /* ── History ── */
+  .ws-action-btn--ghost {
+    background: var(--card);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: var(--elev-1);
+  }
+  .ws-action-btn--ghost:hover:not(:disabled) {
+    background: var(--fill-2);
+    border-color: var(--line-2);
+    box-shadow: var(--elev-2);
+  }
+
   .ws-history {
-    background: #080613;
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
     overflow: hidden;
+    box-shadow: var(--elev-1);
   }
-
   .ws-history-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px 12px;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
     flex-wrap: wrap;
     gap: 10px;
   }
-
   .ws-history-title {
     font-size: 13px;
-    font-weight: 700;
-    color: #fff;
+    font-weight: 650;
+    color: var(--ink);
     letter-spacing: -0.01em;
   }
 
-  .ws-hist-tabs {
-    display: flex;
-    gap: 3px;
-  }
-
+  .ws-hist-tabs { display: flex; gap: 2px; }
   .ws-hist-tab {
     padding: 4px 10px;
-    border-radius: 5px;
-    font-size: 10px;
+    border-radius: 6px;
+    font-size: 11px;
     font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.25);
+    font-family: var(--mono);
+    color: var(--ink-2);
     background: transparent;
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background 150ms, color 150ms;
     white-space: nowrap;
   }
+  .ws-hist-tab:hover { color: var(--ink); background: var(--fill); }
+  .ws-hist-tab--active { color: var(--ink); background: var(--fill); }
+  .ws-hist-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-  .ws-hist-tab:hover { color: rgba(255,255,255,0.5); }
-
-  .ws-hist-tab--active {
-    color: #fff;
-    background: rgba(255,255,255,0.06);
-    border-color: rgba(255,255,255,0.09);
-  }
-
-  .ws-history-list { padding: 4px 0; }
-
+  .ws-history-list { padding: 2px 0; }
   .ws-history-empty {
-    padding: 24px;
+    padding: 28px;
     text-align: center;
-    font-size: 11.5px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.15);
+    font-size: 12px;
+    color: var(--ink-3);
   }
 
-  /* ── Tx row ── */
+  .ws-list-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 42px 0;
+  }
+  .ws-spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid var(--line);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: ws-spin 0.65s linear infinite;
+  }
+
+  .ws-history-foot {
+    padding: 14px 18px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+  }
+  .ws-history-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--ink-3);
+    transition: text-decoration-color 150ms, color 150ms;
+  }
+  .ws-history-link:hover { text-decoration-color: var(--ink); }
+  .ws-history-link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  .ws-history-link svg { color: var(--ink-2); flex-shrink: 0; }
+
   .ws-tx-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 18px;
+    padding: 11px 18px;
     gap: 12px;
-    transition: background 0.13s;
+    transition: background 130ms;
   }
-  .ws-tx-row:hover { background: rgba(255,255,255,0.018); }
+  .ws-tx-row:hover { background: var(--fill-2); }
+  .ws-tx-row:not(:last-child) { border-bottom: 1px solid rgba(228, 228, 231, 0.7); }
 
   .ws-tx-left {
     display: flex;
@@ -827,310 +696,69 @@ const CSS = `
     min-width: 0;
     flex: 1;
   }
-
   .ws-tx-icon {
     width: 30px; height: 30px;
     min-width: 30px;
     border-radius: 7px;
     display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    background: var(--fill);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
   }
-
   .ws-tx-info { min-width: 0; }
-
   .ws-tx-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255,255,255,0.7);
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 550;
+    color: var(--ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 280px;
-    margin-bottom: 2px;
   }
-
   .ws-tx-date {
-    font-size: 9.5px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.16);
-    letter-spacing: 0.02em;
-  }
-
-  /* ── Modal overlay ── */
-  .ws-overlay {
-    position: fixed; inset: 0;
-    background: rgba(4,2,12,0.88);
-    backdrop-filter: blur(8px);
-    z-index: 300;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    animation: ws-up 0.18s ease;
-  }
-
-  .ws-modal {
-    background: #0D0A1E;
-    border: 1px solid rgba(108,63,200,0.18);
-    border-radius: 18px;
-    padding: 24px;
-    width: 100%;
-    max-width: 400px;
-    box-shadow: 0 32px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.03);
-    animation: ws-in 0.22s ease;
-  }
-
-  .ws-modal-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 13px;
-    margin-bottom: 20px;
-  }
-
-  .ws-modal-icon {
-    width: 38px; height: 38px; min-width: 38px;
-    background: var(--mb);
-    border: 1px solid color-mix(in srgb, var(--mc) 22%, transparent);
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--mc);
-  }
-
-  .ws-modal-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: #F2EEF8;
-    letter-spacing: -0.025em;
-    margin-bottom: 3px;
-  }
-
-  .ws-modal-sub {
+    margin: 2px 0 0;
     font-size: 10.5px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(242,238,248,0.28);
-    letter-spacing: 0.02em;
-    line-height: 1.4;
+    color: var(--ink-3);
   }
 
-  /* Source selector */
-  .ws-source-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-
-  .ws-source-opt {
-    position: relative;
-    padding: 11px 13px;
-    background: rgba(255,255,255,0.02);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 10px;
-    text-align: left;
-    cursor: pointer;
-    transition: all 0.18s;
-    overflow: hidden;
-  }
-
-  .ws-source-opt:not(:disabled):hover {
-    background: rgba(255,255,255,0.04);
-    border-color: color-mix(in srgb, var(--sc) 30%, transparent);
-  }
-
-  .ws-source-opt--active {
-    background: color-mix(in srgb, var(--sc) 8%, transparent) !important;
-    border-color: color-mix(in srgb, var(--sc) 35%, transparent) !important;
-  }
-
-  .ws-source-opt--locked { opacity: 0.4; cursor: not-allowed; }
-
-  .ws-source-opt-label {
-    display: block;
-    font-size: 10px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.3);
-    margin-bottom: 5px;
-  }
-
-  .ws-source-opt-value {
-    display: block;
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-
-  .ws-source-opt-lock {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 9px;
-    font-family: 'Space Mono', monospace;
-    color: rgba(255,255,255,0.18);
-    margin-top: 5px;
-  }
-
-  .ws-source-opt-check {
-    position: absolute;
-    top: 8px; right: 8px;
-  }
-
-  /* Modal body */
-  .ws-modal-body {
-    background: rgba(255,255,255,0.018);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .ws-modal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-
-  .ws-modal-field-label {
-    font-size: 10px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: rgba(242,238,248,0.22);
-  }
-
-  .ws-modal-input {
-    width: 100%;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 8px;
-    padding: 10px 13px;
-    font-family: 'Space Mono', monospace;
-    font-size: 15px;
-    font-weight: 700;
-    color: #F2EEF8;
-    outline: none;
-    transition: border-color 0.18s, background 0.18s;
-  }
-  .ws-modal-input:focus {
-    border-color: rgba(108,63,200,0.45);
-    background: rgba(108,63,200,0.05);
-  }
-  .ws-modal-input::placeholder { color: rgba(242,238,248,0.18); font-weight: 400; }
-  .ws-modal-input:disabled { opacity: 0.35; cursor: not-allowed; }
-
-  .ws-modal-preview {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 2px;
-  }
-
-  .ws-modal-preview-label {
-    font-size: 10px;
-    font-weight: 600;
-    font-family: 'Space Mono', monospace;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgba(242,238,248,0.22);
-  }
-
-  .ws-modal-preview-value {
-    font-family: 'Space Mono', monospace;
-    font-size: 14px;
-    font-weight: 700;
-    color: rgba(242,238,248,0.55);
-  }
-
-  .ws-modal-error {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 12px;
-    background: rgba(248,113,113,0.06);
-    border: 1px solid rgba(248,113,113,0.15);
-    border-radius: 8px;
-    font-size: 11.5px;
-    color: rgba(248,113,113,0.85);
-    font-family: 'Space Mono', monospace;
-    margin-bottom: 12px;
-  }
-
-  /* Modal actions */
-  .ws-modal-actions {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-  }
-
-  .ws-btn-ghost {
-    padding: 9px 15px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 8px;
-    font-family: 'Bricolage Grotesque', sans-serif;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: rgba(242,238,248,0.35);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .ws-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.07); color: #F2EEF8; }
-  .ws-btn-ghost:disabled { opacity: 0.35; cursor: not-allowed; }
-
-  .ws-btn-primary {
+  .ws-badge {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 9px 18px;
-    background: var(--pb);
-    border: none;
-    border-radius: 8px;
-    font-family: 'Bricolage Grotesque', sans-serif;
-    font-size: 12.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid;
+    font-size: 9.5px;
     font-weight: 700;
-    color: #fff;
-    cursor: pointer;
-    transition: transform 0.16s, box-shadow 0.2s, opacity 0.16s;
-  }
-  .ws-btn-primary:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 22px var(--ps);
-  }
-  .ws-btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-
-  .ws-loader {
-    width: 12px; height: 12px;
-    border: 1.5px solid rgba(255,255,255,0.22);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: ws-spin 0.7s linear infinite;
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  /* ── Responsive ── */
   @media (max-width: 640px) {
-    .ws-card-header { padding: 12px 14px 10px; }
+    .ws-card-header { padding: 12px 14px; }
     .ws-card-header-right { width: 100%; margin-left: 0; justify-content: space-between; }
-    .ws-strip-item  { padding: 13px 14px; }
-    .ws-strip-value { font-size: 16px; }
-    .ws-history-head { padding: 12px 14px 10px; }
-    .ws-tx-row { padding: 9px 14px; }
+    .ws-strip-item { padding: 14px 14px; }
+    .ws-history-head { padding: 12px 14px; }
+    .ws-tx-row { padding: 11px 14px; }
     .ws-hist-tabs { overflow-x: auto; scrollbar-width: none; }
     .ws-hist-tabs::-webkit-scrollbar { display: none; }
     .ws-actions { flex-direction: column; }
     .ws-action-btn { width: 100%; justify-content: center; }
+    .ws-history-foot { padding: 12px 14px; }
   }
-
   @media (max-width: 400px) {
     .ws-strip { grid-template-columns: 1fr; }
-    .ws-strip-item:not(:last-child) { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.04); }
-    .ws-strip-item::after { width: 2px; height: 100%; top: 0; left: 0; }
-    .ws-source-grid { grid-template-columns: 1fr; }
-    .ws-modal { padding: 18px 16px; }
+    .ws-strip-item:not(:last-child) { border-right: none; border-bottom: 1px solid var(--line); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ws-root { animation: none; }
+    .ws-card, .ws-action-btn, .ws-tx-row,
+    .ws-fiat-btn, .ws-hist-tab, .ws-history-link { transition: none; }
+    .ws-spinner { animation-duration: 2s; }
   }
 `

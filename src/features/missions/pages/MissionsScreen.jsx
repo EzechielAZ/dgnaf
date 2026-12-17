@@ -134,6 +134,26 @@ function MissionRow({ kind, mission, onPress }) {
   const title = COPY[kind].title;
   const subtitle = subtitleFor(kind, mission);
 
+  // Miniature réelle (fallback sur le placeholder si absente ou en erreur)
+  const thumbUrl = mission.video?.thumbnail_url || null;
+  const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef(null);
+
+  // Image déjà en cache : onLoad peut ne jamais se déclencher
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el?.complete && el.naturalWidth > 0) setImgLoaded(true);
+  }, [thumbUrl]);
+
+  // Réinitialise si l'URL change (changement de mission entre deux refresh)
+  useEffect(() => {
+    setImgError(false);
+    setImgLoaded(false);
+  }, [thumbUrl]);
+
+  const showImage = !!thumbUrl && !imgError;
+
   return (
     <button
       type="button"
@@ -143,8 +163,23 @@ function MissionRow({ kind, mission, onPress }) {
       className={`msn-row${!clickable && !done ? ' msn-row--muted' : ''}${done ? ' msn-row--done' : ''}`}
     >
       <span className="msn-thumb" aria-hidden="true">
-        <PlayIcon size={22} color="#FFFFFF" />
-        <span className="msn-thumb-bar" />
+        {showImage ? (
+          <img
+            ref={imgRef}
+            src={thumbUrl}
+            alt=""
+            className={`msn-thumb-img${imgLoaded ? ' msn-thumb-img--loaded' : ''}`}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setImgLoaded(true)}
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <>
+            <PlayIcon size={22} color="#FFFFFF" />
+            <span className="msn-thumb-bar" />
+          </>
+        )}
       </span>
 
       <span className="msn-row-text">
@@ -154,7 +189,7 @@ function MissionRow({ kind, mission, onPress }) {
 
       {done ? (
         <span className="msn-status">
-          <CheckCircleIcon size={26} color="var(--vx-green)" />
+          <CheckCircleIcon size={26} color="var(--vx-ok)" />
           <span className="msn-status-label">Terminée</span>
         </span>
       ) : (
@@ -397,24 +432,27 @@ export default function MissionsScreen({ onOpenVideo, logo }) {
 /* ───────────────────────── CSS ───────────────────────── */
 
 const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap');
+
   .msn-root {
-    --vx-ink: #0A0A0A;
+    --vx-ink: #140E2B;
     --vx-text-2: #52525B;
     --vx-text-3: #A1A1AA;
     --vx-line: #E4E4E7;
     --vx-line-2: #D4D4D8;
     --vx-fill: #F4F4F5;
     --vx-card: #FFFFFF;
-    --vx-green: #14472F;
+    --vx-ok: #0F7A4D;
 
     --msn-pad: clamp(16px, 4vw, 40px);
     --msn-sticky-top: var(--app-sticky-top, 0px);
     min-height: 100%;
     display: flex;
     flex-direction: column;
-    background: #FAFAFA;
-    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    background: #F3F0FA;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     color: var(--vx-ink);
+    -webkit-font-smoothing: antialiased;
   }
 
   .msn-container {
@@ -439,7 +477,7 @@ const CSS = `
     position: sticky;
     top: var(--msn-sticky-top);
     z-index: 30;
-    background: rgba(250, 250, 250, 0.86);
+    background: rgba(243, 240, 250, 0.86);
     border-bottom: 1px solid var(--vx-line);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
@@ -547,10 +585,13 @@ const CSS = `
   .msn-title-col { flex: 1; min-width: 0; }
   .msn-title {
     margin: 0;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-weight: 800;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
     line-height: 1.15;
+    color: var(--vx-ink);
   }
   .msn-subtitle {
     margin: 6px 0 0;
@@ -585,6 +626,7 @@ const CSS = `
     background: var(--vx-card);
     border: 1px solid var(--vx-line);
     border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.04);
   }
   .msn-group-head {
     display: flex;
@@ -600,16 +642,16 @@ const CSS = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--vx-fill);
-    border: 1px solid var(--vx-line);
+    background: var(--vx-ink);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
-    color: var(--vx-ink);
+    color: #FFFFFF;
   }
   .msn-group-text { min-width: 0; }
   .msn-group-title {
     margin: 0;
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 700;
     letter-spacing: -0.012em;
     line-height: 1.2;
   }
@@ -654,6 +696,23 @@ const CSS = `
     border-radius: 9px;
     overflow: hidden;
   }
+  /* Miniature réelle : remplit le cadre, fade-in au chargement */
+  .msn-thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0;
+    transition: opacity 260ms ease-out;
+  }
+  .msn-thumb-img--loaded { opacity: 1; }
+
+  /* Mission verrouillée / non dispo : on garde l'image mais désaturée */
+  .msn-row--muted .msn-thumb-img { filter: grayscale(1); opacity: 0.85; }
+  .msn-row--muted .msn-thumb-img--loaded { opacity: 0.85; }
+
   .msn-thumb-bar {
     position: absolute;
     left: 10px;
@@ -663,7 +722,7 @@ const CSS = `
     background: #52525B;
     border-radius: 9999px;
   }
-  .msn-row--done .msn-thumb-bar { background: var(--vx-green); }
+  .msn-row--done .msn-thumb-bar { background: var(--vx-ok); }
 
   .msn-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .msn-row-title {
@@ -699,7 +758,7 @@ const CSS = `
     margin-top: 2px;
     font-size: 11px;
     font-weight: 600;
-    color: var(--vx-green);
+    color: var(--vx-ok);
   }
 
   /* ── Astuce ── */
@@ -712,6 +771,7 @@ const CSS = `
     background: var(--vx-card);
     border: 1px solid var(--vx-line);
     border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.04);
   }
   .msn-tip-icon {
     flex-shrink: 0;
@@ -721,7 +781,7 @@ const CSS = `
     align-items: center;
     justify-content: center;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     color: #FFFFFF;
   }
@@ -729,7 +789,7 @@ const CSS = `
   .msn-tip-title {
     margin: 0 0 4px;
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 700;
     letter-spacing: -0.012em;
     line-height: 1.3;
   }
@@ -757,7 +817,7 @@ const CSS = `
   .msn-btn:active { transform: scale(0.97); }
   .msn-btn:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
   .msn-btn--primary { background: var(--vx-ink); color: #FFFFFF; }
-  .msn-btn--primary:hover { background: #27272A; }
+  .msn-btn--primary:hover { background: #2c2350; }
 
   /* ── État d'erreur ── */
   .msn-state {
@@ -778,14 +838,14 @@ const CSS = `
     justify-content: center;
     margin-bottom: 18px;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     color: #FFFFFF;
   }
   .msn-state-title {
     margin: 0;
     font-size: 16px;
-    font-weight: 650;
+    font-weight: 700;
     letter-spacing: -0.014em;
   }
   .msn-state-text {
@@ -810,14 +870,14 @@ const CSS = `
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(10, 10, 10, 0.5);
+    background: rgba(15, 8, 38, 0.5);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
-    font-family: var(--font-sans, 'Bricolage Grotesque'), sans-serif;
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     animation: msn-fade 160ms ease-out both;
   }
   .msn-modal {
-    --vx-ink: #0A0A0A;
+    --vx-ink: #140E2B;
     --vx-text-2: #52525B;
     width: min(100%, 400px);
     display: flex;
@@ -826,7 +886,7 @@ const CSS = `
     padding: 30px 24px 20px;
     background: #FFFFFF;
     border-radius: 20px;
-    box-shadow: 0 28px 70px -24px rgba(10, 10, 10, 0.5);
+    box-shadow: 0 28px 70px -24px rgba(15, 8, 38, 0.5);
     text-align: center;
     color: var(--vx-ink);
     animation: msn-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -839,14 +899,15 @@ const CSS = `
     justify-content: center;
     margin-bottom: 16px;
     background: var(--vx-ink);
-    border: 1px solid #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 14px;
     color: #FFFFFF;
   }
   .msn-modal-title {
     margin: 0;
     font-size: 18px;
-    font-weight: 700;
+    font-weight: 800;
+    font-stretch: 85%;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -864,9 +925,9 @@ const CSS = `
     height: 44px;
     margin-top: 20px;
   }
-  .msn-modal .msn-btn--primary { background: #0A0A0A; color: #FFFFFF; }
-  .msn-modal .msn-btn--primary:hover { background: #27272A; }
-  .msn-modal .msn-btn:focus-visible { outline: 2px solid #0A0A0A; outline-offset: 2px; }
+  .msn-modal .msn-btn--primary { background: var(--vx-ink); color: #FFFFFF; }
+  .msn-modal .msn-btn--primary:hover { background: #2c2350; }
+  .msn-modal .msn-btn:focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
 
   /* ── Responsive ── */
   @media (max-width: 560px) {
@@ -887,7 +948,8 @@ const CSS = `
     .msn-modal-backdrop { animation: none; }
     .msn-row,
     .msn-iconbtn,
-    .msn-btn { transition: none; }
+    .msn-btn,
+    .msn-thumb-img { transition: none; }
     .msn-iconbtn--spin svg { animation-duration: 2.4s; }
     .msn-spinner { animation-duration: 1.6s; }
   }
