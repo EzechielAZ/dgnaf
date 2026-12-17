@@ -95,7 +95,9 @@ export default function Accueil() {
                   <h3>{title}</h3>
                   <p>{text}</p>
                   <ul>{tags.map(t => <li key={t}>{t}</li>)}</ul>
-                  <Link to={to} className="af-link">{label}</Link>
+                  {name === 'Boutique' && isAuthenticated
+                    ? <a href="https://store.afrignity.online" target="_blank" rel="noopener noreferrer" className="af-link">Ouvrir ma boutique</a>
+                    : <Link to={to} className="af-link">{label}</Link>}
                 </div>
                 <div className="af-svc-img"><Photo id={id} alt={name} w={900} /></div>
               </article>

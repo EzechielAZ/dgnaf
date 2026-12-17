@@ -140,6 +140,13 @@ export default function Header() {
             <div className="hdr-actions">
               {isAuthenticated ? (
                 <>
+                  <Link to="/support" className="hdr-bell" title="Support" aria-label="Support">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                      <path d="M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z" />
+                      <path d="M19 21c-1 1-3 1.500-7 1.500" />
+                    </svg>
+                  </Link>
                   <div className="hdr-notif-wrap" ref={notifRef}>
                     <button className="hdr-bell" onClick={() => setNotifOpen(o => !o)} title="Notifications" aria-label="Notifications">
                       <IconBell size={19} />
@@ -299,6 +306,7 @@ const CSS = `
   .hdr-notif-wrap { position: relative; }
   .hdr-bell { position: relative; width: 38px; height: 38px; background: var(--soft); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer; }
   .hdr-bell:hover { background: #e7e3f5; }
+  a.hdr-bell { color: var(--ink, #1c1830); }
 
   .hdr-notif-panel {
     position: absolute; top: calc(100% + 10px); right: 0;
