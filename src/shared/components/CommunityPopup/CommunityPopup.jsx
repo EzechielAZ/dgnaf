@@ -7,7 +7,15 @@ import { X, Users, ArrowRight, Check } from 'lucide-react'
 import { useCommunityConfig } from '../../hooks/useCommunityConfig'
 import styles from './CommunityPopup.module.css'
 
-const STORAGE_KEY = 'community_popup_seen'
+const STORAGE_KEY = 'community_popup_seen'      // "Plus tard" : valable pour la session
+const JOINED_KEY = 'community_popup_joined'    // "Rejoindre" : définitif (lié à l'URL de la communauté)
+
+const hasJoined = (url) => {
+  try { return !!url && localStorage.getItem(JOINED_KEY) === url } catch { return false }
+}
+const markJoined = (url) => {
+  try { localStorage.setItem(JOINED_KEY, url) } catch { /* stockage indisponible */ }
+}
 
 const EXCLUDED_PREFIXES = [
   '/admin',
@@ -42,7 +50,7 @@ export default function CommunityPopup() {
     if (!enabled) return
     if (isExcluded) return
     if (!joinUrl) return
-    if (sessionStorage.getItem(STORAGE_KEY) === '1') return
+    if (sessionStorage.getItem(STORAGE_KEY) === '1' || hasJoined(joinUrl)) return
 
     const t = setTimeout(() => setOpen(true), APPEAR_DELAY_MS)
     return () => clearTimeout(t)
@@ -50,7 +58,7 @@ export default function CommunityPopup() {
 
   useEffect(() => {
     if (loading || !enabled || isExcluded || !joinUrl) return
-    if (sessionStorage.getItem(STORAGE_KEY) === '1') return
+    if (sessionStorage.getItem(STORAGE_KEY) === '1' || hasJoined(joinUrl)) return
     if (open) return
 
     const t = setTimeout(() => setOpen(true), APPEAR_DELAY_MS)
@@ -64,6 +72,7 @@ export default function CommunityPopup() {
 
   const handleJoin = () => {
     sessionStorage.setItem(STORAGE_KEY, '1')
+    markJoined(joinUrl)
     setOpen(false)
     window.open(joinUrl, '_blank', 'noopener,noreferrer')
   }

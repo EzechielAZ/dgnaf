@@ -8,7 +8,7 @@ function generateRefCode(prefix) {
 
 export const authService = {
   // Inscription
-  async signUp({ email, password, nom, telephone }) {
+  async signUp({ email, password, nom, telephone, gcuAcceptedAt }) {
     console.log('🔵 [signUp] DÉMARRAGE', { email, nom })
     
     try {
@@ -16,7 +16,7 @@ export const authService = {
         email,
         password,
         options: {
-          data: { nom_complet: nom, telephone }
+          data: { nom_complet: nom, telephone, gcu_accepted_at: gcuAcceptedAt || null }
         }
       })
 

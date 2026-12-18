@@ -208,7 +208,7 @@ export default function ResetPassword() {
               <p className="rp-sub">Choisissez-en un que vous seul connaissez.</p>
 
               <form onSubmit={handleSubmit} noValidate>
-                <PasswordField
+                <PasswordField autoFocus
                   id="password" label="Nouveau mot de passe"
                   visible={showPassword} onToggle={() => setShowPassword(v => !v)}
                   value={password}

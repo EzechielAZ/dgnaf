@@ -145,6 +145,7 @@ export default function ForgotPassword() {
                       value={email}
                       onChange={e => { setEmail(e.target.value); setFormError('') }}
                       disabled={loading}
+                      autoFocus
                       autoComplete="email"
                       autoCapitalize="none"
                       spellCheck="false"

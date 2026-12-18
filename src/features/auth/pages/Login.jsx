@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { translateAuthError } from '../../../shared/utils/authErrors'
+import { enterToNext, focusId } from '../../../shared/hooks/useEnterToNext'
 
 const SERVICES = ['Boutique', 'Académie', 'Finances', 'Entrepreneuriat', 'Réseau']
 /* Photo provisoire : à remplacer par la vôtre */
@@ -49,9 +50,9 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setFormError('')
-    if (!email || !password) return setFormError('Entrez votre email et votre mot de passe.')
+    if (!email || !password) { focusId(!email ? 'email' : 'password'); return setFormError('Entrez votre email et votre mot de passe.') }
     const result = await login({ email, password })
-    if (!result.success) setFormError(translateAuthError(result.error))
+    if (!result.success) { setFormError(translateAuthError(result.error)); focusId('password') }
   }
 
   const bind = (value, set) => ({
@@ -82,8 +83,8 @@ export default function Login() {
 
           {registered && <p className="rg-okbox" role="status">✓ Inscription réussie. Vous pouvez vous connecter.</p>}
 
-          <form onSubmit={handleSubmit} noValidate>
-            <Field label="Adresse email" name="email" type="email" {...bind(email, setEmail)} autoComplete="email" autoCapitalize="none" spellCheck="false" valid={/^\S+@\S+\.\S+$/.test(email)} />
+          <form onSubmit={handleSubmit} onKeyDown={enterToNext} noValidate>
+            <Field label="Adresse email" name="email" type="email" {...bind(email, setEmail)} autoFocus autoComplete="email" autoCapitalize="none" spellCheck="false" valid={/^\S+@\S+\.\S+$/.test(email)} />
             <Field label="Mot de passe" name="password" type="password" {...bind(password, setPassword)} autoComplete="current-password" />
             <Link to="/forgot-password" className="rg-forgot">Mot de passe oublié ?</Link>
 

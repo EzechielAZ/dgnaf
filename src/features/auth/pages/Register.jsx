@@ -5,6 +5,7 @@ import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { referralService } from '../../referral/services/referralService'
 import { triggerWhatsAppPrompt } from '../hooks/useWhatsAppPrompt'
 import { translateAuthError } from '../../../shared/utils/authErrors'
+import { enterToNext, focusId } from '../../../shared/hooks/useEnterToNext'
 
 const MIN_PASSWORD = 6
 const SERVICES = ['Boutique', 'Académie', 'Finances', 'Entrepreneuriat', 'Réseau']
@@ -44,6 +45,7 @@ export default function Register() {
   const [formData, setFormData] = useState({ nom: '', email: '', telephone: '', password: '', confirmPassword: '' })
   const [formError, setFormError] = useState('')
   const [step, setStep] = useState(1)
+  const [accepted, setAccepted] = useState(false)
   const [referralInfo, setReferralInfo] = useState(null)
   const { register, loading, isAuthenticated } = useAuthContext()
   const navigate = useNavigate()
@@ -72,15 +74,19 @@ export default function Register() {
     setFormError('')
     const { nom, email, telephone, password, confirmPassword } = formData
     if (step === 1) {
-      if (!nom.trim() || !telephone.trim() || !email) return setFormError('Il manque une information. Remplissez les trois champs.')
-      if (!email.includes('@')) return setFormError('Vérifiez votre adresse email : il manque le @.')
+      if (!nom.trim() || !telephone.trim() || !email) {
+        focusId(!nom.trim() ? 'nom' : !email ? 'email' : 'telephone')
+        return setFormError('Il manque une information. Remplissez les trois champs.')
+      }
+      if (!email.includes('@')) { focusId('email'); return setFormError('Vérifiez votre adresse email : il manque le @.') }
       return setStep(2)
     }
-    if (!password) return setFormError('Choisissez un mot de passe.')
-    if (password !== confirmPassword) return setFormError('Les mots de passe ne correspondent pas.')
-    if (password.length < MIN_PASSWORD) return setFormError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`)
+    if (!password) { focusId('password'); return setFormError('Choisissez un mot de passe.') }
+    if (password.length < MIN_PASSWORD) { focusId('password'); return setFormError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`) }
+    if (password !== confirmPassword) { focusId('confirmPassword'); return setFormError('Les mots de passe ne correspondent pas.') }
+    if (!accepted) { focusId('gcu'); return setFormError('Acceptez les Conditions Générales d’Utilisation pour continuer.') }
 
-    const result = await register({ email, password, nom, telephone })
+    const result = await register({ email, password, nom, telephone, gcuAcceptedAt: new Date().toISOString() })
     if (!result.success) return setFormError(translateAuthError(result.error))
 
     // Inscription réussie : on arme le popup WhatsApp du dashboard.
@@ -133,11 +139,11 @@ export default function Register() {
           <h1>{step === 1 ? 'Faisons connaissance.' : 'Protégez votre espace.'}</h1>
           <p className="rg-sub">{step === 1 ? 'Gratuit, en deux petites étapes.' : 'Dernière étape, vous y êtes presque.'}</p>
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} onKeyDown={enterToNext} noValidate>
             <div className="rg-pane" key={step}>
               {step === 1 ? (
                 <>
-                  <Field label="Nom complet" {...bind('nom')} autoComplete="name" valid={name.length > 1} />
+                  <Field label="Nom complet" {...bind('nom')} autoFocus autoComplete="name" valid={name.length > 1} />
                   <Field label="Adresse email" type="email" {...bind('email')} autoComplete="email" autoCapitalize="none" spellCheck="false" valid={/^\S+@\S+\.\S+$/.test(formData.email)} />
                   <Field label="Téléphone, avec l’indicatif" type="tel" {...bind('telephone')} autoComplete="tel" valid={formData.telephone.replace(/\D/g, '').length >= 8} />
                 </>
@@ -151,20 +157,27 @@ export default function Register() {
                     </div>
                   </Field>
                   <Field label="Confirmez-le" type="password" {...bind('confirmPassword')} autoComplete="new-password" valid={matches} />
+                  <label className={`rg-consent${accepted ? ' is-on' : ''}`} htmlFor="gcu">
+                    <input id="gcu" type="checkbox" checked={accepted} disabled={loading}
+                      onChange={e => { setAccepted(e.target.checked); setFormError('') }} />
+                    <span className="rg-consent-box" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                    </span>
+                    <span>J’ai lu et j’accepte les <Link to="/cgu" target="_blank" rel="noopener noreferrer">Conditions Générales d’Utilisation</Link> ainsi que les conditions du programme de parrainage.</span>
+                  </label>
                 </>
               )}
             </div>
 
             {formError && <p className="rg-err" role="alert">{formError}</p>}
 
-            <button type="submit" className="rg-submit" disabled={loading} aria-busy={loading}>
+            <button type="submit" className="rg-submit" disabled={loading || (step === 2 && !accepted)} aria-busy={loading}>
               {loading ? <><span className="rg-spin" aria-hidden="true" />Inscription en cours…</> : step === 1 ? 'Continuer' : 'Créer mon compte'}
             </button>
 
             {step === 2 && (
               <>
                 <button type="button" className="rg-back" disabled={loading} onClick={() => { setFormError(''); setStep(1) }}>Modifier mes informations</button>
-                <p className="rg-legal">En créant un compte, vous acceptez les conditions du programme de parrainage et autorisez votre parrain à bénéficier de vos activités.</p>
               </>
             )}
           </form>
@@ -228,6 +241,17 @@ const CSS = `
 .rg .rg-submit:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 18px 32px -14px var(--violet)}
 .rg .rg-submit:disabled{opacity:.7;cursor:wait}
 .rg-spin{width:18px;height:18px;border:2px solid #ffffff60;border-top-color:#fff;border-radius:50%;animation:rg-spin .8s linear infinite}
+.rg .rg-consent{position:relative;display:flex;align-items:flex-start;gap:12px;margin:4px 0 18px;padding:14px 16px;border:1.5px solid #e4e1ee;border-radius:14px;font-size:14px;line-height:1.5;color:#3d3a4f;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.rg .rg-consent:hover{border-color:#cfc8e6}
+.rg .rg-consent.is-on{border-color:var(--violet);background:#f7f3ff}
+.rg .rg-consent:focus-within{box-shadow:0 0 0 4px rgba(108,63,200,.16)}
+.rg .rg-consent input{position:absolute;opacity:0;width:0;height:0}
+.rg .rg-consent-box{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid #b9b3cf;border-radius:7px;background:#fff;color:#fff;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.rg .rg-consent-box svg{transform:scale(.4);opacity:0;transition:all .2s}
+.rg .rg-consent.is-on .rg-consent-box{background:var(--violet);border-color:var(--violet)}
+.rg .rg-consent.is-on .rg-consent-box svg{transform:scale(1);opacity:1}
+.rg .rg-consent a{color:var(--violet);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.rg .rg-submit:disabled:not([aria-busy=true]){cursor:not-allowed;opacity:.45}
 .rg .rg-legal{margin-top:14px;font-size:12px;line-height:1.5;color:#645f78;text-align:center}
 .rg .rg-switch{margin-top:28px;text-align:center}
 .rg-switch a{font-weight:700}

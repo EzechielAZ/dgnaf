@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CustomSelect from './CustomSelect'
+import { enterToNext, focusId } from '../../../shared/hooks/useEnterToNext'
 import s from '../styles/support.module.css'
 
 const MAX_SUBJECT = 120
@@ -21,6 +22,7 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit 
     if (submitting) return
     if (!form.sujet.trim() || !form.description.trim()) {
       setError('Merci de renseigner le sujet et la description.')
+      focusId(form.sujet.trim() ? 'tk-desc' : 'tk-sujet')
       return
     }
     setError('')
@@ -41,7 +43,7 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit 
   }
 
   return (
-    <form className={s.formCard} onSubmit={handleSubmit} noValidate>
+    <form className={s.formCard} onSubmit={handleSubmit} onKeyDown={enterToNext} noValidate>
       {error && <div className={s.error} role="alert">{error}</div>}
 
       {categories.length > 0 && (
@@ -63,7 +65,7 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit 
         <label className={s.label} htmlFor="tk-sujet">
           Sujet <span className={s.counter}>{form.sujet.length}/{MAX_SUBJECT}</span>
         </label>
-        <input id="tk-sujet" className={s.input} value={form.sujet} maxLength={MAX_SUBJECT}
+        <input id="tk-sujet" className={s.input} autoFocus value={form.sujet} maxLength={MAX_SUBJECT}
           placeholder="Résumez votre demande en une phrase"
           onChange={e => set({ sujet: e.target.value })} />
       </div>

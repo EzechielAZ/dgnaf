@@ -36,6 +36,7 @@ import MissionsScreen from './features/missions/pages/MissionsScreen'
 // Pages pour vérification d'âge & Auth
 import CompleteProfile from './features/auth/pages/CompleteProfile'
 import AgeRestricted from './pages/AgeRestricted'
+import Cgu from './pages/Cgu'
 import ForgotPassword from './features/auth/pages/ForgotPassword'
 import ResetPassword from './features/auth/pages/ResetPassword'
 import ConfirmEmail from './features/auth/pages/ConfirmEmail' // ⭐ AJOUT IMPORT
@@ -96,6 +97,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/download/:token" element={<DownloadPage />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/cgu" element={<Cgu />} />
               <Route path="/logout" element={<Logout />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               
@@ -120,11 +122,7 @@ function App() {
                 <Route
                   path="/missions"
                   element={
-                    <MissionsScreen
-                      onOpenVideo={(video, kind) => {
-                        // TODO: brancher sur votre navigation (ex: navigate(`/video-rewards/play/${video.id}`))
-                      }}
-                    />
+                    <MissionsScreen />
                   }
                 />
 

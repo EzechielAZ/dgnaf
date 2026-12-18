@@ -137,19 +137,10 @@ function MissionRow({ kind, mission, onPress }) {
   // Miniature réelle (fallback sur le placeholder si absente ou en erreur)
   const thumbUrl = mission.video?.thumbnail_url || null;
   const [imgError, setImgError] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const imgRef = useRef(null);
 
-  // Image déjà en cache : onLoad peut ne jamais se déclencher
-  useEffect(() => {
-    const el = imgRef.current;
-    if (el?.complete && el.naturalWidth > 0) setImgLoaded(true);
-  }, [thumbUrl]);
-
-  // Réinitialise si l'URL change (changement de mission entre deux refresh)
+  // Réinitialise l'erreur si l'URL change (changement de mission entre deux refresh)
   useEffect(() => {
     setImgError(false);
-    setImgLoaded(false);
   }, [thumbUrl]);
 
   const showImage = !!thumbUrl && !imgError;
@@ -165,13 +156,11 @@ function MissionRow({ kind, mission, onPress }) {
       <span className="msn-thumb" aria-hidden="true">
         {showImage ? (
           <img
-            ref={imgRef}
+            key={thumbUrl}
             src={thumbUrl}
             alt=""
-            className={`msn-thumb-img${imgLoaded ? ' msn-thumb-img--loaded' : ''}`}
-            loading="lazy"
+            className="msn-thumb-img"
             decoding="async"
-            onLoad={() => setImgLoaded(true)}
             onError={() => setImgError(true)}
           />
         ) : (
@@ -704,14 +693,13 @@ const CSS = `
     height: 100%;
     object-fit: cover;
     display: block;
-    opacity: 0;
-    transition: opacity 260ms ease-out;
+    opacity: 1;
+    animation: msn-thumb-in 260ms ease-out;
   }
-  .msn-thumb-img--loaded { opacity: 1; }
+  @keyframes msn-thumb-in { from { opacity: 0; } to { opacity: 1; } }
 
   /* Mission verrouillée / non dispo : on garde l'image mais désaturée */
   .msn-row--muted .msn-thumb-img { filter: grayscale(1); opacity: 0.85; }
-  .msn-row--muted .msn-thumb-img--loaded { opacity: 0.85; }
 
   .msn-thumb-bar {
     position: absolute;
@@ -949,7 +937,7 @@ const CSS = `
     .msn-row,
     .msn-iconbtn,
     .msn-btn,
-    .msn-thumb-img { transition: none; }
+    .msn-thumb-img { animation: none; }
     .msn-iconbtn--spin svg { animation-duration: 2.4s; }
     .msn-spinner { animation-duration: 1.6s; }
   }
