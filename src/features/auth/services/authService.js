@@ -59,6 +59,21 @@ export const authService = {
     }
   },
 
+  // Connexion / inscription avec Google (redirection OAuth)
+  async signInWithGoogle() {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/dashboard` },
+      })
+      if (error) throw error
+      return { error: null }
+    } catch (err) {
+      console.error('❌ [signInWithGoogle] ERREUR:', err.message)
+      return { error: err }
+    }
+  },
+
   // Déconnexion
   async signOut() {
     try {
@@ -109,7 +124,7 @@ export const authService = {
       if (user && user.id === userId) {
         const newProfile = {
           id: userId,
-          nom_complet: user.user_metadata?.nom_complet || 'Utilisateur',
+          nom_complet: user.user_metadata?.nom_complet || user.user_metadata?.full_name || user.user_metadata?.name || 'Utilisateur',
           email: user.email,
           telephone: user.user_metadata?.telephone || 'Non renseigné',
           mot_de_passe: 'géré par supabase auth',

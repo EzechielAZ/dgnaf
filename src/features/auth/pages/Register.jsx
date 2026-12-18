@@ -5,6 +5,7 @@ import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { referralService } from '../../referral/services/referralService'
 import { triggerWhatsAppPrompt } from '../hooks/useWhatsAppPrompt'
 import { translateAuthError } from '../../../shared/utils/authErrors'
+import GoogleButton, { GOOGLE_CSS } from '../components/GoogleButton'
 import { enterToNext, focusId } from '../../../shared/hooks/useEnterToNext'
 
 const MIN_PASSWORD = 6
@@ -108,7 +109,7 @@ export default function Register() {
 
   return (
     <main className="rg">
-      <style>{CSS}</style>
+      <style>{CSS + GOOGLE_CSS}</style>
 
       <aside className="rg-side">
         <img src={PHOTO} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />
@@ -138,6 +139,13 @@ export default function Register() {
           <div className="rg-steps" aria-label={`Étape ${step} sur 2`}><i className="on" /><i className={step === 2 ? 'on' : ''} /></div>
           <h1>{step === 1 ? 'Faisons connaissance.' : 'Protégez votre espace.'}</h1>
           <p className="rg-sub">{step === 1 ? 'Gratuit, en deux petites étapes.' : 'Dernière étape, vous y êtes presque.'}</p>
+
+          {step === 1 && (
+            <>
+              <GoogleButton label="S’inscrire avec Google" onError={setFormError} />
+              <p className="rg-legal" style={{marginTop:-8,marginBottom:14}}>En continuant avec Google, vous acceptez les <Link to="/cgu">conditions d’utilisation</Link>.</p>
+            </>
+          )}
 
           <form onSubmit={handleSubmit} onKeyDown={enterToNext} noValidate>
             <div className="rg-pane" key={step}>

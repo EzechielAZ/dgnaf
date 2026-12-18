@@ -74,15 +74,15 @@ const fmtNum = (n) => Number(n || 0).toLocaleString('fr-FR', { maximumFractionDi
 
 // ── Style des toasts sonner (partagé) — thème clair ──────────────────────────
 const TOAST_STYLE = {
-  background: '#FFFFFF',
-  color: '#0A0A0A',
-  border: '1px solid #E4E4E7',
+  background: 'linear-gradient(145deg, #0F4D36, #0A3B29)',
+  color: '#FFFFFF',
+  border: '1px solid rgba(255,255,255,0.12)',
   borderRadius: '12px',
   fontFamily: "var(--font-sans, 'Bricolage Grotesque'), sans-serif",
   fontSize: '13px',
   fontWeight: '600',
   padding: '10px 16px',
-  boxShadow: '0 10px 30px -12px rgba(10,10,10,0.18)',
+  boxShadow: '0 10px 30px -12px rgba(7,43,30,0.5)',
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1521,9 +1521,9 @@ const CSS = `
     align-items: center;
     gap: 9px;
     padding: 11px 18px 11px 14px;
-    background: var(--p-ink);
+    background: linear-gradient(145deg, #0F4D36, #0A3B29);
     border-radius: 12px;
-    box-shadow: 0 14px 40px -10px rgba(10, 10, 10, 0.4);
+    box-shadow: 0 14px 40px -10px rgba(7, 43, 30, 0.5);
     font-size: 13.5px;
     font-weight: 650;
     color: #FFFFFF;

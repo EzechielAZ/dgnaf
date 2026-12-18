@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthContext } from '../../../shared/contexts/AuthContext'
 import { translateAuthError } from '../../../shared/utils/authErrors'
+import GoogleButton, { GOOGLE_CSS } from '../components/GoogleButton'
 import { enterToNext, focusId } from '../../../shared/hooks/useEnterToNext'
 
 const SERVICES = ['Boutique', 'Académie', 'Finances', 'Entrepreneuriat', 'Réseau']
@@ -64,7 +65,7 @@ export default function Login() {
 
   return (
     <main className="rg">
-      <style>{CSS}</style>
+      <style>{CSS + GOOGLE_CSS}</style>
 
       <aside className="rg-side">
         <img src={PHOTO} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />
@@ -82,6 +83,8 @@ export default function Login() {
           <p className="rg-sub">Votre espace est prêt.</p>
 
           {registered && <p className="rg-okbox" role="status">✓ Inscription réussie. Vous pouvez vous connecter.</p>}
+
+          <GoogleButton label="Se connecter avec Google" onError={setFormError} />
 
           <form onSubmit={handleSubmit} onKeyDown={enterToNext} noValidate>
             <Field label="Adresse email" name="email" type="email" {...bind(email, setEmail)} autoFocus autoComplete="email" autoCapitalize="none" spellCheck="false" valid={/^\S+@\S+\.\S+$/.test(email)} />
