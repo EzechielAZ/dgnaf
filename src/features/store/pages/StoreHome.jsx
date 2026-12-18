@@ -44,7 +44,7 @@ const PLANS = [
 
 const fmt = (n) => n.toLocaleString('fr-FR')
 
-/* ---------- Arrondi "nice" : < 50 → 50, < 100 → 100, < 200 → 200, < 500 → 500… ---------- */
+/* Arrondi "nice" : < 50 → 50, < 100 → 100, < 200 → 200, < 500 → 500, etc. */
 function roundUpNice(n) {
   if (!n || n <= 0) return 50
   if (n <= 50) return 50
@@ -220,7 +220,7 @@ function Hero({ heroRef }) {
   )
 }
 
-/* ---------- Bandeau paiements + chiffres ---------- */
+/* ---------- Bandeau paiements ---------- */
 function PaymentStrip() {
   const row = (key) => (
     <div key={key}>
@@ -242,39 +242,25 @@ function PaymentStrip() {
   )
 }
 
-/* ---------- Stats bento ---------- */
+/* ---------- Stats : layout horizontal d'origine, chiffres arrondis ---------- */
 function Stats({ shopsCount, productsCount }) {
-  const shopVal = roundUpNice(shopsCount)
-  const prodVal = roundUpNice(productsCount)
-
   return (
-    <div className="afh-stats-bento" role="group" aria-label="Chiffres clés">
-      <div className="afh-stat-card afh-stat-feat">
-        <div className="afh-stat-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 9l1.5-5h15L21 9" />
-            <path d="M4 9v11h16V9" />
-            <path d="M9 20v-6h6v6" />
-          </svg>
-        </div>
-        <div className="afh-stat-num">+{shopVal}</div>
-        <div className="afh-stat-lbl">boutiques sur le marché</div>
-        <div className="afh-stat-arrow" aria-hidden="true">→</div>
+    <div className="afh-stats">
+      <div className="afh-stat">
+        <strong>+{roundUpNice(shopsCount)}</strong>
+        <span>boutiques sur le marché</span>
       </div>
-
-      <div className="afh-stat-card">
-        <div className="afh-stat-num">+{prodVal}</div>
-        <div className="afh-stat-lbl">produits en vente</div>
+      <div className="afh-stat">
+        <strong>+{roundUpNice(productsCount)}</strong>
+        <span>produits en vente</span>
       </div>
-
-      <div className="afh-stat-card">
-        <div className="afh-stat-num">4</div>
-        <div className="afh-stat-lbl">moyens Mobile Money acceptés</div>
+      <div className="afh-stat">
+        <strong>4</strong>
+        <span>moyens Mobile Money acceptés</span>
       </div>
-
-      <div className="afh-stat-card afh-stat-wide">
-        <div className="afh-stat-num">3</div>
-        <div className="afh-stat-lbl">étapes pour ouvrir ta boutique</div>
+      <div className="afh-stat">
+        <strong>3</strong>
+        <span>étapes pour ouvrir ta boutique</span>
       </div>
     </div>
   )
@@ -590,7 +576,6 @@ export default function StoreHome() {
   const finalRef = useRef(null)
   const [dockVisible, setDockVisible] = useState(false)
 
-  // Barre d'action mobile : visible une fois le hero passé, masquée sur le bloc final
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return undefined
     let heroOut = false
@@ -659,7 +644,7 @@ export default function StoreHome() {
         <div className={dockVisible ? 'afh-dock afh-on' : 'afh-dock'}>
           <span>Ta boutique, gratuite</span>
           <Link className="afh-btn afh-gold afh-sm" to={CREATE_PATH}>
-            Commencer
+            Commercer
           </Link>
         </div>
       </div>
