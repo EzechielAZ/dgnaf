@@ -2,7 +2,7 @@
 // Palette : Violet #6C3FC8 · Orange #FF6A1A · Encre #17122B
 // Typo    : Bricolage Grotesque
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../../../shared/lib/supabase'
 
@@ -31,12 +31,25 @@ export default function ConfirmEmail() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [status, setStatus] = useState('verifying') // 'verifying' | 'error'
+  const startedRef = useRef(false) // un jeton ne sert qu'une fois : jamais de 2e verifyOtp
 
   useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
     const verifyToken = async () => {
       const token_hash = searchParams.get('token_hash')
       const type = searchParams.get('type')
-      const next = searchParams.get('redirect_to') || '/reset-password'
+      // Invitation / récupération : toujours définir le mot de passe d'abord.
+      // Autres types (confirmation d'inscription…) : chemin interne sûr, sinon tableau de bord.
+      let next = '/dashboard'
+      if (type === 'invite' || type === 'recovery') {
+        next = '/reset-password'
+      } else {
+        try {
+          const u = new URL(searchParams.get('redirect_to') || '/dashboard', window.location.origin)
+          if (u.origin === window.location.origin && u.pathname !== '/login') next = u.pathname + u.search
+        } catch { /* garde /dashboard */ }
+      }
 
       if (!token_hash || !type) {
         setStatus('error')

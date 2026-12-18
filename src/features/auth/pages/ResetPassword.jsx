@@ -2,7 +2,7 @@
 // Palette : Violet #6C3FC8 · Orange #FF6A1A · Encre #17122B
 // Typo    : Bricolage Grotesque
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../../shared/lib/supabase'
 import { translateAuthError } from '../../../shared/utils/authErrors'
@@ -100,27 +100,48 @@ export default function ResetPassword() {
   const [loading, setLoading]           = useState(false)
   const [formError, setFormError]       = useState('')
   const [ready, setReady]               = useState(false)
-  const [invalid, setInvalid]           = useState(false)
+  // Lien déjà refusé par Supabase (expiré, déjà utilisé) : #error=... dans l'URL
+  const [linkRefused] = useState(() => {
+    const h = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    return Boolean(h.get('error') || h.get('error_code'))
+  })
+  const [invalid, setInvalid]           = useState(linkRefused)
   const [done, setDone]                 = useState(false)
 
   const navigate = useNavigate()
   const strength = getStrength(password)
   const matches = confirm !== '' && password === confirm
 
+  const readyRef = useRef(false)
+
+  // Le lien (invitation ou récupération) a déjà créé une session avant l'arrivée ici
+  // (/auth/confirm → verifyOtp) ou la crée à l'instant (lien direct avec #access_token).
+  // On se fie donc à la session, pas à l'événement PASSWORD_RECOVERY qui peut être déjà passé
+  // ou, pour une invitation, ne jamais être émis.
   useEffect(() => {
-    const timeout = setTimeout(() => setInvalid(true), 4000)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        clearTimeout(timeout)
-        setInvalid(false)
-        setReady(true)
-      }
+    let active = true
+    const markReady = () => {
+      if (!active) return
+      readyRef.current = true
+      setInvalid(false)
+      setReady(true)
+    }
+
+    if (linkRefused) return undefined
+
+    supabase.auth.getSession().then(({ data }) => { if (data?.session) markReady() })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && ['PASSWORD_RECOVERY', 'SIGNED_IN', 'INITIAL_SESSION', 'TOKEN_REFRESHED'].includes(event)) markReady()
     })
+
+    const timeout = setTimeout(() => { if (active && !readyRef.current) setInvalid(true) }, 6000)
     return () => {
+      active = false
       subscription.unsubscribe()
       clearTimeout(timeout)
     }
-  }, [])
+  }, [linkRefused])
 
   useEffect(() => {
     if (!done) return undefined
