@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 const KNOWN_ROOT_DOMAINS = [
+  'afrignity.online',
   'afrignity-market.online',
   'afrignity-market.com',
   'afrignity-market.shop',
@@ -11,8 +12,8 @@ const RESERVED_SUBDOMAINS = ['www', 'admin', 'api', 'app', 'dashboard']
 /**
  * Retourne { mode, slug }
  *   - mode = 'main'  → site principal
- *   - mode = 'store' → hub marketplace (store.afrignity-market.online)
- *   - mode = 'shop'  → vitrine boutique ({slug}.store.afrignity-market.online)
+ *   - mode = 'store' → hub marketplace (store.afrignity.online)
+ *   - mode = 'shop'  → vitrine boutique ({slug}.store.afrignity.online)
  *   - slug = slug de la boutique si mode === 'shop', sinon null
  */
 export default function useTenant() {
@@ -49,7 +50,7 @@ function extractTenant() {
   const storeIdx = host.indexOf('.store.')
   if (storeIdx > 0) {
     const prefix = host.slice(0, storeIdx)
-    // store.afrignity-market.online → prefix = "store"? Non : on est dans ".store." donc prefix ≠ store
+    // store.afrignity.online → prefix = "store"? Non : on est dans ".store." donc prefix ≠ store
     return { mode: 'shop', slug: cleanSlug(prefix) }
   }
 

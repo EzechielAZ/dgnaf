@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { AuthProvider } from './shared/contexts/AuthContext'
@@ -48,13 +49,13 @@ import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPag
 // ⭐ Espace vendeur (shop)
 import {
   ShopLayout,
-  ShopOnboarding,
   ShopDashboard,
   ShopSettingsPage,
   ShopProductsPage,
   ShopProductEditPage,
   TenantRouter,
 } from './features/shop'
+import { buildStoreUrl } from './features/store'
 
 // ⭐ Admin
 import AdminGuard from './features/admin/components/AdminGuard'
@@ -72,6 +73,14 @@ import AdminAdvertisers from './features/admin/pages/AdminAdvertisers'
 import AdminCreatives from './features/admin/pages/AdminCreatives'
 import AdminCampaigns from './features/admin/pages/AdminCampaigns'
 import AdminCampaignEdit from './features/admin/pages/AdminCampaignEdit'
+
+// Création de boutique : servie uniquement sur store.afrignity.online
+function RedirectToStore() {
+  useEffect(() => {
+    window.location.replace(buildStoreUrl('/vendeur/creer'))
+  }, [])
+  return null
+}
 
 function App() {
   return (
@@ -92,6 +101,9 @@ function App() {
       <AuthProvider>
         <TenantRouter>
           <Routes>
+            {/* Création de boutique → sous-domaine store */}
+            <Route path="/vendeur/creer" element={<RedirectToStore />} />
+
             {/* Routes publiques avec layout principal */}
             <Route element={<MainLayout />}>
               <Route path="/" element={<Accueil />} />
@@ -133,7 +145,6 @@ function App() {
                 <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
 
                 {/* Espace vendeur */}
-                <Route path="/vendeur/creer" element={<ShopOnboarding />} />
                 <Route path="/vendeur" element={<ShopLayout />}>
                   <Route index element={<ShopDashboard />} />
                   <Route path="produits" element={<ShopProductsPage />} />

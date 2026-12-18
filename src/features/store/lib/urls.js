@@ -1,4 +1,5 @@
 const KNOWN_ROOT_DOMAINS = [
+  'afrignity.online',
   'afrignity-market.online',
   'afrignity-market.com',
   'afrignity-market.shop',
