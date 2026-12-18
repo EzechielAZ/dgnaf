@@ -44,6 +44,20 @@ const PLANS = [
 
 const fmt = (n) => n.toLocaleString('fr-FR')
 
+/* ---------- Arrondi "nice" : < 50 → 50, < 100 → 100, < 200 → 200, < 500 → 500… ---------- */
+function roundUpNice(n) {
+  if (!n || n <= 0) return 50
+  if (n <= 50) return 50
+  if (n <= 100) return 100
+  if (n <= 200) return 200
+  if (n <= 500) return 500
+  if (n <= 1000) return 1000
+  if (n <= 2000) return 2000
+  if (n <= 5000) return 5000
+  if (n <= 10000) return 10000
+  return Math.ceil(n / 1000) * 1000
+}
+
 /* ---------- Aperçu interactif du tableau de bord vendeur ---------- */
 function OrdersDemo() {
   const [orders, setOrders] = useState(DEMO_ORDERS)
@@ -228,24 +242,39 @@ function PaymentStrip() {
   )
 }
 
+/* ---------- Stats bento ---------- */
 function Stats({ shopsCount, productsCount }) {
+  const shopVal = roundUpNice(shopsCount)
+  const prodVal = roundUpNice(productsCount)
+
   return (
-    <div className="afh-stats">
-      <div className="afh-stat">
-        <strong>{shopsCount}</strong>
-        <span>boutiques sur le marché</span>
+    <div className="afh-stats-bento" role="group" aria-label="Chiffres clés">
+      <div className="afh-stat-card afh-stat-feat">
+        <div className="afh-stat-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l1.5-5h15L21 9" />
+            <path d="M4 9v11h16V9" />
+            <path d="M9 20v-6h6v6" />
+          </svg>
+        </div>
+        <div className="afh-stat-num">+{shopVal}</div>
+        <div className="afh-stat-lbl">boutiques sur le marché</div>
+        <div className="afh-stat-arrow" aria-hidden="true">→</div>
       </div>
-      <div className="afh-stat">
-        <strong>{productsCount}</strong>
-        <span>produits en vente</span>
+
+      <div className="afh-stat-card">
+        <div className="afh-stat-num">+{prodVal}</div>
+        <div className="afh-stat-lbl">produits en vente</div>
       </div>
-      <div className="afh-stat">
-        <strong>4</strong>
-        <span>moyens Mobile Money acceptés</span>
+
+      <div className="afh-stat-card">
+        <div className="afh-stat-num">4</div>
+        <div className="afh-stat-lbl">moyens Mobile Money acceptés</div>
       </div>
-      <div className="afh-stat">
-        <strong>3</strong>
-        <span>étapes pour ouvrir ta boutique</span>
+
+      <div className="afh-stat-card afh-stat-wide">
+        <div className="afh-stat-num">3</div>
+        <div className="afh-stat-lbl">étapes pour ouvrir ta boutique</div>
       </div>
     </div>
   )
@@ -605,9 +634,11 @@ export default function StoreHome() {
 
           <DiscoverSection id="produits" eyebrow="Marché" title="Produits populaires" to="/produits">
             {products.length > 0 ? (
-              <div className="afh-grid-products">
+              <div className="afh-bento-products">
                 {products.map((product) => (
-                  <StoreProductCard key={product.id} product={product} />
+                  <div key={product.id} className="afh-bento-product">
+                    <StoreProductCard product={product} />
+                  </div>
                 ))}
               </div>
             ) : (
