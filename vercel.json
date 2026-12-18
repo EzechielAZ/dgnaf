@@ -1,4 +1,18 @@
 {
+  "redirects": [
+    {
+      "source": "/vendeur/creer",
+      "has": [{ "type": "host", "value": "afrignity.online" }],
+      "destination": "https://store.afrignity.online/vendeur/creer",
+      "permanent": false
+    },
+    {
+      "source": "/vendeur/creer",
+      "has": [{ "type": "host", "value": "www.afrignity.online" }],
+      "destination": "https://store.afrignity.online/vendeur/creer",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
