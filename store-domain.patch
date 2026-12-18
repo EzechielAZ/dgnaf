@@ -1,0 +1,99 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index cd8aad2..d498802 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -1,3 +1,4 @@
++import { useEffect } from 'react'
+ import { BrowserRouter, Routes, Route } from 'react-router-dom'
+ import { Toaster } from 'sonner'
+ import { AuthProvider } from './shared/contexts/AuthContext'
+@@ -48,13 +49,13 @@ import ProductMarketingPage from './features/ecommerce/pages/ProductMarketingPag
+ // ⭐ Espace vendeur (shop)
+ import {
+   ShopLayout,
+-  ShopOnboarding,
+   ShopDashboard,
+   ShopSettingsPage,
+   ShopProductsPage,
+   ShopProductEditPage,
+   TenantRouter,
+ } from './features/shop'
++import { buildStoreUrl } from './features/store'
+ 
+ // ⭐ Admin
+ import AdminGuard from './features/admin/components/AdminGuard'
+@@ -73,6 +74,14 @@ import AdminCreatives from './features/admin/pages/AdminCreatives'
+ import AdminCampaigns from './features/admin/pages/AdminCampaigns'
+ import AdminCampaignEdit from './features/admin/pages/AdminCampaignEdit'
+ 
++// Création de boutique : servie uniquement sur store.afrignity.online
++function RedirectToStore() {
++  useEffect(() => {
++    window.location.replace(buildStoreUrl('/vendeur/creer'))
++  }, [])
++  return null
++}
++
+ function App() {
+   return (
+     <BrowserRouter>
+@@ -92,6 +101,9 @@ function App() {
+       <AuthProvider>
+         <TenantRouter>
+           <Routes>
++            {/* Création de boutique → sous-domaine store */}
++            <Route path="/vendeur/creer" element={<RedirectToStore />} />
++
+             {/* Routes publiques avec layout principal */}
+             <Route element={<MainLayout />}>
+               <Route path="/" element={<Accueil />} />
+@@ -133,7 +145,6 @@ function App() {
+                 <Route path="/video-rewards/play/:videoId" element={<VideoPlayerPage />} />
+ 
+                 {/* Espace vendeur */}
+-                <Route path="/vendeur/creer" element={<ShopOnboarding />} />
+                 <Route path="/vendeur" element={<ShopLayout />}>
+                   <Route index element={<ShopDashboard />} />
+                   <Route path="produits" element={<ShopProductsPage />} />
+diff --git a/src/features/shop/hooks/useTenant.js b/src/features/shop/hooks/useTenant.js
+index d0835bd..39e8de6 100644
+--- a/src/features/shop/hooks/useTenant.js
++++ b/src/features/shop/hooks/useTenant.js
+@@ -1,6 +1,7 @@
+ import { useEffect, useState } from 'react'
+ 
+ const KNOWN_ROOT_DOMAINS = [
++  'afrignity.online',
+   'afrignity-market.online',
+   'afrignity-market.com',
+   'afrignity-market.shop',
+@@ -11,8 +12,8 @@ const RESERVED_SUBDOMAINS = ['www', 'admin', 'api', 'app', 'dashboard']
+ /**
+  * Retourne { mode, slug }
+  *   - mode = 'main'  → site principal
+- *   - mode = 'store' → hub marketplace (store.afrignity-market.online)
+- *   - mode = 'shop'  → vitrine boutique ({slug}.store.afrignity-market.online)
++ *   - mode = 'store' → hub marketplace (store.afrignity.online)
++ *   - mode = 'shop'  → vitrine boutique ({slug}.store.afrignity.online)
+  *   - slug = slug de la boutique si mode === 'shop', sinon null
+  */
+ export default function useTenant() {
+@@ -49,7 +50,7 @@ function extractTenant() {
+   const storeIdx = host.indexOf('.store.')
+   if (storeIdx > 0) {
+     const prefix = host.slice(0, storeIdx)
+-    // store.afrignity-market.online → prefix = "store"? Non : on est dans ".store." donc prefix ≠ store
++    // store.afrignity.online → prefix = "store"? Non : on est dans ".store." donc prefix ≠ store
+     return { mode: 'shop', slug: cleanSlug(prefix) }
+   }
+ 
+diff --git a/src/features/store/lib/urls.js b/src/features/store/lib/urls.js
+index 9c35068..8a6d708 100644
+--- a/src/features/store/lib/urls.js
++++ b/src/features/store/lib/urls.js
+@@ -1,4 +1,5 @@
+ const KNOWN_ROOT_DOMAINS = [
++  'afrignity.online',
+   'afrignity-market.online',
+   'afrignity-market.com',
+   'afrignity-market.shop',

@@ -1,0 +1,262 @@
+diff --git a/src/features/support/components/CustomSelect.jsx b/src/features/support/components/CustomSelect.jsx
+new file mode 100644
+index 0000000..e9fa573
+--- /dev/null
++++ b/src/features/support/components/CustomSelect.jsx
+@@ -0,0 +1,55 @@
++import { useEffect, useRef, useState } from 'react'
++import s from '../styles/support.module.css'
++
++export default function CustomSelect({ value, onChange, options, placeholder = 'Choisir', ariaLabel, block = false }) {
++  const [open, setOpen] = useState(false)
++  const [active, setActive] = useState(0)
++  const ref = useRef(null)
++  const selectedIdx = options.findIndex(o => o.value === value)
++  const selected = options[selectedIdx]
++
++  useEffect(() => {
++    if (!open) return
++    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
++    document.addEventListener('mousedown', close)
++    document.addEventListener('touchstart', close)
++    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('touchstart', close) }
++  }, [open])
++
++  const toggle = () => { setActive(Math.max(selectedIdx, 0)); setOpen(o => !o) }
++  const pick = (o) => { onChange(o.value); setOpen(false) }
++
++  const onKeyDown = (e) => {
++    if (e.key === 'Escape') return setOpen(false)
++    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
++      e.preventDefault()
++      if (!open) return toggle()
++      setActive(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length)
++    } else if ((e.key === 'Enter' || e.key === ' ') && open) {
++      e.preventDefault()
++      pick(options[active])
++    }
++  }
++
++  return (
++    <div className={`${s.cs} ${block ? s.csBlock : ''}`} ref={ref} onKeyDown={onKeyDown}>
++      <button type="button" className={`${s.csBtn} ${open ? s.csBtnOpen : ''}`} onClick={toggle}
++        aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}>
++        <span className={selected ? '' : s.csPlaceholder}>{selected?.label || placeholder}</span>
++        <svg className={s.csChevron} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
++      </button>
++      {open && (
++        <ul className={s.csMenu} role="listbox">
++          {options.map((o, i) => (
++            <li key={String(o.value)} role="option" aria-selected={o.value === value}
++              className={`${s.csOpt} ${i === active ? s.csOptActive : ''} ${o.value === value ? s.csOptSelected : ''}`}
++              onMouseEnter={() => setActive(i)} onClick={() => pick(o)}>
++              <span>{o.label}</span>
++              {o.value === value && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>}
++            </li>
++          ))}
++        </ul>
++      )}
++    </div>
++  )
++}
+diff --git a/src/features/support/components/TicketCard.jsx b/src/features/support/components/TicketCard.jsx
+index 3bf52fc..0d82642 100644
+--- a/src/features/support/components/TicketCard.jsx
++++ b/src/features/support/components/TicketCard.jsx
+@@ -17,7 +17,7 @@ export default function TicketCard({ ticket, index = 0, isAdmin = false }) {
+         <div className={s.cardTags}>
+           <TicketStatusBadge status={ticket.status} />
+           {ticket.priority && <TicketPriorityBadge priority={ticket.priority} />}
+-          {ticket.is_urgent && <span className={s.urgentMark}>⚡ Prioritaire</span>}
++          {ticket.is_urgent && <span className={`${s.urgentMark} ${s.inline}`}><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> Prioritaire</span>}
+         </div>
+         {ticket.numero && <span className={s.ref}>{ticket.numero}</span>}
+       </div>
+@@ -30,7 +30,7 @@ export default function TicketCard({ ticket, index = 0, isAdmin = false }) {
+           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+           {date}
+         </span>
+-        {ticket.category && <span>{ticket.category.icon} {ticket.category.nom}</span>}
++        {ticket.category && <span><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" /></svg> {ticket.category.nom}</span>}
+         {count > 0 && (
+           <span>
+             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+diff --git a/src/features/support/components/TicketFilters.jsx b/src/features/support/components/TicketFilters.jsx
+index dc433e4..9916888 100644
+--- a/src/features/support/components/TicketFilters.jsx
++++ b/src/features/support/components/TicketFilters.jsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useRef, useState } from 'react'
+ import { statusLabel } from '../utils/status'
++import CustomSelect from './CustomSelect'
+ import s from '../styles/support.module.css'
+ 
+ export default function TicketFilters({ filters = {}, onChange, statuses = [], categories = [] }) {
+@@ -31,15 +32,12 @@ export default function TicketFilters({ filters = {}, onChange, statuses = [], c
+           />
+         </label>
+         {categories.length > 0 && (
+-          <select
+-            className={s.select}
++          <CustomSelect
++            ariaLabel="Catégorie"
+             value={filters.category_id || ''}
+-            onChange={e => set({ category_id: e.target.value || undefined })}
+-            aria-label="Catégorie"
+-          >
+-            <option value="">Catégories</option>
+-            {categories.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+-          </select>
++            onChange={v => set({ category_id: v || undefined })}
++            options={[{ value: '', label: 'Catégories' }, ...categories.map(c => ({ value: c.id, label: c.nom }))]}
++          />
+         )}
+       </div>
+ 
+diff --git a/src/features/support/components/TicketForm.jsx b/src/features/support/components/TicketForm.jsx
+index b08374d..20bcfc4 100644
+--- a/src/features/support/components/TicketForm.jsx
++++ b/src/features/support/components/TicketForm.jsx
+@@ -1,5 +1,6 @@
+ import { useState } from 'react'
+ import { useNavigate } from 'react-router-dom'
++import CustomSelect from './CustomSelect'
+ import s from '../styles/support.module.css'
+ 
+ const MAX_SUBJECT = 120
+@@ -51,7 +52,7 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit
+               <button key={c.id} type="button"
+                 className={`${s.cat} ${categoryId === c.id ? s.catActive : ''}`}
+                 onClick={() => set({ category_id: c.id })}>
+-                {c.icon && <span aria-hidden="true">{c.icon}</span>}{c.nom}
++                {c.nom}
+               </button>
+             ))}
+           </div>
+@@ -78,12 +79,9 @@ export default function TicketForm({ categories = [], priorities = [], onSubmit
+ 
+       {priorities.length > 0 && (
+         <div className={s.field} style={{ marginBottom: 0 }}>
+-          <label className={s.label} htmlFor="tk-prio">Priorité <span className={s.optional}>Optionnel</span></label>
+-          <select id="tk-prio" className={s.select} style={{ width: '100%', maxWidth: '100%', borderRadius: 'var(--radius-lg)' }}
+-            value={form.priority_id} onChange={e => set({ priority_id: e.target.value })}>
+-            <option value="">Aucune priorité</option>
+-            {priorities.map(p => <option key={p.id} value={p.id}>{p.nom}</option>)}
+-          </select>
++          <div className={s.label}>Priorité <span className={s.optional}>Optionnel</span></div>
++          <CustomSelect block ariaLabel="Priorité" value={form.priority_id} onChange={v => set({ priority_id: v })}
++            options={[{ value: '', label: 'Aucune priorité' }, ...priorities.map(p => ({ value: p.id, label: p.nom }))]} />
+         </div>
+       )}
+ 
+diff --git a/src/features/support/pages/SupportPage.jsx b/src/features/support/pages/SupportPage.jsx
+index f91a6a8..ddd8acf 100644
+--- a/src/features/support/pages/SupportPage.jsx
++++ b/src/features/support/pages/SupportPage.jsx
+@@ -23,7 +23,7 @@ export default function SupportPage() {
+     <div className={s.page}>
+       <header className={s.topbar}>
+         <div className={s.topbarInner}>
+-          <button type="button" className={s.iconBtn} onClick={() => navigate(-1)} aria-label="Retour">
++          <button type="button" className={s.iconBtn} onClick={() => navigate('/dashboard')} aria-label="Retour">
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7" /></svg>
+           </button>
+           <h1 className={s.topbarTitle}>Support</h1>
+diff --git a/src/features/support/pages/TicketPage.jsx b/src/features/support/pages/TicketPage.jsx
+index 538c730..d761818 100644
+--- a/src/features/support/pages/TicketPage.jsx
++++ b/src/features/support/pages/TicketPage.jsx
+@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom'
+ import { useSupport } from '../hooks/useSupport'
+ import { useAuth } from '../../auth/hooks/useAuth'
+ import TicketStatusBadge from '../components/TicketStatusBadge'
+-import { statusLabel } from '../utils/status'
+ import TicketPriorityBadge from '../components/TicketPriorityBadge'
+ import TicketMessage from '../components/TicketMessage'
+ import s from '../styles/support.module.css'
+@@ -29,7 +28,7 @@ export default function TicketPage() {
+   const navigate = useNavigate()
+   const { user, isAdmin } = useAuth()
+   const {
+-    currentTicket, statuses, loading, error, loadTicket, addMessage, updateTicketStatus,
++    currentTicket, loading, error, loadTicket, addMessage,
+     urgentCost, userPoints, markAsUrgent,
+   } = useSupport()
+ 
+@@ -138,12 +137,12 @@ export default function TicketPage() {
+           <div className={s.headTags}>
+             <TicketStatusBadge status={ticket.status} />
+             {ticket.priority && <TicketPriorityBadge priority={ticket.priority} />}
+-            {ticket.is_urgent && <span className={s.urgentMark}>⚡ Prioritaire</span>}
++            {ticket.is_urgent && <span className={`${s.urgentMark} ${s.inline}`}><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> Prioritaire</span>}
+           </div>
+           <h2 className={s.headTitle}>{ticket.sujet}</h2>
+           <div className={s.headMeta}>
+             <span>Ouvert le {createdAt}</span>
+-            {ticket.category && <span>{ticket.category.icon} {ticket.category.nom}</span>}
++            {ticket.category && <span className={s.inline}><svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" /></svg> {ticket.category.nom}</span>}
+             {isAdmin && ticket.user?.nom_complet && <span>Par {ticket.user.nom_complet}</span>}
+           </div>
+         </section>
+@@ -153,22 +152,11 @@ export default function TicketPage() {
+           <p className={s.panelText}>{ticket.description}</p>
+           {!isAdmin && !ticket.is_urgent && urgentCost != null && (
+             <button type="button" className={`${s.btn} ${s.btnSoft} ${s.btnSm} ${s.urgentBtn}`} onClick={() => setUrgentOpen(true)}>
+-              ⚡ Traitement prioritaire · {urgentCost} pts
++              <svg className={s.ico} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> Traitement prioritaire · {urgentCost} pts
+             </button>
+           )}
+         </section>
+ 
+-        {isAdmin && (
+-          <section className={s.panel}>
+-            <p className={s.panelLabel}>Statut</p>
+-            <div className={s.adminBar}>
+-              <select className={s.select} value={ticket.status_id || ''} onChange={e => updateTicketStatus(id, e.target.value)} aria-label="Statut du ticket">
+-                {statuses.map(st => <option key={st.id} value={st.id}>{statusLabel(st)}</option>)}
+-              </select>
+-            </div>
+-          </section>
+-        )}
+-
+         <div className={s.threadHead}>
+           <h3 className={s.threadTitle}>Conversation</h3>
+           <span className={s.threadCount}>{messages.length} message{messages.length > 1 ? 's' : ''}</span>
+diff --git a/src/features/support/styles/support.module.css b/src/features/support/styles/support.module.css
+index 970506e..e49cd68 100644
+--- a/src/features/support/styles/support.module.css
++++ b/src/features/support/styles/support.module.css
+@@ -248,3 +248,33 @@
+ @media (prefers-reduced-motion: reduce) {
+   .page *, .page *::before, .page *::after, .overlay, .modal { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+ }
++
++/* ── Select custom ───────────────────────────────── */
++.cs { position: relative; flex: none; max-width: 46%; }
++.csBlock { max-width: none; width: 100%; }
++.csBtn {
++  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; height: 44px;
++  padding: 0 14px 0 var(--space-4); background: var(--surface-0); border: 1px solid var(--border-default); border-radius: var(--radius-full);
++  font: inherit; font-size: var(--text-md); color: var(--text-strong); cursor: pointer; text-align: left;
++  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
++}
++.csBlock .csBtn { border-radius: var(--radius-lg); }
++.csBtn:hover { border-color: var(--border-strong); }
++.csBtn:focus-visible, .csBtnOpen { outline: none; border-color: var(--border-focus); box-shadow: var(--shadow-focus); }
++.csBtn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.csPlaceholder { color: var(--text-tertiary); }
++.csChevron { flex: none; color: var(--text-tertiary); transition: transform var(--duration-base) var(--ease-out); }
++.csBtnOpen .csChevron { transform: rotate(180deg); }
++.csMenu {
++  position: absolute; z-index: var(--z-dropdown); top: calc(100% + 6px); right: 0; min-width: 100%; width: max-content; max-width: 280px;
++  margin: 0; padding: 6px; list-style: none; max-height: 260px; overflow-y: auto;
++  background: var(--surface-0); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
++  animation: pop var(--duration-fast) var(--ease-out) both; transform-origin: top;
++}
++.csBlock .csMenu { left: 0; right: auto; width: 100%; max-width: none; }
++.csOpt { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 9px 10px; border-radius: var(--radius-md); font-size: var(--text-base); color: var(--text-primary); cursor: pointer; }
++.csOptActive { background: var(--surface-2); }
++.csOptSelected { color: var(--text-brand); font-weight: var(--weight-semibold); }
++
++.ico { flex: none; }
++.inline { display: inline-flex; align-items: center; gap: 5px; }
