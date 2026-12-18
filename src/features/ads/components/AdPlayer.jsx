@@ -16,6 +16,12 @@ export default function AdPlayer({ ad, onComplete }) {
     const v = videoRef.current
     if (!v) return
     v.play().catch(() => {})
+    return () => {
+      // Coupe réellement l'audio de la pub (un <video> démonté peut continuer à sonner)
+      v.pause()
+      v.removeAttribute('src')
+      v.load()
+    }
   }, [])
 
   const handleTimeUpdate = () => {

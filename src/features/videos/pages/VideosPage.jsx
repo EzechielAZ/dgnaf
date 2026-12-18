@@ -690,11 +690,11 @@ const CSS = `
     padding: 8px 0 calc(48px + env(safe-area-inset-bottom, 0px));
   }
   .vpg-tip-card {
-    background: var(--vx-card);
-    border: 1px solid var(--vx-line);
+    background: linear-gradient(145deg, #0F4D36 0%, #0A3B29 60%, #072B1E 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 16px;
     padding: 18px 20px;
-    box-shadow: 0 1px 2px rgba(15, 8, 38, 0.04);
+    box-shadow: 0 6px 18px rgba(7, 43, 30, 0.22);
   }
   .vpg-tip-head {
     display: flex;
@@ -702,7 +702,7 @@ const CSS = `
     gap: 10px;
     margin-bottom: 14px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--vx-line);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   }
   .vpg-tip-icon {
     width: 28px;
@@ -711,8 +711,8 @@ const CSS = `
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    background: radial-gradient(120% 120% at 0% 0%, var(--vx-night-3) 0%, var(--vx-night-2) 40%, var(--vx-night) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     color: #FFFFFF;
     flex-shrink: 0;
   }
@@ -723,7 +723,7 @@ const CSS = `
     font-weight: 700;
     letter-spacing: -0.01em;
     line-height: 1.2;
-    color: var(--vx-ink);
+    color: #FFFFFF;
   }
   .vpg-tip-list {
     list-style: none;
@@ -745,25 +745,25 @@ const CSS = `
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    background: var(--vx-fill);
-    border: 1px solid var(--vx-line);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.20);
     font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--vx-ink);
+    color: #FFFFFF;
     margin-top: 1px;
   }
   .vpg-tip-lead {
     margin: 0;
     font-size: 13.5px;
     font-weight: 600;
-    color: var(--vx-ink);
+    color: #FFFFFF;
     line-height: 1.3;
   }
   .vpg-tip-body {
     margin: 3px 0 0;
     font-size: 13px;
-    color: var(--vx-text-2);
+    color: rgba(255, 255, 255, 0.78);
     line-height: 1.5;
   }
 

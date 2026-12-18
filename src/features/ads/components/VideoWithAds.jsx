@@ -56,6 +56,16 @@ export default function VideoWithAds({ videoId, children, enabled = true, onAdSt
     return () => clearTimeout(timer)
   }, [ad, enabled, adFinished, onAdStateChange])
 
+  useEffect(() => {
+    if (!showAd) return
+    const el = wrapperRef.current?.querySelector('video')
+    if (!el) return
+    const keepPaused = () => el.pause()
+    el.pause()
+    el.addEventListener('play', keepPaused)
+    return () => el.removeEventListener('play', keepPaused)
+  }, [showAd])
+
   // ─── Fin de la pub : reprendre la vidéo ─────────────────────────────
   const handleAdComplete = async ({ statut, watched_seconds, cta_clicked }) => {
     await finalize({ statut, watched_seconds, cta_clicked })
@@ -64,10 +74,10 @@ export default function VideoWithAds({ videoId, children, enabled = true, onAdSt
     onAdStateChange?.(false)
 
     // Reprendre la lecture si elle était en cours
-    if (wasPlayingRef.current && videoElRef.current) {
-      // Petit délai pour laisser React remonter le player
+    if (wasPlayingRef.current) {
       setTimeout(() => {
-        videoElRef.current?.play?.().catch(() => {})
+        const el = wrapperRef.current?.querySelector('video')
+        el?.play?.().catch(() => {})
       }, 50)
     }
   }
@@ -83,14 +93,16 @@ export default function VideoWithAds({ videoId, children, enabled = true, onAdSt
     )
   }
 
-  if (showAd && ad) {
-    return <AdPlayer ad={ad} onComplete={handleAdComplete} />
-  }
-
-  // ⚠️ Wrapper nécessaire pour pouvoir trouver le <video> enfant via querySelector
+  // Le player reste TOUJOURS monté (sinon l'ancien <video> détaché continue de
+  // jouer en audio et un second est créé au retour → deux voix en parallèle).
   return (
-    <div ref={wrapperRef} style={{ width: '100%', height: '100%' }}>
+    <div ref={wrapperRef} style={{ width: '100%', height: '100%', position: 'relative' }}>
       {children}
+      {showAd && ad && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: '#000' }}>
+          <AdPlayer ad={ad} onComplete={handleAdComplete} />
+        </div>
+      )}
     </div>
   )
 }
